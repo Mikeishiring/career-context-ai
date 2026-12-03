@@ -30,7 +30,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
-from .db import CareerVault
+from .db import CareerVault, slugify
 
 TEXT_EXTENSIONS = {".md", ".markdown", ".txt", ".rst", ".org", ".html", ".htm", ".json", ".csv", ".docx", ".pdf"}
 NOTION_ID_SUFFIX = re.compile(r"\s+[0-9a-f]{32}$", re.IGNORECASE)
@@ -687,6 +687,62 @@ def _infer_v1_channel(src: dict[str, Any]) -> str:
     return "doc"
 
 
+_MONTHS = {m: i + 1 for i, m in enumerate(
+    ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"])}
+_PERIOD_TOKEN = re.compile(
+    r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\b((?:19|20)\d{2})\b|\bq([1-4])\b|\b(present|ongoing|now)\b",
+    re.I,
+)
+
+
+def parse_period(label: str) -> tuple[str, str]:
+    """Read a loose period label into (start, end) as YYYY-MM.
+
+    "July 2022–2026" -> ("2022-07", "2026-12"); "2024 Q1" -> ("2024-01", "2024-03");
+    "April–May 2023" -> ("2023-04", "2023-05"); "2013–present" -> ("2013-01", "").
+    Text after a "·" or ";" is a note about the record, not part of the period.
+    """
+    core = re.split(r"[·;]", label or "", maxsplit=1)[0]
+    points: list[tuple[int, int | None, int | None]] = []  # (year, first month, last month)
+    pending: list[int] = []
+    open_ended = False
+    last_year: int | None = None
+    for m in _PERIOD_TOKEN.finditer(core):
+        month, year, quarter, present = m.groups()
+        if present:
+            open_ended = True
+        elif month:
+            pending.append(_MONTHS[month.lower()])
+        elif year:
+            last_year = int(year)
+            if pending:
+                points.extend((last_year, mo, mo) for mo in pending)
+                pending = []
+            else:
+                points.append((last_year, None, None))
+        elif quarter and last_year is not None:
+            q = int(quarter)
+            # "2024 Q1": the bare year just recorded becomes that quarter.
+            if points and points[-1] == (last_year, None, None):
+                points.pop()
+            points.append((last_year, q * 3 - 2, q * 3))
+    if not points:
+        return "", ""
+    start = min((y, lo or 1) for y, lo, _hi in points)
+    end = max((y, hi or 12) for y, _lo, hi in points)
+    return f"{start[0]:04d}-{start[1]:02d}", "" if open_ended else f"{end[0]:04d}-{end[1]:02d}"
+
+
+_V1_PLATFORM_CHANNELS = {
+    "slack": "slack", "notion": "notion", "github": "github", "local git": "github",
+    "linkedin": "linkedin", "x/twitter": "x", "twitter": "x", "x": "x", "substack": "substack",
+    "google drive": "gdocs", "google docs": "gdocs",
+}
+_V1_SCAN_STATUS = {"read": "scanned", "partial": "scanning", "not_started": "declared"}
+_V1_SCAN_ACCESS = {"export": "export", "connector": "connector", "supplied": "manual", "unavailable": "manual"}
+_SCAN_RANK = {"declared": 0, "scanning": 1, "scanned": 2}
+
+
 def import_v1(vault: CareerVault, target: str | Path) -> dict[str, Any]:
     """Migrate a Career Context v1 HTML or JSON packet (including embedded screenshots) into v2 SQLite."""
     path = Path(target).expanduser().resolve()
@@ -748,6 +804,8 @@ def import_v1(vault: CareerVault, target: str | Path) -> dict[str, Any]:
         )
         sources_imported += 1
 
+    known_sources = {r["id"] for r in vault.conn.execute("SELECT id FROM sources")}
+
     roles_imported = 0
     account_to_role: dict[str, str] = {}
     for r in (pkt.get("presentation") or {}).get("experienceRoles") or []:
@@ -763,13 +821,36 @@ def import_v1(vault: CareerVault, target: str | Path) -> dict[str, Any]:
             account_to_role[aid] = r["id"]
         roles_imported += 1
 
+    # A packet with no experienceRoles often still lists jobs on its timeline as
+    # "Title · Organization" over a dated stint. Those entries are roles, not chapters.
+    timeline_entries = pkt.get("timeline") or []
+    role_entry_ids: set[str] = set()
+    if not roles_imported:
+        for t in timeline_entries:
+            title, sep, org = (t.get("title") or "").partition(" · ")
+            period = t.get("period") or ""
+            start_d, end_d = parse_period(period)
+            if not sep or not start_d or re.search(r"\bq[1-4]\b", period, re.I):
+                continue
+            vault.upsert_role(
+                role_id=t["id"],
+                title=title.strip(),
+                organization=org.strip(),
+                start_date=start_d,
+                end_date=end_d,
+                period_label=period,
+                is_current=not end_d,
+                summary_l1=t.get("focus", ""),
+                source_refs=[sid for sid in t.get("sourceRefs", []) if sid in known_sources],
+            )
+            role_entry_ids.add(t["id"])
+            roles_imported += 1
+
     episodes_imported = 0
     artifacts_imported = 0
     for a in pkt.get("accounts", []):
         period = a.get("period", "")
-        years = re.findall(r"\b(20\d{2}|19\d{2})\b", period)
-        start_d = f"{years[0]}-01" if years else ""
-        end_d = f"{years[-1]}-12" if len(years) > 1 else ""
+        start_d, end_d = parse_period(period)
         vault.upsert_episode(
             episode_id=a["id"],
             role_id=account_to_role.get(a["id"]),
@@ -779,7 +860,7 @@ def import_v1(vault: CareerVault, target: str | Path) -> dict[str, Any]:
             end_date=end_d,
             status="ongoing" if "ongoing" in period.lower() or "present" in period.lower() else "shipped",
             summary_l1=a.get("summary", ""),
-            context_l1=a.get("context", ""),
+            context_l1="\n\n".join(x for x in [f"Aim: {a['aim']}" if a.get("aim") else "", a.get("context", "")] if x),
             contribution_l1=a.get("contribution", ""),
             decisions=a.get("decisions", []),
             shared_credit_l1=a.get("sharedCredit", ""),
@@ -827,6 +908,151 @@ def import_v1(vault: CareerVault, target: str | Path) -> dict[str, Any]:
         except Exception:
             pass
 
+    known_episodes = {r["id"] for r in vault.conn.execute("SELECT id FROM episodes")}
+
+    # Work groups become themes: the same stories, read by the kind of work.
+    themes_imported = 0
+    groups = ((pkt.get("presentation") or {}).get("workGroups") or {}).get("groups") or []
+    for i, g in enumerate(groups):
+        eps = [e for e in g.get("accountIds", []) if e in known_episodes]
+        if not (g.get("title") and eps):
+            continue
+        vault.upsert_narrative(
+            narrative_id=slugify(f"theme-{g['title']}", "theme"),
+            kind="theme",
+            title=g["title"],
+            summary_l1=g.get("summary", ""),
+            episode_ids=eps,
+            sort_order=i,
+        )
+        themes_imported += 1
+
+    # Timeline entries become chapters: what happened in each stretch, and its sources.
+    chapters_imported = 0
+    for i, t in enumerate(timeline_entries):
+        if t.get("id") in role_entry_ids or not t.get("title"):
+            continue
+        start_d, end_d = parse_period(t.get("period") or "")
+        vault.upsert_narrative(
+            narrative_id=f"period-{t['id']}",
+            kind="period",
+            title=t["title"],
+            period_label=t.get("period", ""),
+            start_date=start_d,
+            end_date=end_d,
+            summary_l1=t.get("focus", ""),
+            points=t.get("actions", []),
+            tension_l1=t.get("tension", ""),
+            approach_l1=t.get("approach", ""),
+            questions=t.get("questions", []),
+            episode_ids=[e for e in t.get("accountIds", []) if e in known_episodes],
+            source_refs=[sid for sid in t.get("sourceRefs", []) if sid in known_sources],
+            sort_order=i,
+        )
+        chapters_imported += 1
+
+    presentation = pkt.get("presentation") or {}
+    interview = pkt.get("interview") or {}
+    public = pkt.get("publicProfile") or {}
+    extras = {"eras": 0, "tellings": 0, "signals": 0, "arcs": 0}
+
+    def add(group: str, **fields: Any) -> None:
+        vault.upsert_narrative(**fields)
+        extras[group] += 1
+
+    # Year readings become eras. A reading whose title is only its own dates says nothing; skip it.
+    for i, (year, reading) in enumerate(sorted((presentation.get("timelineReading") or {}).get("years", {}).items())):
+        title = (reading.get("title") or "").strip()
+        if not title or not re.sub(_PERIOD_TOKEN, "", title).strip(" –-,·"):
+            continue
+        add("eras", narrative_id=f"era-{year}", kind="era", title=title, period_label=str(year),
+            start_date=f"{year}-01", end_date=f"{year}-12", points=reading.get("bullets", []), sort_order=i)
+
+    # Every other way a story has already been told: the interview answer and the short brief.
+    asked: dict[str, list[dict[str, Any]]] = {}
+    for q in interview.get("questions") or []:
+        asked.setdefault(q.get("storyId", ""), []).append(q)
+    gap = interview.get("priorityGap") or {}
+    for i, st in enumerate(interview.get("stories") or []):
+        sid = st.get("id", "")
+        if sid not in known_episodes:
+            continue
+        points = [f"{c.get('title', '').strip()}: {c.get('text', '').strip()}" for c in st.get("chapters") or [] if c.get("text")]
+        points += [f"{t.get('when', '').strip()}: {t.get('text', '').strip()}" for t in st.get("timeline") or [] if t.get("text")]
+        points += [f"Asked “{q['question']}”: {q['answer']}" for q in asked.get(sid, []) if q.get("question") and q.get("answer")]
+        questions = [q["question"] for q in asked.get(sid, []) if q.get("question")]
+        if gap.get("storyId") == sid and gap.get("question"):
+            questions.append(" ".join(x for x in [gap["question"], gap.get("why", "")] if x))
+        add("tellings", narrative_id=f"telling-interview-{sid}", kind="telling", audience="Interview",
+            title=st.get("takeaway") or sid, summary_l1=st.get("tests", ""), points=points,
+            approach_l1=st.get("practice", ""), questions=questions, episode_ids=[sid], sort_order=i)
+    titles = {a["id"]: a.get("title", a["id"]) for a in pkt.get("accounts", [])}
+    for i, (sid, lines) in enumerate(((presentation.get("briefs") or {}).get("accounts") or {}).items()):
+        if sid in known_episodes and lines:
+            add("tellings", narrative_id=f"telling-brief-{sid}", kind="telling", audience="Brief",
+                title=titles.get(sid, sid), points=lines, episode_ids=[sid], sort_order=i)
+    # Public-profile wording names no story, so it is kept as a telling of the career as a whole.
+    for i, ex in enumerate(public.get("examples") or []):
+        if ex.get("title"):
+            add("tellings", narrative_id=slugify(f"telling-public-{ex['title']}", "telling"), kind="telling",
+                audience="Public profile", title=ex["title"], summary_l1=ex.get("summary", ""),
+                points=[ex["detail"]] if ex.get("detail") else [], sort_order=100 + i)
+    for i, t in enumerate(public.get("timeline") or []):
+        if t.get("title"):
+            start_d, end_d = parse_period(t.get("period") or "")
+            add("tellings", narrative_id=slugify(f"telling-public-{t.get('period', i)}-{t['title']}", "telling"), kind="telling",
+                audience="Public profile", title=t["title"], period_label=t.get("period", ""),
+                start_date=start_d, end_date=end_d, summary_l1=t.get("summary", ""), sort_order=200 + i)
+
+    # What to lead with, and the story that shows it.
+    for i, sig in enumerate(interview.get("signals") or []):
+        if sig.get("title"):
+            add("signals", narrative_id=slugify(f"signal-{sig['title']}", "signal"), kind="signal", title=sig["title"],
+                summary_l1=sig.get("summary", ""), points=[sig["reason"]] if sig.get("reason") else [],
+                episode_ids=[sig["storyId"]] if sig.get("storyId") in known_episodes else [], sort_order=i)
+
+    # The career as one line of thought: the throughline, each prepared intro, the stated direction.
+    if interview.get("throughline") or interview.get("opening"):
+        add("arcs", narrative_id="arc-throughline", kind="arc", audience="Interview",
+            title=interview.get("headline") or "Throughline", summary_l1=interview.get("throughline", ""),
+            points=interview.get("opening", []), sort_order=0)
+    for i, opt in enumerate(interview.get("introOptions") or []):
+        if opt.get("title") and opt.get("text"):
+            add("arcs", narrative_id=slugify(f"arc-intro-{opt['title']}", "arc"), kind="arc", audience="Intro",
+                title=opt["title"], summary_l1=opt["text"], sort_order=1 + i)
+    if public.get("direction") or public.get("northStar"):
+        add("arcs", narrative_id="arc-direction", kind="arc", audience="Public profile", title="Direction",
+            summary_l1=public.get("direction", ""), points=[public["northStar"]] if public.get("northStar") else [], sort_order=50)
+
+    # The collection ledger says how far each channel was actually read.
+    channels: dict[str, dict[str, Any]] = {}
+    for c in pkt.get("collection") or []:
+        platform = (c.get("platform") or "").strip()
+        key = next((ch for name, ch in _V1_PLATFORM_CHANNELS.items() if name in platform.lower()), "")
+        if not key:
+            key = slugify(platform, "channel")
+        status = _V1_SCAN_STATUS.get(c.get("status", ""), "declared")
+        entry = channels.setdefault(key, {
+            "label": platform, "status": status,
+            "access": _V1_SCAN_ACCESS.get(c.get("access", ""), "manual"), "scope": [], "next": [],
+        })
+        # One channel read two ways keeps the less complete status: part of it is still unread.
+        if _SCAN_RANK[status] < _SCAN_RANK[entry["status"]]:
+            entry["status"] = status
+        if c.get("scope"):
+            entry["scope"].append(c["scope"])
+        if c.get("nextStep"):
+            entry["next"].append(c["nextStep"])
+    for key, entry in channels.items():
+        vault.upsert_channel_scan(
+            channel=key,
+            label=entry["label"],
+            access_method=entry["access"],
+            status=entry["status"],
+            date_range_covered=" ".join(entry["scope"]),
+            remaining_notes=" ".join(entry["next"]),
+        )
+
     vault.compact()
     return {
         "importer": "v1",
@@ -836,6 +1062,13 @@ def import_v1(vault: CareerVault, target: str | Path) -> dict[str, Any]:
         "episodes_imported": episodes_imported,
         "artifacts_imported": artifacts_imported,
         "claims_imported": claims_imported,
+        "themes_imported": themes_imported,
+        "chapters_imported": chapters_imported,
+        "eras_imported": extras["eras"],
+        "tellings_imported": extras["tellings"],
+        "signals_imported": extras["signals"],
+        "arcs_imported": extras["arcs"],
+        "channels_imported": len(channels),
     }
 
 

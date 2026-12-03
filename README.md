@@ -98,7 +98,7 @@ python -m v2.career mcp private/career.sqlite --tier L2
 
 | Path | What it is |
 |---|---|
-| `v2/` | The product: the local SQLite vault (`db.py`), the Studio (`ui.html`, served by `server.py`), the launcher, the MCP server, importers and exporters, and the tests. |
+| `v2/` | The product: the local SQLite vault (`db.py`), the Studio (`ui.html` and `static/`, served by `server.py`), the launcher, the MCP server, importers and exporters, and the tests. |
 | `SKILL.md` | The instructions you give your own AI assistant so it can fill the vault. |
 | `docs/index.html` | The playable experiment, published with GitHub Pages. |
 | `tools/` | Checks that keep commit identities private before a push. |

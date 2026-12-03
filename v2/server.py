@@ -25,6 +25,8 @@ from .exporters import export_vault
 from .importers import import_uploaded_file
 
 UI_PATH = Path(__file__).with_name("ui.html")
+STATIC_DIR = Path(__file__).with_name("static")
+STATIC_TYPES = {".js": "text/javascript; charset=utf-8"}
 MAX_UPLOAD_BYTES = 24 * 1024 * 1024  # 24 MiB
 
 
@@ -140,6 +142,14 @@ class StudioApp:
                     html_doc = self.ui_template.replace("@@CSRF_TOKEN@@", self.token).encode("utf-8")
                     return 200, {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store"}, html_doc
 
+                if parsed.path.startswith("/static/"):
+                    # Scripts the Studio page loads from this machine: the 3D scene and its library.
+                    root = STATIC_DIR.resolve()
+                    target = (root / parsed.path.removeprefix("/static/")).resolve()
+                    if root not in target.parents or target.suffix not in STATIC_TYPES or not target.is_file():
+                        return self._json({"error": "Not found"}, int(HTTPStatus.NOT_FOUND))
+                    return 200, {"Content-Type": STATIC_TYPES[target.suffix], "Cache-Control": "no-cache"}, target.read_bytes()
+
                 if parsed.path == "/api/state":
                     return self._json({
                         "status": self.vault.get_status(),
@@ -147,6 +157,8 @@ class StudioApp:
                         "roles": self.vault.list_roles(),
                         "episodes": self.vault.list_episodes(),
                         "timeline": self.vault.get_timeline(),
+                        "narratives": self.vault.list_narratives(),
+                        "ranking": self.vault.rank_stories(),
                         "knowledge": self.vault.get_knowledge_graph(),
                         "sources": self.vault.list_sources(limit=400),
                         "claims": self.vault.list_claims(),
@@ -276,6 +288,14 @@ class StudioApp:
                     return self._json(self.vault.upsert_role(**body))
                 if parsed.path == "/api/roles/delete":
                     return self._json({"deleted": self.vault.delete_role(body["id"])})
+                if parsed.path == "/api/rank":
+                    return self._json(self.vault.set_story_rank(body.get("order")))
+                if parsed.path == "/api/rank/reset":
+                    return self._json(self.vault.clear_story_rank())
+                if parsed.path == "/api/narratives":
+                    return self._json(self.vault.upsert_narrative(**body))
+                if parsed.path == "/api/narratives/delete":
+                    return self._json({"deleted": self.vault.delete_narrative(body["id"])})
                 if parsed.path == "/api/sources":
                     return self._json(self.vault.ingest_source(**body))
                 if parsed.path == "/api/sources/delete":

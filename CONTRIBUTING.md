@@ -16,6 +16,7 @@ Open the address the launcher prints. Opening `v2/ui.html` as a file shows the p
 
 - `v2/db.py`: the vault, tiers, gap check and leak checks.
 - `v2/server.py` and `v2/ui.html`: the local server and the Studio it serves.
+- `v2/static/`: scripts the Studio loads from your own machine. `vaultcube.js` is the glass cube on Home; `vault3d.js` is the older 3D safe, shown with `?vault=safe`; `three/` is the three.js library both use (version 0.170, MIT, unmodified).
 - `v2/mcp_server.py`: the MCP server your assistant talks to.
 - `v2/importers.py`, `v2/exporters.py`: getting material in, and briefs and context packs out.
 - `SKILL.md`: the instructions an assistant follows.

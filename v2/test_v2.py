@@ -13,6 +13,8 @@ from pathlib import Path
 from v2.db import CareerVault
 from v2.exporters import export_vault
 from v2.importers import (
+    import_v1,
+    parse_period,
     import_folder,
     import_github,
     import_linkedin,
@@ -398,6 +400,18 @@ class TestCareerVaultV2(unittest.TestCase):
             self.assertEqual(json.loads(body)["channel"], "voice_note")
 
             # Live state reflects immediate persistence without any HTML download
+            # The page's own scripts are served from v2/static, and nothing outside it is.
+            for script in ("/static/vault3d.js", "/static/vaultcube.js"):
+                status, hdrs, body = app.dispatch("GET", script)
+                self.assertEqual(status, 200, script)
+                self.assertTrue(hdrs["Content-Type"].startswith("text/javascript"))
+            status, _, body = app.dispatch("GET", "/static/three/three.module.min.js")
+            self.assertEqual(status, 200)
+            self.assertIn(b"SPDX-License-Identifier: MIT", body[:200])
+            for path in ("/static/../server.py", "/static/..%2Fserver.py", "/static/three/LICENSE", "/static/", "/static/missing.js"):
+                status, _, _ = app.dispatch("GET", path)
+                self.assertEqual(status, 404, path)
+
             status, _, body = app.dispatch("GET", "/api/state")
             self.assertEqual(status, 200)
             self.assertEqual(json.loads(body)["status"]["counts"]["sources"], 1)
@@ -659,6 +673,138 @@ class TestCareerVaultV2(unittest.TestCase):
         gaps_after = self.vault.audit_gaps()
         self.assertEqual(gaps_after["summary"]["legalese_hits_count"], 0)
         self.assertGreater(gaps_after["depth_score"], initial_score)
+
+    def test_narratives_period_parsing_and_v1_packet_carryover(self) -> None:
+        # Loose period labels read into month ranges; a note after "·" or ";" is ignored.
+        self.assertEqual(parse_period("July 2022–2026 · archive"), ("2022-07", "2026-12"))
+        self.assertEqual(parse_period("2024 Q1"), ("2024-01", "2024-03"))
+        self.assertEqual(parse_period("February–March and November 2024"), ("2024-02", "2024-11"))
+        self.assertEqual(parse_period("January 2026; template undated"), ("2026-01", "2026-01"))
+        self.assertEqual(parse_period("2013–present"), ("2013-01", ""))
+        self.assertEqual(parse_period("Undated"), ("", ""))
+
+        # A v1 packet: its timeline, work groups and collection ledger must survive the import.
+        packet = {
+            "schema": "career-context/v1",
+            "person": {"name": "Sam Rivera", "overview": "Operations lead.", "background": []},
+            "collection": [
+                {"platform": "Slack", "access": "export", "status": "partial", "scope": "2023 only", "nextStep": "Read 2024."},
+                {"platform": "Notion", "access": "export", "status": "read", "scope": "All guides", "nextStep": ""},
+                {"platform": "X/Twitter", "access": "unavailable", "status": "not_started", "scope": "", "nextStep": "Connect."},
+            ],
+            "sources": [
+                {"id": "slack-1", "label": "Slack thread on intake", "kind": "source_excerpt", "content": "Intake thread text.", "date": "2023-02-10"},
+                {"id": "notion-1", "label": "Notion role guide", "kind": "source_excerpt", "content": "Role guide text.", "date": "2023-05-02"},
+                {"id": "note-1", "label": "Quarter note", "kind": "archive_summary", "content": "What happened in the quarter.", "date": "2023-03-30"},
+                {"id": "job-1", "label": "Work history", "kind": "source_excerpt", "content": "Analyst at Dune Labs.", "date": "2026-01-05"},
+            ],
+            "accounts": [
+                {"id": "intake", "title": "Give every search a clear start", "period": "January–March 2023", "summary": "Built intake.", "sourceRefs": ["slack-1"]},
+                {"id": "guide", "title": "Write the role guide", "period": "May 2023 · one document", "summary": "Wrote the guide.", "sourceRefs": ["notion-1"]},
+            ],
+            "presentation": {"workGroups": {"groups": [
+                {"title": "Process", "kind": "work", "accountIds": ["intake", "guide", "missing-account"]},
+            ]}},
+            "timeline": [
+                {"id": "prior-dune", "period": "Jan 2019–Dec 2022", "title": "Analyst · Dune Labs", "focus": "Reporting.", "actions": [], "sourceRefs": ["job-1"], "accountIds": []},
+                {"id": "2023-Q1", "period": "2023 Q1", "title": "Build the front door", "focus": "Make starts repeatable.",
+                 "actions": ["Wrote the intake form."], "tension": "Speed against rigour.", "approach": "Pilot on one team.",
+                 "questions": ["Did it stick?"], "sourceRefs": ["note-1", "slack-1", "gone"], "accountIds": ["intake"]},
+            ],
+        }
+        pkt_path = self.root / "context.json"
+        pkt_path.write_text(json.dumps(packet), encoding="utf-8")
+        with CareerVault(self.root / "migrated.sqlite") as v:
+            res = import_v1(v, pkt_path)
+            self.assertEqual((res["roles_imported"], res["themes_imported"], res["chapters_imported"], res["channels_imported"]), (1, 1, 1, 3))
+
+            # The job on the timeline became a role; the quarter became a chapter.
+            role = v.list_roles()[0]
+            self.assertEqual((role["title"], role["organization"], role["start_date"], role["end_date"]), ("Analyst", "Dune Labs", "2019-01", "2022-12"))
+            chapter = v.list_narratives("period")[0]
+            self.assertEqual((chapter["start_date"], chapter["end_date"]), ("2023-01", "2023-03"))
+            self.assertEqual(chapter["points"], ["Wrote the intake form."])
+            self.assertEqual(chapter["source_refs"], ["note-1", "slack-1"])  # the unknown ref is dropped
+            theme = v.list_narratives("theme")[0]
+            self.assertEqual(theme["episode_ids"], ["intake", "guide"])
+
+            # Stories take their months from the label, and a source cited only by a chapter counts as organised.
+            self.assertEqual(v.get_episode("guide")["start_date"], "2023-05")
+            self.assertEqual(v.get_status()["counts"]["unlinked_sources"], 0)
+
+            # How far each channel was really read comes across.
+            scans = {c["channel"]: c for c in v.list_channel_scans()}
+            self.assertEqual((scans["slack"]["status"], scans["notion"]["status"], scans["x"]["status"]), ("scanning", "scanned", "declared"))
+            self.assertEqual(scans["slack"]["remaining_notes"], "Read 2024.")
+
+            # A deleted story drops out of its narratives; bad references are refused.
+            v.delete_episode("guide")
+            self.assertEqual(v.list_narratives("theme")[0]["episode_ids"], ["intake"])
+            with self.assertRaises(KeyError):
+                v.upsert_narrative(title="Broken", episode_ids=["nope"])
+            with self.assertRaises(ValueError):
+                v.upsert_narrative(title="Broken", kind="saga")
+            self.assertTrue(v.delete_narrative(theme["id"]))
+
+        # Every kind of narrative is accepted, with who it is for.
+        ep_a = self.vault.upsert_episode(episode_id="rank-a", title="Thin story", summary_l1="Short.")
+        src = self.vault.ingest_source(title="Launch notes", raw_text="Notes on the launch.", channel="doc")
+        ep_b = self.vault.upsert_episode(
+            episode_id="rank-b", title="Backed story", summary_l1="Backed by a source.", decisions=["Chose the gate."],
+            outcome_l1="Shipped.", capabilities=["Launch planning"], source_refs=[src["id"]],
+        )
+        told = self.vault.upsert_narrative(kind="telling", audience="Interview", title="How I tell it", episode_ids=[ep_b["id"]])
+        self.assertEqual((told["kind"], told["audience"]), ("telling", "Interview"))
+        for kind in ("era", "signal", "arc"):
+            self.assertEqual(self.vault.upsert_narrative(kind=kind, title=f"A {kind}", episode_ids=[ep_b["id"]])["kind"], kind)
+
+        # Stack rank: the story with more behind it leads, and each part of the score is reported.
+        rk = self.vault.rank_stories()
+        self.assertFalse(rk["saved"])
+        self.assertEqual([x["id"] for x in rk["stories"]], ["rank-b", "rank-a"])
+        top = rk["stories"][0]
+        self.assertEqual(top["score"], sum(top["parts"].values()))
+        self.assertEqual(top["signals"], ["A signal"])
+        self.assertIn("1 source", top["why"])
+        self.assertEqual(self.vault.get_episode("rank-b")["importance"], 0)  # nothing is written until the order is saved
+
+        # Saving an order overrides the suggestion and sets prominence from each story's place.
+        rk = self.vault.set_story_rank(["rank-a"])
+        self.assertTrue(rk["saved"])
+        self.assertEqual([(x["id"], x["rank"], x["suggested_rank"]) for x in rk["stories"]], [("rank-a", 1, 2), ("rank-b", 2, 1)])
+        self.assertEqual(self.vault.get_episode("rank-a")["importance"], 3)
+        with self.assertRaises(KeyError):
+            self.vault.set_story_rank(["nope"])
+        # A story added later joins the saved order at the end; resetting returns to the suggestion.
+        self.vault.upsert_episode(episode_id="rank-c", title="Late story", summary_l1="Added afterwards.")
+        self.assertEqual([x["id"] for x in self.vault.rank_stories()["stories"]], ["rank-a", "rank-b", "rank-c"])
+        self.assertFalse(self.vault.clear_story_rank()["saved"])
+        self.assertEqual(self.vault.rank_stories()["stories"][0]["id"], "rank-b")
+
+        # A longer vault splits into tiers by place: a leading quarter, a core third, a short tail.
+        tiers = [CareerVault._tier_for_position(i, 19) for i in range(19)]
+        self.assertEqual((tiers.count(3), tiers.count(2), tiers.count(1), tiers.count(0)), (5, 7, 5, 2))
+
+        # The Studio API exposes narratives and the ranking.
+        app = StudioApp(self.db_path)
+        try:
+            hdrs = {"Content-Type": "application/json", "X-Career-Token": app.token}
+            st, _, body = app.dispatch("POST", "/api/narratives", hdrs, json.dumps({"title": "Delivery", "kind": "theme"}).encode())
+            self.assertEqual(st, 200)
+            nid = json.loads(body)["id"]
+            _, _, state_body = app.dispatch("GET", "/api/state")
+            self.assertIn(nid, [n["id"] for n in json.loads(state_body)["narratives"]])
+            st, _, body = app.dispatch("POST", "/api/narratives/delete", hdrs, json.dumps({"id": nid}).encode())
+            self.assertTrue(json.loads(body)["deleted"])
+            st, _, body = app.dispatch("POST", "/api/rank", hdrs, json.dumps({"order": ["rank-c", "rank-b"]}).encode())
+            self.assertEqual(st, 200)
+            self.assertEqual([x["id"] for x in json.loads(body)["stories"]], ["rank-c", "rank-b", "rank-a"])
+            _, _, state_body = app.dispatch("GET", "/api/state")
+            self.assertTrue(json.loads(state_body)["ranking"]["saved"])
+            st, _, body = app.dispatch("POST", "/api/rank/reset", hdrs, b"{}")
+            self.assertFalse(json.loads(body)["saved"])
+        finally:
+            app.close()
 
     def test_pdf_upload_demo_vault_backup_mcp_config_and_deletes(self) -> None:
         import base64

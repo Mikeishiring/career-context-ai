@@ -91,7 +91,31 @@ PRIVATE_RW_TOOLS = [
         "tags": {"type": "array", "items": {"type": "string"}},
         "source_refs": {"type": "array", "items": {"type": "string"}},
     }, ["title", "summary_l1"]),
-    _tool_def("career_upsert_claim", "Create or update an evidence-anchored claim (Python computes exact quote offsets and SHA-256 automatically).", {
+    _tool_def("career_upsert_narrative", "Create or update a private narrative that runs across stories. Kinds: 'theme' (stories grouped by kind of work), 'period' (a timeline chapter with what happened in it), 'era' (a year or longer stretch), 'telling' (one story, or the whole career when no story is named, told for an `audience`), 'signal' (a strength to lead with and the story that shows it), 'arc' (the career as one line of thought). Sources cited here count as organised.", {
+        "narrative_id": {"type": "string"},
+        "kind": {"type": "string", "enum": ["theme", "period", "era", "telling", "signal", "arc"]},
+        "title": {"type": "string"},
+        "audience": {"type": "string", "description": "Who a telling or arc is for: Interview, Brief, Public profile..."},
+        "period_label": {"type": "string"},
+        "start_date": {"type": "string", "description": "YYYY-MM"},
+        "end_date": {"type": "string", "description": "YYYY-MM"},
+        "summary_l1": {"type": "string"},
+        "points": {"type": "array", "items": {"type": "string"}},
+        "tension_l1": {"type": "string"},
+        "approach_l1": {"type": "string"},
+        "questions": {"type": "array", "items": {"type": "string"}},
+        "episode_ids": {"type": "array", "items": {"type": "string"}},
+        "source_refs": {"type": "array", "items": {"type": "string"}},
+        "sort_order": {"type": "integer"},
+    }, ["title"]),
+    _tool_def("career_list_narratives", "List the narratives that run across stories: themes, chapters, eras, tellings, signals and arcs.", {
+        "kind": {"type": "string", "enum": ["theme", "period", "era", "telling", "signal", "arc"]},
+    }),
+    _tool_def("career_rank_stories", "Read the stack rank: every story in one order, strongest first, with the score behind each place and whether the order was saved by the user.", {}),
+    _tool_def("career_set_story_rank", "Save the stack rank (episode ids, strongest first; omit `order` to accept the suggested one). Sets each story's prominence from its place: the top quarter become Flagship.", {
+        "order": {"type": "array", "items": {"type": "string"}},
+    }),
+    _tool_def("career_upsert_claim","Create or update an evidence-anchored claim (Python computes exact quote offsets and SHA-256 automatically).", {
         "claim_id": {"type": "string"},
         "episode_id": {"type": "string"},
         "statement": {"type": "string"},
@@ -209,6 +233,14 @@ class CareerMCPServer:
             return v.upsert_role(**args)
         if name == "career_upsert_episode":
             return v.upsert_episode(**args)
+        if name == "career_upsert_narrative":
+            return v.upsert_narrative(**args)
+        if name == "career_list_narratives":
+            return {"narratives": v.list_narratives(args.get("kind"))}
+        if name == "career_rank_stories":
+            return v.rank_stories()
+        if name == "career_set_story_rank":
+            return v.set_story_rank(args.get("order"))
         if name == "career_upsert_claim":
             return v.upsert_claim(**args)
         if name == "career_add_sensitive_term":

@@ -99,12 +99,20 @@ Autonomously close **at least one full round of high-severity gaps** before hand
    - `2` = **Core Delivery** (solid operational/engineering proof)
    - `1` = **Proof Point / Experiment** (focused tool, side project, or prototype)
    - `0` = **Background**
-2. **Write stories, not AI slop or legal depositions (Voice Calibration):**
+2. **Connect the stories in more than one direction (`career_upsert_narrative`):** a vault of separate stories does not read as a career until something runs across them. Private (L1) only.
+   - `kind="theme"`: group stories by the kind of work (3–6 themes, each with `episode_ids` and a one- or two-sentence `summary_l1` saying what the stories have in common).
+   - `kind="period"`: one chapter per stretch of the timeline (a quarter, a half, a stint) with `start_date`/`end_date` as `YYYY-MM`, what happened as `points`, any `tension_l1`/`approach_l1`, open `questions`, the `episode_ids` active then, and the `source_refs` that back it. A source cited by a chapter counts as organised, so chapters are where material that fits no single story belongs.
+   - `kind="era"`: a year or longer stretch that several chapters sit inside, with a title that says what it was about.
+   - `kind="telling"`: one story told for an `audience` ("Interview", "Brief", "Public profile"); leave `episode_ids` empty for a telling of the whole career. Keep every telling you write instead of overwriting the story.
+   - `kind="signal"`: a strength to lead with, in two or three words, and the one story that shows it. `kind="arc"`: the career as one line of thought (a throughline, an intro, a direction).
+   - **Then stack-rank the stories.** `career_rank_stories` returns every story in one order with the score behind each place (sources, chapters, what the story states, tellings, skills). Read it with the user, change the order where your judgment or theirs differs, and save it with `career_set_story_rank(order=[...])`. Saving sets prominence from place: the top quarter become Flagship, so this replaces setting `importance` by hand.
+   - Record roles with real `start_date`/`end_date` too: the Career timeline draws roles, stories and chapters on one axis and leaves undated ones off it.
+3. **Write stories, not AI slop or legal depositions (Voice Calibration):**
    - Structure L2 narratives around **Stakes → Tension → Your Decision → Concrete Proof**.
    - Keep scope honest and credit shared naturally; keep methodological footnotes inside `limits` and `claims`—never bleed courtroom phrases (*"the selected record establishes..."*, *"does not constitute independent verification"*) into L2/L3 summaries (`audit-gaps` flags these automatically).
    - **Avoid AI slop (weak example):** *"Spearheaded a transformative, cross-functional paradigm shift in checkout reliability, driving 10x alignment and delivering seamless enterprise excellence."*
    - **Aim for sharp human operator prose (strong example):** *"When false declines threatened an eight-figure enterprise deal with a Tier-1 European bank, I partnered with Risk Engineering to replace blind rule launches with a 14-day shadow-mode evaluator—cutting European cohort false declines by 38% over six weeks with zero fraud regression."*
-3. **Register confidential terms & enforce leak safety:**
+4. **Register confidential terms & enforce leak safety:**
    - Run `sensitive suggest DB` and register customer names, internal revenue/metrics, proprietary thresholds, and private coworker names (`career_add_sensitive_term`).
    - Draft (`career_draft_tier`), rewrite into natural prose, and save (`career_set_tier` — blocks any remaining sensitive term, email, token, or Slack `#channel`).
    - Remind the user to do a **10-second human pre-share scan** for indirect client clues or unpublished revenue figures that regex cannot detect.
