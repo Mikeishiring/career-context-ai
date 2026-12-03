@@ -11,6 +11,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import math
 import re
 import sqlite3
 import tempfile
@@ -220,6 +221,26 @@ CREATE TABLE IF NOT EXISTS episode_artifacts (
     share_l2 INTEGER NOT NULL DEFAULT 0,
     share_l3 INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL
+);
+
+-- Narratives: themes and timeline chapters that run across several stories
+CREATE TABLE IF NOT EXISTS narratives (
+    id TEXT PRIMARY KEY,
+    kind TEXT NOT NULL DEFAULT 'theme',
+    title TEXT NOT NULL,
+    audience TEXT NOT NULL DEFAULT '',
+    period_label TEXT NOT NULL DEFAULT '',
+    start_date TEXT NOT NULL DEFAULT '',
+    end_date TEXT NOT NULL DEFAULT '',
+    summary_l1 TEXT NOT NULL DEFAULT '',
+    points_json TEXT NOT NULL DEFAULT '[]',
+    tension_l1 TEXT NOT NULL DEFAULT '',
+    approach_l1 TEXT NOT NULL DEFAULT '',
+    questions_json TEXT NOT NULL DEFAULT '[]',
+    episode_ids_json TEXT NOT NULL DEFAULT '[]',
+    source_refs_json TEXT NOT NULL DEFAULT '[]',
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL
 );
 
 CREATE VIRTUAL TABLE IF NOT EXISTS episodes_fts USING fts5(
@@ -611,6 +632,9 @@ class CareerVault:
             for a in json.loads(r["anchors_json"]) + json.loads(r["counter_anchors_json"]):
                 if isinstance(a, dict) and a.get("source_id"):
                     linked.add(a["source_id"])
+        if self._has_narratives_table():
+            for r in self.conn.execute("SELECT source_refs_json FROM narratives"):
+                linked.update(json.loads(r["source_refs_json"]))
         return linked
 
     # ── Content-Addressed Visual Artifacts ───────────────────────────────────
@@ -1782,6 +1806,276 @@ class CareerVault:
             })
         return out
 
+    # ── Narratives: themes and timeline chapters across stories ──────────────
+
+    NARRATIVE_KINDS = ("theme", "period", "era", "telling", "signal", "arc")
+
+    def _has_narratives_table(self) -> bool:
+        return bool(self.conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='narratives'"
+        ).fetchone())
+
+    def _ensure_narratives_table(self) -> None:
+        """Vaults made before narratives existed get the table on first write."""
+        if self.readonly:
+            return
+        self.conn.execute(
+            """CREATE TABLE IF NOT EXISTS narratives (
+                id TEXT PRIMARY KEY,
+                kind TEXT NOT NULL DEFAULT 'theme',
+                title TEXT NOT NULL,
+                audience TEXT NOT NULL DEFAULT '',
+                period_label TEXT NOT NULL DEFAULT '',
+                start_date TEXT NOT NULL DEFAULT '',
+                end_date TEXT NOT NULL DEFAULT '',
+                summary_l1 TEXT NOT NULL DEFAULT '',
+                points_json TEXT NOT NULL DEFAULT '[]',
+                tension_l1 TEXT NOT NULL DEFAULT '',
+                approach_l1 TEXT NOT NULL DEFAULT '',
+                questions_json TEXT NOT NULL DEFAULT '[]',
+                episode_ids_json TEXT NOT NULL DEFAULT '[]',
+                source_refs_json TEXT NOT NULL DEFAULT '[]',
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                updated_at TEXT NOT NULL
+            )"""
+        )
+        cols = {r["name"] for r in self.conn.execute("PRAGMA table_info(narratives)")}
+        if "audience" not in cols:
+            self.conn.execute("ALTER TABLE narratives ADD COLUMN audience TEXT NOT NULL DEFAULT ''")
+
+    def upsert_narrative(
+        self,
+        *,
+        narrative_id: str | None = None,
+        kind: str = "theme",
+        title: str,
+        audience: str = "",
+        period_label: str = "",
+        start_date: str = "",
+        end_date: str = "",
+        summary_l1: str = "",
+        points: list[str] | None = None,
+        tension_l1: str = "",
+        approach_l1: str = "",
+        questions: list[str] | None = None,
+        episode_ids: list[str] | None = None,
+        source_refs: list[str] | None = None,
+        sort_order: int = 0,
+    ) -> dict[str, Any]:
+        """Create or update a private narrative that runs across several stories.
+
+        theme   stories grouped by the kind of work
+        period  a chapter of the timeline (a quarter, a stint) with what happened in it
+        era     a longer stretch (a year or more) that several chapters sit inside
+        telling one story, or the whole career when no story is named, told for an
+                audience (set `audience`: "Interview", "Brief", "Public profile"...)
+        signal  a strength to lead with, and the story that shows it
+        arc     the career in one line of thought: a throughline, an intro, a direction
+        """
+        if self.readonly:
+            raise PermissionError("Cannot update narratives on a read-only vault")
+        if kind not in self.NARRATIVE_KINDS:
+            raise ValueError(f"kind must be one of: {', '.join(self.NARRATIVE_KINDS)}")
+        if not title.strip():
+            raise ValueError("title is required")
+        self._ensure_narratives_table()
+        nid = narrative_id or slugify(f"{kind}-{title}", "narrative")
+        refs = self._validate_source_refs(source_refs or [])
+        eps = list(dict.fromkeys(e.strip() for e in (episode_ids or []) if e.strip()))
+        for eid in eps:
+            if not self.conn.execute("SELECT 1 FROM episodes WHERE id = ?", (eid,)).fetchone():
+                raise KeyError(f"Referenced episode_id does not exist in vault: {eid}")
+
+        def clean(items: list[str] | None) -> list[str]:
+            return [str(x).strip() for x in (items or []) if str(x).strip()]
+
+        with self.conn:
+            self.conn.execute(
+                """INSERT INTO narratives(id, kind, title, audience, period_label, start_date, end_date, summary_l1,
+                                          points_json, tension_l1, approach_l1, questions_json,
+                                          episode_ids_json, source_refs_json, sort_order, updated_at)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                   ON CONFLICT(id) DO UPDATE SET
+                     kind=excluded.kind, title=excluded.title, audience=excluded.audience, period_label=excluded.period_label,
+                     start_date=excluded.start_date, end_date=excluded.end_date,
+                     summary_l1=excluded.summary_l1, points_json=excluded.points_json,
+                     tension_l1=excluded.tension_l1, approach_l1=excluded.approach_l1,
+                     questions_json=excluded.questions_json, episode_ids_json=excluded.episode_ids_json,
+                     source_refs_json=excluded.source_refs_json, sort_order=excluded.sort_order,
+                     updated_at=excluded.updated_at""",
+                (nid, kind, title.strip(), audience.strip(), period_label.strip(), start_date.strip(), end_date.strip(),
+                 summary_l1.strip(), json.dumps(clean(points), ensure_ascii=False), tension_l1.strip(),
+                 approach_l1.strip(), json.dumps(clean(questions), ensure_ascii=False),
+                 json.dumps(eps), json.dumps(refs), int(sort_order), now_iso()),
+            )
+            self._log("upsert_narrative", {"narrative_id": nid, "kind": kind})
+        return next(n for n in self.list_narratives() if n["id"] == nid)
+
+    def list_narratives(self, kind: str | None = None) -> list[dict[str, Any]]:
+        if not self._has_narratives_table():
+            return []
+        known = {r["id"] for r in self.conn.execute("SELECT id FROM episodes")}
+        sql = "SELECT * FROM narratives"
+        params: list[Any] = []
+        if kind:
+            sql += " WHERE kind = ?"
+            params.append(kind)
+        sql += " ORDER BY kind DESC, sort_order ASC, start_date ASC, title ASC"
+        return [{
+            "id": r["id"],
+            "kind": r["kind"],
+            "title": r["title"],
+            "audience": r["audience"] if "audience" in r.keys() else "",
+            "period_label": r["period_label"],
+            "start_date": r["start_date"],
+            "end_date": r["end_date"],
+            "summary_l1": r["summary_l1"],
+            "points": json.loads(r["points_json"]),
+            "tension_l1": r["tension_l1"],
+            "approach_l1": r["approach_l1"],
+            "questions": json.loads(r["questions_json"]),
+            # A deleted story drops out of the narratives that named it.
+            "episode_ids": [e for e in json.loads(r["episode_ids_json"]) if e in known],
+            "source_refs": json.loads(r["source_refs_json"]),
+            "sort_order": r["sort_order"],
+            "updated_at": r["updated_at"],
+        } for r in self.conn.execute(sql, params).fetchall()]
+
+    def delete_narrative(self, narrative_id: str) -> bool:
+        if not self._has_narratives_table():
+            return False
+        with self.conn:
+            cur = self.conn.execute("DELETE FROM narratives WHERE id = ?", (narrative_id,))
+            self._log("delete_narrative", {"narrative_id": narrative_id})
+        return cur.rowcount > 0
+
+    # ── Stack rank: every story in one order, strongest first ────────────────
+
+    _TIER_NAMES = {3: "Flagship", 2: "Core", 1: "Proof", 0: "Background"}
+
+    @staticmethod
+    def _tier_for_position(index: int, total: int) -> int:
+        """Top quarter (at most six) leads, the next third is core, the last few are background."""
+        flagship = min(6, max(1, round(total * 0.25)))
+        core = round(total * 0.35)
+        background = total // 8
+        if index < flagship:
+            return 3
+        if index < flagship + core:
+            return 2
+        if index >= total - background:
+            return 0
+        return 1
+
+    def rank_stories(self) -> dict[str, Any]:
+        """Order every story by how much the vault holds behind it.
+
+        The score is a starting point read off the records: sources, the chapters a
+        story runs through, what the story itself states, how many ways it has been
+        told, and the skills it shows. A saved order (set_story_rank) overrides it.
+        """
+        episodes = self.list_episodes()
+        narratives = self.list_narratives()
+        scored = []
+        for ep in episodes:
+            eid = ep["id"]
+            chapters = [n for n in narratives if n["kind"] == "period" and eid in n["episode_ids"]]
+            tellings = [n for n in narratives if n["kind"] == "telling" and eid in n["episode_ids"]]
+            signals = [n for n in narratives if n["kind"] == "signal" and eid in n["episode_ids"]]
+            sources = len(ep["source_refs"])
+            decisions = len(ep["decisions"])
+            skills = len(ep["capabilities"])
+            parts = {
+                "evidence": min(30, round(6 * math.log2(1 + sources))),
+                "span": min(15, 3 * len(chapters)),
+                "substance": (8 if ep["outcome_l1"] else 0) + min(8, 4 * decisions) + (4 if ep["shared_credit_l1"] else 0)
+                             + (4 if len(ep["summary_l1"]) >= 300 else 0) + (3 if ep["artifacts"] else 0) + (3 if ep["claims"] else 0),
+                "tellings": min(10, 5 * len(tellings)) + (5 if signals else 0),
+                "skills": min(10, 4 * skills),
+            }
+
+            def n_of(n: int, one: str, many: str | None = None) -> str:
+                return f"{n} {one if n == 1 else (many or one + 's')}"
+
+            why = [
+                n_of(sources, "source") if sources else "",
+                n_of(len(chapters), "chapter") if chapters else "",
+                "outcome stated" if ep["outcome_l1"] else "",
+                n_of(decisions, "decision") if decisions else "",
+                n_of(len(tellings), "telling") if tellings else "",
+                n_of(skills, "skill") if skills else "",
+            ]
+            scored.append({
+                "id": eid,
+                "title": ep["title"],
+                "period_label": ep["period_label"],
+                "importance": ep["importance"],
+                "score": sum(parts.values()),
+                "parts": parts,
+                "why": [w for w in why if w],
+                "signals": [n["title"] for n in signals],
+                "_recent": ep["end_date"] or ep["start_date"],
+            })
+        scored.sort(key=lambda x: x["_recent"], reverse=True)
+        scored.sort(key=lambda x: x["score"], reverse=True)
+        for i, item in enumerate(scored):
+            item["suggested_rank"] = i + 1
+
+        row = self.conn.execute("SELECT value FROM meta WHERE key = 'story_rank'").fetchone()
+        saved = [e for e in (json.loads(row["value"]) if row else []) if any(x["id"] == e for x in scored)]
+        if saved:
+            by_id = {x["id"]: x for x in scored}
+            # Stories added since the order was saved join at the end, strongest first.
+            ordered = [by_id[e] for e in saved] + [x for x in scored if x["id"] not in saved]
+        else:
+            ordered = scored
+        for i, item in enumerate(ordered):
+            item.pop("_recent")
+            item["rank"] = i + 1
+            item["tier"] = self._tier_for_position(i, len(ordered))
+            item["tier_name"] = self._TIER_NAMES[item["tier"]]
+        return {"saved": bool(saved), "stories": ordered}
+
+    def set_story_rank(self, order: list[str] | None = None) -> dict[str, Any]:
+        """Save the stack rank and set each story's prominence from its place in it.
+
+        With no order given, the suggested order is saved as it stands. Exports and the
+        Home page lead with Flagship stories, so the rank decides what a reader meets first.
+        """
+        if self.readonly:
+            raise PermissionError("Cannot rank stories on a read-only vault")
+        current = [x["id"] for x in self.rank_stories()["stories"]]
+        wanted = list(dict.fromkeys(e.strip() for e in (order or current) if e.strip()))
+        unknown = [e for e in wanted if e not in current]
+        if unknown:
+            raise KeyError(f"Unknown episode_id in rank order: {unknown[0]}")
+        final = wanted + [e for e in current if e not in wanted]
+        with self.conn:
+            self.conn.execute(
+                "INSERT INTO meta(key, value) VALUES ('story_rank', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                (json.dumps(final),),
+            )
+            for i, eid in enumerate(final):
+                self.conn.execute("UPDATE episodes SET importance = ? WHERE id = ?", (self._tier_for_position(i, len(final)), eid))
+            self._log("set_story_rank", {"count": len(final)})
+        return self.rank_stories()
+
+    def clear_story_rank(self) -> dict[str, Any]:
+        """Forget the saved order and go back to the suggested one, with prominence to match.
+
+        The order is left unsaved, so it keeps following the evidence as the vault grows.
+        """
+        if self.readonly:
+            raise PermissionError("Cannot rank stories on a read-only vault")
+        with self.conn:
+            self.conn.execute("DELETE FROM meta WHERE key = 'story_rank'")
+            self._log("clear_story_rank", {})
+        suggested = self.rank_stories()
+        with self.conn:
+            for item in suggested["stories"]:
+                self.conn.execute("UPDATE episodes SET importance = ? WHERE id = ?", (item["tier"], item["id"]))
+        return self.rank_stories()
+
     # ── Deterministic Deepening & Coverage Audit ("What Did I Miss?") ────────
 
     _LEGALESE_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
@@ -2595,6 +2889,113 @@ class CareerVault:
             summary="Redesigned interview scorecards and 90-day onboarding across 42 hires, cutting time-to-decision by 44% while raising new-hire ramp scores.",
             approved=True,
         )
+        # Narratives: the same stories read by kind of work, and by stretch of time
+        self.upsert_narrative(
+            narrative_id="theme-launches",
+            kind="theme",
+            title="Launches & rollouts",
+            summary_l1="Getting something risky into production without betting the launch on it: prove it in parallel first, then widen.",
+            episode_ids=[ep1["id"], ep3["id"]],
+            sort_order=0,
+        )
+        self.upsert_narrative(
+            narrative_id="theme-hiring-cadence",
+            kind="theme",
+            title="Hiring & operating cadence",
+            summary_l1="Replacing judgment calls made from memory with a shared rubric and a rhythm the whole team can run.",
+            episode_ids=[ep2["id"]],
+            sort_order=1,
+        )
+        self.upsert_narrative(
+            narrative_id="period-2022-h2",
+            kind="period",
+            title="Run clinic launches in parallel",
+            period_label="May–Nov 2022",
+            start_date="2022-05",
+            end_date="2022-11",
+            summary_l1="Launches queued behind each other because integration and training ran one after the other.",
+            points=[
+                "Split EHR mapping and clinician training into parallel readiness tracks.",
+                "Added a pre-flight checklist both tracks had to pass before a go-live date was set.",
+            ],
+            episode_ids=[ep3["id"]],
+            source_refs=[s4["id"]],
+            sort_order=0,
+        )
+        self.upsert_narrative(
+            narrative_id="period-2024-h1",
+            kind="period",
+            title="Make hiring decisions comparable",
+            period_label="Jan–Jul 2024",
+            start_date="2024-01",
+            end_date="2024-07",
+            summary_l1="Loops differed by manager, so candidates were hard to compare and decisions dragged.",
+            points=[
+                "Made intake calibration a condition of opening a requisition.",
+                "Tied work-sample scorecards to what the hire would deliver in the first 90 days.",
+            ],
+            tension_l1="Managers wanted to keep their own interview style; the rubric had to earn its place.",
+            episode_ids=[ep2["id"]],
+            source_refs=[s3["id"]],
+            sort_order=1,
+        )
+        self.upsert_narrative(
+            narrative_id="period-2024-h2",
+            kind="period",
+            title="Prove the risk rule before enforcing it",
+            period_label="Aug–Nov 2024",
+            start_date="2024-08",
+            end_date="2024-11",
+            summary_l1="An enterprise launch was blocked by false declines from a rule nobody could test safely.",
+            points=[
+                "Turned down a one-off merchant override in favour of a reusable shadow gate.",
+                "Reviewed replay results with the merchant every week until sign-off.",
+            ],
+            approach_l1="Replay live traffic against the new rule for 14 days, then enforce.",
+            questions=["Which later launches used the gate without the original team?"],
+            episode_ids=[ep1["id"]],
+            source_refs=[s1["id"], s2["id"]],
+            sort_order=2,
+        )
+
+        self.upsert_narrative(
+            narrative_id="era-2024",
+            kind="era",
+            title="Make launches and hiring repeatable",
+            period_label="2024",
+            start_date="2024-01",
+            end_date="2024-12",
+            points=["Two different problems, one habit: write the gate down before the next case arrives."],
+        )
+        self.upsert_narrative(
+            narrative_id="telling-interview-shadow-risk",
+            kind="telling",
+            audience="Interview",
+            title="I would not ship a rule I could not test",
+            summary_l1="Judgment under commercial pressure, and building for the next launch as well as this one.",
+            points=[
+                "Situation: an enterprise deal was stuck behind false declines from one retry rule.",
+                "Decision: no one-off override. Replay live traffic against the new rule for 14 days first.",
+                "What happened: false declines fell 38% over six weeks with no rise in fraud loss.",
+                "Shared work: Risk Engineering built the replay pipeline.",
+            ],
+            episode_ids=[ep1["id"]],
+        )
+        self.upsert_narrative(
+            narrative_id="signal-launch-judgment",
+            kind="signal",
+            title="Launch judgment",
+            summary_l1="Slows a risky launch down just enough to prove it, then makes the proof reusable.",
+            episode_ids=[ep1["id"]],
+        )
+        self.upsert_narrative(
+            narrative_id="arc-throughline",
+            kind="arc",
+            audience="Intro",
+            title="Operations that other people can run",
+            summary_l1="I look for the step everyone is doing from memory and turn it into something the team can run without me.",
+        )
+
         return {"loaded": True, "counts": self.get_status()["counts"]}
 
     # ── Helpers ──────────────────────────────────────────────────────────────
