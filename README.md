@@ -8,6 +8,14 @@ A standard resume squeezes years of decisions, projects, and trade-offs into twe
 
 ---
 
+## A presentation template to make your own
+
+[Open the career-page starter](https://mikeishiring.github.io/career-context-ai/career-template.html) or download [`docs/career-template.html`](docs/career-template.html). It carries forward the story, timeline, source and version-comparison patterns developed in this project, with fictional examples and direct navigation instead of click-to-expand sections.
+
+Give your assistant the [customisation prompt](docs/TEMPLATE.md) and ask it to improve the design in your own style. The starter is optional, works offline as one file and stays separate from the live Studio. It does not connect to your vault.
+
+---
+
 ## Security & Privacy (Plain English)
 
 - **Self-hosted & Bring Your Own AI:** Everything runs locally on your machine. Nothing connects to our servers, anyone else's career vault, or anyone else's API key. You use your own AI assistant (Claude, ChatGPT/Codex, Cursor, Gemini, Antigravity, or local Ollama) and your own workspace tools.
@@ -100,6 +108,7 @@ python -m v2.career mcp private/career.sqlite --tier L2
 |---|---|
 | `v2/` | The product: the local SQLite vault (`db.py`), the Studio (`ui.html` and `static/`, served by `server.py`), the launcher, the MCP server, importers and exporters, and the tests. |
 | `SKILL.md` | The instructions you give your own AI assistant so it can fill the vault. |
+| `docs/career-template.html` and `docs/TEMPLATE.md` | A standalone fictional career-page starter and a prompt for adapting it in your own style. |
 | `docs/index.html` | The playable experiment, published with GitHub Pages. |
 | `tools/` | Checks that keep commit identities private before a push. |
 | `tests/fixtures/` | Fictional data used by `python -m v2.assess`. |
