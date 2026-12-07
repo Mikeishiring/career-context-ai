@@ -432,8 +432,6 @@ dialog::backdrop { background: rgba(17, 26, 22, 0.45); animation: backdrop-in 16
 .assist-counts small { font-size: 0.8em; }
 .assist .inline-disclosure { margin-top: 0.6rem; }
 .assist .inline-disclosure summary { color: var(--muted); font-weight: 500; }
-.assist .inline-disclosure summary::before { content: "▸"; font-size: 0.8em; transition: transform 140ms ease; }
-.assist .inline-disclosure[open] summary::before { transform: rotate(90deg); }
 .assist .depth { margin-top: 0.9rem; }
 
 /* One menu per page holds what is used now and then, so the page keeps a single action in view */
@@ -1094,6 +1092,26 @@ body.dark #vault { --wall-a: #3a3f39; --wall-b: #1f2421; --wall-c: #121513; --fl
 .more[open] > .more-list { animation: more-in 130ms var(--ease-out) both; transform-origin: 100% 0; }
 @keyframes more-in { from { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .more[open] > .more-list { animation: none; } }
+
+/* The three versions of a story are tabs on top of its sheet: the same two edges as the sheet below */
+@media (min-width: 641px) { #story-tier-seg { display: grid; width: 100%; } }
+
+/* Sources: the channels are their own chapter, not a footnote to the list above */
+#tab-vault > .channels { margin-top: 3.5rem; padding-top: 1.6rem; border-top: 1px solid var(--line-strong); }
+#tab-vault > .channels .channels-head { margin-bottom: 0.4rem; }
+
+/* Share: the two views sit with the title they belong to; the two columns of exports start their rows together */
+#tab-sharing .page-head > #share-subnav { margin: 0 auto 0 1.4rem; }
+@media (min-width: 900px) { #share-view-export .split-pane > p.meta { min-height: calc(2 * 1.55em); } }
+#share-view-export .privacy-checklist { align-items: baseline; }
+
+/* Writing fields grow with what is in them, so no line is left cut in half */
+textarea { field-sizing: content; min-height: 4.6lh; max-height: 18lh; }
+
+/* Home: the gaps open from a chevron that turns, like the other menus */
+.assist .inline-disclosure summary::before { content: ""; width: 0.4em; height: 0.4em; margin: 0 0.35em 0 0.1em; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform 140ms var(--ease-out); }
+.assist .inline-disclosure[open] summary::before { transform: rotate(45deg) translate(-1px, -1px); }
+@media (prefers-reduced-motion: reduce) { .assist .inline-disclosure summary::before { transition: none; } }
 </style>
 <script type="importmap">{"imports":{"three":"/static/three/three.module.min.js","three/addons/":"/static/three/addons/"}}</script>
 <script type="module" src="/static/vault3d.js"></script>
@@ -1334,7 +1352,6 @@ body.dark #vault { --wall-a: #3a3f39; --wall-b: #1f2421; --wall-c: #121513; --fl
     <!-- SUB-VIEW 3: EXPORT & HAND OFF (HUMANS vs. SOMEONE ELSE'S AI) -->
     <div id="share-view-export" class="hidden sheet-animate">
       <div class="privacy-checklist">
-        <span style="font-size:1rem;line-height:1.2">🛡️</span>
         <div>
           <strong>10-second pre-share check:</strong> Every L2/L3 export automatically blocks your registered terms, emails, API keys, and Slack <code>#channels</code>. Before sending externally, scan once for unpublished revenue figures, indirect client clues, or NDA-restricted details.
         </div>
@@ -2739,7 +2756,7 @@ function renderStorySheet() {
       <div style="margin-top:1.45rem">
         <div class="split" style="align-items:center">
           <div class="meta field-label">Backing sources (${linkedSources.length})</div>
-          <button class="btn secondary sm" onclick="switchTab('vault')">Browse Vault →</button>
+          <button class="btn secondary sm" onclick="switchTab('vault')">Browse Sources →</button>
         </div>
         ${linkedSources.length ? `
           <div class="source-ref-list">
