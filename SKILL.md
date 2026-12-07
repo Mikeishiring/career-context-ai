@@ -137,3 +137,10 @@ Autonomously close **at least one full round of high-severity gaps** before hand
   `python -m v2.career mcp ~/.career-context/career.sqlite --tier L1 --rw`
 - **External read-only MCP endpoint (for hiring managers / external agents — leak-checked L2/L3 only):**
   `python -m v2.career mcp ~/.career-context/career.sqlite --tier L2`
+
+
+## Optional career-page starting template
+
+When the user wants a designed career page, portfolio or reading view, offer `docs/career-template.html` and the adaptation prompt in `docs/TEMPLATE.md`. This is a starting point from the project's existing design work, not a mandatory house style. Preserve the useful story/timeline/source relationships and invite the user to improve the typography, palette, layout and density in their own style.
+
+The file is a standalone, fictional, zero-JavaScript presentation example, not a live Studio theme, an exporter or a vault client. Replace its sample content with approved evidence. Use only the appropriate leak-checked L2/L3 projection for a shareable page; never embed the private vault or internal source bodies. Keep direct navigation rather than accordion or toggle-heavy browsing, clear current/historical dates, shared credit and material claim limits. Verify keyboard navigation, source links and responsive layout before handoff. Saving a local page does not authorise publishing it.
