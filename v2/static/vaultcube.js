@@ -24,7 +24,8 @@ const ICON = {
 
 /* Nested under #vault.cube so these rules outrank the page's own rules for buttons and focus inside #vault */
 const CSS = `
-#vault.cube { position: relative; padding: 0; overflow: hidden; height: clamp(580px, 58vw, 680px); aspect-ratio: auto; border-radius: 18px; background: #060a08;
+#vault.cube { position: relative; padding: 0; overflow: hidden; height: clamp(580px, 58vw, 680px); aspect-ratio: auto; border-radius: var(--r-stage, 14px); background: #060a08;
+@media (max-width: 640px) { height: 620px; }
 > :not(.vc) { display: none !important; }
 .vc { position: absolute; inset: 0; border-radius: inherit; color: #f6f0e2; cursor: grab; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; font-family: var(--sans, system-ui, sans-serif); }
 .vc.drag { cursor: grabbing; }
@@ -37,14 +38,16 @@ const CSS = `
 
 /* A side of the cube. Its top strip names the level, the clear band under it shows the core, the plate carries the text. */
 .vc-face { position: absolute; left: 0; top: 0; width: var(--f); height: var(--f); box-sizing: border-box; transform-origin: 0 0; will-change: transform, opacity; visibility: hidden;
-  display: grid; grid-template-rows: auto calc(var(--f) * .27) minmax(0, 1fr); padding: calc(var(--f) * .055) calc(var(--f) * .07) calc(var(--f) * .06);
+  display: grid; grid-template-rows: auto calc(var(--f) * .245) minmax(0, 1fr); padding: calc(var(--f) * .055) calc(var(--f) * .07) calc(var(--f) * .06);
   font-size: clamp(12.5px, calc(var(--f) / 27), 16px); line-height: 1.5; --ink: #f6f0e2; --mute: rgba(246,240,226,.72); color: var(--ink); }
-.vc-face::before { content: ""; position: absolute; inset: 2.6%; border-radius: 5px; pointer-events: none; background: linear-gradient(var(--head) 0, transparent 17%, transparent 36%, var(--plate) 45%); }
+.vc-face::before { content: ""; position: absolute; inset: 2.6%; border-radius: 5px; pointer-events: none;
+  background: linear-gradient(transparent calc(40% - 1px), var(--seam, rgba(255,255,255,.3)) calc(40% - 1px), var(--seam, rgba(255,255,255,.3)) 40%, transparent 40%),
+    linear-gradient(var(--head) 0, transparent 17%, transparent 40%, var(--plate) 40%); }
 .vc-face::after { content: ""; position: absolute; inset: 2.6%; border-radius: 5px; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), inset 0 1px 0 rgba(255,255,255,.2); }
 .vc-face > * { position: relative; }
-.vc-face.src { --head: rgba(20,11,4,.78); --plate: rgba(20,11,4,.86); }
-.vc-face.l1 { --head: rgba(4,10,8,.78); --plate: rgba(4,10,8,.82); }
-.vc-face.l2 { --head: rgba(4,10,8,.7); --plate: rgba(229,243,236,.9); }
+.vc-face.src { --head: rgba(20,11,4,.78); --plate: rgba(20,11,4,.86); --seam: rgba(255,196,140,.22); }
+.vc-face.l1 { --head: rgba(4,10,8,.78); --plate: rgba(4,10,8,.82); --seam: rgba(255,220,160,.22); }
+.vc-face.l2 { --head: rgba(4,10,8,.7); --plate: rgba(229,243,236,.92); --seam: rgba(255,255,255,.85); }
 .vc-face.l2 .vc-body { --ink: #14271f; --mute: #40564b; color: var(--ink); }
 .vc-face.l3 { --head: rgba(255,253,247,.92); --plate: rgba(255,253,247,.95); --ink: #1b221e; --mute: #5c635d; }
 .vc-face.l3::before { background: radial-gradient(34% 20% at 50% 30%, rgba(255,214,150,.9), rgba(255,236,200,.5) 55%, transparent), rgba(255,253,247,.93); }
@@ -66,7 +69,7 @@ const CSS = `
 .vc-key.go, .vc-body .vc-key.go { background: #f2b65a; border-color: #f2b65a; color: #1a1206; }
 .vc-key.go:hover, .vc-body .vc-key.go:hover { background: #ffca7a; border-color: #ffca7a; }
 
-.vc-body { grid-row: 3; min-height: 0; overflow: hidden; display: flex; flex-direction: column; padding-top: .55em; }
+.vc-body { grid-row: 3; min-height: 0; overflow: hidden; display: flex; flex-direction: column; padding-top: .9em; }
 .vc-body h3 { margin: 0 0 .3em; font-family: var(--serif, Georgia, serif); font-size: 1.24em; line-height: 1.24; letter-spacing: -.018em; font-weight: 700; color: inherit;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-wrap: balance; }
 .vc-body p { margin: 0; font-size: .95em; color: inherit; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
@@ -74,11 +77,13 @@ const CSS = `
 .vc-acts { margin-top: auto; padding-top: .55em; display: flex; flex-wrap: wrap; gap: .4em .7em; align-items: center; font-size: .9em; }
 .vc-acts small { color: var(--mute); }
 .vc-term { color: #ffe3b0; border-bottom: 1.5px solid rgba(255,196,110,.85); }
-.vc-frost { display: inline; white-space: nowrap; border: 1px solid rgba(20,39,31,.24); border-radius: 6px; padding: 0 .32em; color: #14271f;
-  background: linear-gradient(#fff, #edf4f0); box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(20,39,31,.22); transition: background 160ms, color 160ms; }
-.vc-frost:hover { box-shadow: inset 0 1px 0 #fff, 0 2px 5px rgba(20,39,31,.35); }
-.vc-frost[aria-pressed="true"] { background: #24160a; color: #ffe3b0; border-color: #120b05; box-shadow: none; }
-.vc-crack { background: #fbe4e1; color: #a93226; border-radius: 5px; padding: 0 .25em; font-weight: 650; box-shadow: inset 0 0 0 1px rgba(169,50,38,.4); }
+.vc-frost { display: inline; white-space: nowrap; border: 0; border-radius: 3px; padding: 0 .16em; margin: 0 -.04em; font: inherit; line-height: inherit; color: #14271f;
+  background: rgba(255,255,255,.78); box-shadow: inset 0 -1.5px 0 rgba(20,39,31,.3); transition: background 140ms, color 140ms, box-shadow 140ms; }
+.vc-frost:hover { background: #fff; box-shadow: inset 0 -2px 0 rgba(20,39,31,.55); }
+.vc-frost[aria-pressed="true"] { background: #24160a; color: #ffe3b0; box-shadow: none; }
+.vc-face.l3 .vc-frost { background: rgba(20,39,31,.07); }
+.vc-face.l3 .vc-frost:hover { background: rgba(20,39,31,.12); }
+.vc-crack { background: #fbe4e1; color: #a93226; border-radius: 3px; padding: 0 .16em; font-weight: 650; box-shadow: inset 0 -1.5px 0 rgba(169,50,38,.5); }
 .vc-src { list-style: none; margin: 0; padding: 0; }
 .vc-src li { border-bottom: 1px solid rgba(255,255,255,.12); }
 .vc-src li:last-child { border-bottom: 0; }
@@ -105,7 +110,7 @@ const CSS = `
 .vc-stop[aria-checked="true"] .vc-dot { background: #7a3a10; }
 .vc-stop[aria-checked="true"] .vc-dot.blocked { background: #a93226; }
 .vc-stop[aria-checked="true"] .vc-dot.missing { background: none; }
-.vc.wide .vc-turn { flex-direction: column; align-items: stretch; gap: .15rem; border-radius: 20px; transform: translateY(-50%); }
+.vc.wide .vc-turn { flex-direction: column; align-items: stretch; gap: .15rem; border-radius: 18px; transform: none; }
 .vc.wide .vc-stop { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .5rem .95rem; text-align: left; }
 .vc.narrow .vc-turn { display: grid; grid-template-columns: 1fr 1fr; border-radius: 20px; width: min(310px, calc(100% - 24px)); }
 .vc.narrow .vc-stop { padding: .5rem .6rem; font-size: .86rem; min-height: 44px; }
@@ -114,7 +119,7 @@ const CSS = `
 .vc-apps { opacity: var(--rise, 1); }
 .vc-app { position: absolute; padding: 0; border: 0; background: none; border-radius: 22%; }
 .vc-app::before { content: ""; position: absolute; inset: -6px; }
-.vc-app > span { position: absolute; right: calc(100% + 12px); top: 50%; transform: translateY(-50%); text-align: right; white-space: nowrap; line-height: 1.25; }
+.vc-app > span { position: absolute; right: calc(100% + var(--gap, 12px)); top: 50%; transform: translateY(-50%); text-align: right; white-space: nowrap; line-height: 1.25; }
 .vc-app b { display: block; font-size: .84rem; font-weight: 620; color: rgba(246,240,226,.72); transition: color 160ms; }
 .vc-app small { position: absolute; right: 0; top: 100%; font-size: .74rem; color: rgba(246,240,226,.76); opacity: 0; transition: opacity 160ms; }
 .vc-app.on b { color: #fff; }
@@ -209,7 +214,7 @@ function start(THREE, FX, Rounded) {
   /* Seams of light along the twelve edges */
   const rodMat = new THREE.MeshBasicMaterial({ toneMapped: false }), t = 0.017;
   [["x", new THREE.BoxGeometry(A + t, t, t)], ["y", new THREE.BoxGeometry(t, A + t, t)], ["z", new THREE.BoxGeometry(t, t, A + t)]].forEach(([ax, geo]) => {
-    for (const a of [-1, 1]) for (const b of [-1, 1]) { const m = new THREE.Mesh(geo, rodMat); m.castShadow = true;
+    for (const a of [-1, 1]) for (const b of [-1, 1]) { const m = new THREE.Mesh(geo, rodMat);
       m.position.set(ax === "x" ? 0 : a * h, ax === "y" ? 0 : ax === "x" ? a * h : b * h, ax === "z" ? 0 : b * h); cube.add(m); }
   });
 
@@ -256,6 +261,9 @@ function start(THREE, FX, Rounded) {
   const feedAt = (u, out) => u < 0.5 ? out.set(-PL * 0.89 * (1 - u * 2), TOP + 0.02, PL * 0.89 * (1 - u * 2)) : out.set(0, TOP + (u - 0.5) * 2 * (-0.2 - TOP), 0);
   const appGroup = new THREE.Group(), tileGroup = new THREE.Group(); scene.add(appGroup, tileGroup);
   const tileGeo = new Rounded(1, 1, 0.16, 5, 0.08), logoGeo = new THREE.PlaneGeometry(0.62, 0.62), ferruleGeo = new THREE.CylinderGeometry(0.025, 0.025, 0.08, 14);
+  const contact = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), r = g.createRadialGradient(32, 32, 2, 32, 32, 31);
+    r.addColorStop(0, "rgba(0,0,0,.75)"); r.addColorStop(0.55, "rgba(0,0,0,.32)"); r.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  const contactGeo = new THREE.PlaneGeometry(1, 1);
 
   /* Finish: glow on the light, then a faint vignette and grain */
   const LENS = { uniforms: { tDiffuse: { value: null } },
@@ -271,10 +279,10 @@ function start(THREE, FX, Rounded) {
   let shade = true; /* the lantern shadows are redrawn only while something that casts one is moving */
   function draw() {
     renderer.shadowMap.needsUpdate = shade; shade = false;
-    if (mirror) { /* what the floor would see: the scene from below, without the glass or the tiles */
-      const bg = scene.background; scene.background = null; panes.visible = floor.visible = tileGroup.visible = false;
+    if (mirror) { /* what the floor would see: the scene from below, without the glass, its frame or the tiles */
+      const bg = scene.background; scene.background = null; cube.visible = floor.visible = tileGroup.visible = false;
       renderer.setRenderTarget(mirrorRT); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(scene, mcam);
-      renderer.setRenderTarget(null); scene.background = bg; panes.visible = floor.visible = tileGroup.visible = true;
+      renderer.setRenderTarget(null); scene.background = bg; cube.visible = floor.visible = tileGroup.visible = true;
     }
     if (fx) composer.render(); else renderer.render(scene, camera);
   }
@@ -361,20 +369,22 @@ function start(THREE, FX, Rounded) {
     apps = list.map((c, i) => {
       const [x, z] = mode ? floorAt(colX, yNear - i * stepY) : floorAt(W / 2 + (i - (n - 1) / 2) * gapX, rowY);
       const end = mode ? new THREE.Vector3(-PL - 0.14, FLOOR + 0.06, PL - 0.03 - i * 0.044) : new THREE.Vector3(-PL + 0.03 + i * 0.044, FLOOR + 0.06, PL + 0.14);
-      const from = new THREE.Vector3(x, FLOOR + 0.02, z - 0.08 * s - 0.01), bend = Math.max(-1, Math.min(1, mode ? (from.z - end.z) / 1.5 : from.x - end.x));
-      const curve = mode ? new THREE.CubicBezierCurve3(from, from.clone().add(v3.set(0.45, 0, -0.2)), end.clone().add(v3.set(-0.65, -0.04, 0.28 * bend)), end)
-        : new THREE.CubicBezierCurve3(from, from.clone().add(v3.set(0, 0, -0.12)), end.clone().add(v3.set(0.2 * bend, -0.04, 0.14)), end);
+      const from = new THREE.Vector3(x, FLOOR + 0.017, z - 0.08 * s - 0.01), lay = FLOOR + 0.017, dx = Math.max(0.05, end.x - from.x), bend = Math.max(-1, Math.min(1, mode ? (from.z - end.z) / 1.5 : from.x - end.x));
+      const curve = mode ? new THREE.CubicBezierCurve3(from, from.clone().add(v3.set(Math.min(0.45, dx * 0.6), 0, -0.2)), new THREE.Vector3(end.x - Math.min(0.65, dx * 0.55), lay + 0.01, end.z + 0.28 * bend), end)
+        : new THREE.CubicBezierCurve3(from, from.clone().add(v3.set(0, 0, -0.12)), new THREE.Vector3(end.x + 0.2 * bend, lay + 0.01, end.z + 0.14), end);
       const colour = new THREE.Color(c.ink ? "#f3ead6" : c.c || "#c9c2b0");
       const tube = new THREE.TubeGeometry(curve, 56, 0.016, 8), wire = new THREE.MeshStandardMaterial({ color: colour.clone().multiplyScalar(0.3), emissive: colour, emissiveIntensity: 0, roughness: 0.5 });
       appGroup.add(new THREE.Mesh(tube, wire));
       const ferrule = new THREE.Mesh(ferruleGeo, brass); ferrule.position.copy(end); if (mode) { ferrule.rotation.z = Q; ferrule.position.x += 0.03; } else { ferrule.rotation.x = Q; ferrule.position.z -= 0.03; } appGroup.add(ferrule);
       const body = new THREE.MeshPhysicalMaterial({ color: 0xe9e5dc, roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.2, emissive: 0xe9e5dc, emissiveIntensity: 0.22 });
       const tile = new THREE.Mesh(tileGeo, body); tile.position.set(x, FLOOR + s / 2, z); tile.castShadow = tile.receiveShadow = true; tileGroup.add(tile);
+      const pool = new THREE.Mesh(contactGeo, new THREE.MeshBasicMaterial({ map: contact, transparent: true, depthWrite: false, toneMapped: false, opacity: 0 }));
+      pool.rotation.x = -Q; pool.position.set(x, FLOOR + 0.002, z); pool.scale.set(s * 1.7, s * 0.9, 1); tileGroup.add(pool); owned.push(pool.material);
       const mark = new THREE.Mesh(logoGeo, logoMat(c.icon || c.id)); mark.position.z = 0.082; tile.add(mark);
       const spark = new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({ color: colour.clone().multiplyScalar(3), toneMapped: false })); spark.visible = false; appGroup.add(spark);
       owned.push(tube, wire, body, spark.material);
       const el = document.createElement("button"); el.type = "button"; el.className = "vc-app"; el.dataset.ch = c.id; el.innerHTML = `<span><b>${esc(c.name || c.id)}</b><small></small></span>`; appsEl.appendChild(el);
-      return { id: c.id, name: c.name || c.id, colour, curve, len: curve.getLength(), tube, wire, body, tile, mark, spark, el, s, x, z, n: 0, here: 0, lift: 0, glow: 0, p: -0.4 - Math.random() * 1.2 - i * 0.25 };
+      return { id: c.id, name: c.name || c.id, colour, curve, len: curve.getLength(), tube, wire, body, tile, pool, mark, spark, el, s, x, z, n: 0, here: 0, lift: 0, glow: 0, p: -0.4 - Math.random() * 1.2 - i * 0.25 };
     });
     label(); trace(); placedApps = ""; shade = true;
   }
@@ -435,17 +445,30 @@ function start(THREE, FX, Rounded) {
     if (still()) settle();
   }
 
-  /* Wide: names, tiles, then the cube. Medium: tiles and the cube. Narrow: the cube, with the tiles in a row before it. */
+  /* Where a point of the scene sits on screen with the camera at rest, measured from the front pane's top-left corner
+     in pane widths. The shift lens keeps these fixed whatever the stage size, so the layout can be solved from them. */
+  const rest = (X, Y, Z) => { const k = D / (h + D - Z); return [(CX + (X - CX) * k + h) / A, (h - CY - (Y - CY) * k) / A]; };
+  const corners = (x, y0, y1, z) => [x, -x].flatMap((a) => [y0, y1].flatMap((b) => [z, -z].map((c) => rest(a, b, c))));
+  const EXT = (() => { const all = [...corners(h, -h, h, h), ...corners(PL, FLOOR, TOP, PL)];
+    return { top: Math.min(...all.map((q) => q[1])), bottom: Math.max(...all.map((q) => q[1])), left: Math.min(...all.map((q) => q[0])), right: Math.max(...all.map((q) => q[0])) }; })();
+
+  /* Wide: names, tiles, the cube, then the picker. Medium: tiles, the cube, the picker under it. Narrow: the cube, with
+     the tiles in a row before it. Margins above the lid and below the plinth are equal. */
   function layout() {
     W = Math.max(1, ui.clientWidth); H = Math.max(1, ui.clientHeight);
     mode = W < 640 ? 0 : W < 900 ? 1 : 2;
     ui.classList.toggle("narrow", !mode); ui.classList.toggle("wide", mode === 2);
-    const pad = turn.offsetHeight || 42, side = mode === 2 ? (turn.offsetWidth || 170) + 36 : 24, left = mode === 2 ? Math.min(350, Math.max(280, W * 0.31)) : mode ? 170 : 0;
-    F = Math.round(Math.max(220, Math.min(480, mode ? (W - left - side) / 1.1 : W * 0.78, mode === 2 ? (H - 26) / 1.455 : mode ? (H - 34 - pad) / 1.455 : (H - 52 - pad) / 1.72)));
-    fx0 = Math.round(left + (W - left - side - F * 1.1) / 2 + (mode ? 0 : 12)); fy0 = Math.round(F * 0.28) + 12; rowY = fy0 + F + Math.round(F * 0.44);
+    const pad = turn.offsetHeight || 42, pw = turn.offsetWidth || 170, gap = 28, m = mode ? 34 : 22, tall = EXT.bottom - EXT.top;
+    const left = mode === 2 ? Math.min(340, Math.max(270, W * 0.29)) : mode ? 170 : 0, reach = mode === 2 ? EXT.right : mode ? 1.1 : EXT.right - EXT.left;
+    const room = mode === 2 ? W - left - gap - pw - 32 : mode ? W - left - 24 : W - 20, stack = 1.44 - EXT.top;
+    F = Math.round(Math.max(220, Math.min(480, room / reach, mode === 2 ? (H - 2 * m) / tall : mode ? (H - 2 * m - pad - 14) / tall : (H - 2 * m - pad - 14) / stack)));
+    const span = mode === 2 ? F * EXT.right + gap + pw : F * reach;
+    fx0 = Math.round(mode ? left + (W - left - span - 24) / 2 : (W - span) / 2 - F * EXT.left);
+    fy0 = Math.round(mode === 2 ? (H - F * tall) / 2 - F * EXT.top : mode ? (H - F * tall - pad - 14) / 2 - F * EXT.top : (H - F * stack - pad - 14) / 2 - F * EXT.top);
+    rowY = fy0 + F + Math.round(F * 0.44);
     ui.style.setProperty("--f", F + "px");
-    ui.style.setProperty("--tx", (mode === 2 ? fx0 + Math.round(F * 1.1) + 22 : fx0 + F * 0.55) + "px");
-    ui.style.setProperty("--ty", (mode === 2 ? fy0 + F / 2 : mode ? fy0 + F + Math.round(F * 0.175) + 12 : rowY + 14) + "px");
+    ui.style.setProperty("--tx", (mode === 2 ? fx0 + Math.round(F * EXT.right) + gap : fx0 + F * 0.55) + "px");
+    ui.style.setProperty("--ty", (mode === 2 ? fy0 + Math.round(F * 0.026) : mode ? fy0 + Math.round(F * EXT.bottom) + 14 : rowY + 14) + "px");
     const pr = renderer.getPixelRatio();
     renderer.setSize(W, H, false); mirrorRT.setSize(Math.ceil(W * pr / 3), Math.ceil(H * pr / 3));
     if (composer) { composer.setPixelRatio(pr); composer.setSize(W, H); }
@@ -480,8 +503,9 @@ function start(THREE, FX, Rounded) {
   function placeApps() {
     const key = look.x.toFixed(3) + "|" + look.y.toFixed(3) + "|" + F + "|" + fx0 + "|" + W + "|" + H + "|" + apps.length;
     if (key === placedApps) return; placedApps = key;
-    apps.forEach((a) => { const [x0, y0] = px(a.x - a.s / 2, FLOOR + a.s, a.z + 0.08 * a.s), [x1, y1] = px(a.x + a.s / 2, FLOOR, a.z + 0.08 * a.s);
-      Object.assign(a.el.style, { left: x0 + "px", top: y0 + "px", width: x1 - x0 + "px", height: y1 - y0 + "px" });
+    const boxes = apps.map((a) => [...px(a.x - a.s / 2, FLOOR + a.s, a.z + 0.08 * a.s), ...px(a.x + a.s / 2, FLOOR, a.z + 0.08 * a.s)]), edge = Math.min(...boxes.map((b) => b[0])) - 14;
+    apps.forEach((a, i) => { const [x0, y0, x1, y1] = boxes[i];
+      Object.assign(a.el.style, { left: x0 + "px", top: y0 + "px", width: x1 - x0 + "px", height: y1 - y0 + "px" }); a.el.style.setProperty("--gap", Math.round(x0 - edge) + "px");
       a.el.classList.toggle("l", (x0 + x1) / 2 < 84); a.el.classList.toggle("r", (x0 + x1) / 2 > W - 84); });
   }
 
@@ -517,6 +541,7 @@ function start(THREE, FX, Rounded) {
       a.lift += ((on ? 1 : 0) - a.lift) * quick;
       a.glow += ((!a.n ? 0.1 : act ? (on ? 2.6 : 0.25) : a.here ? 1.15 : 0.45) - a.glow) * ease; a.wire.emissiveIntensity = a.glow;
       a.tile.visible = born > 0.01; a.tile.scale.setScalar(a.s * Math.max(0.01, born) * (1 + 0.07 * a.lift)); a.tile.position.y = FLOOR + a.s / 2 + 0.05 * a.lift;
+      a.pool.material.opacity = born * (0.85 - 0.35 * a.lift);
       a.body.emissiveIntensity += ((back ? 0.08 : a.n ? 0.22 : 0.1) - a.body.emissiveIntensity) * ease; a.mark.material.opacity += ((back ? 0.4 : a.n ? 1 : 0.5) - a.mark.material.opacity) * ease;
       a.tube.setDrawRange(0, wake < 2 ? Math.floor(56 * run) * 48 : Infinity);
       if (a.n && !still() && wake > 1.2 && !back) { a.p += dt * (on ? 4.4 : 2.4) / a.len;
