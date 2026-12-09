@@ -59,9 +59,9 @@ This vault acts as your stateful compass between rounds so you never repeat your
 
 Runs at **`http://127.0.0.1:8765/`** directly over your local SQLite file (always open the URL the launcher prints rather than opening `v2/ui.html` directly):
 
-- **Home:** interactive 3D glass cube showing your channels and privacy tiers, live vault counts, flagship stories, **Go wider** / **Go deeper** prompt buttons, and the open-gaps checklist.
-- **Career:** stories grouped into **Major Stories → Sub-stories** (or by rank, theme, year, skill, or role), with direct parent/sub-story relay links and Private / Confidential-safe / Public tabs alongside verified quotes.
+- **Home:** the next round to run (**Go wider** or **Go deeper**, one click to copy), the five rounds, a flow figure tracing every source channel into the stories it became and on to what can be shared, and the open gaps with the depth score.
 - **Sources:** instant SQLite FTS5 search (~20 ms across 1,500+ sources), unlinked inbox triage, drag-and-drop file uploads (`.pdf`, `.docx`, `.md`, exports), and the work-channel ledger.
+- **Career:** an overview with your profile and a time map of roles, eras, chapters, every major story with its sub-stories, and the source stream beneath them; then each story's Private / Confidential-safe / Public versions, grouped by major story, theme, skill or role, with direct parent and sub-story links, verified quotes and the stack rank.
 - **Share:** exports for humans (`HTML` brief, resume) or for websites and external AIs (**AI Context Packs**, nested `major_stories` JSON, read-only `L2` MCP command), plus blocked terms and safe replacements.
 - **Ask your vault:** optional bring-your-own-key helper in the header defaulting to frontier models (`gpt-5`, `claude-opus-4-6`, `gemini-2.5-pro`; keys stay in tab `sessionStorage`, never written to disk).
 
@@ -127,7 +127,7 @@ Give your assistant the [customisation prompt](docs/TEMPLATE.md) and ask it to i
 
 | Path | What it is |
 |---|---|
-| `v2/` | The product: local SQLite vault (`db.py`), Studio (`ui.html` and `static/`, served by `server.py`), launcher, dual-mode MCP server, importers, exporters, assessment, and unit tests. |
+| `v2/` | The product: local SQLite vault (`db.py`), Studio (one self-contained `ui.html`, served by `server.py`), launcher, dual-mode MCP server, importers, exporters, assessment, and unit tests. |
 | `SKILL.md` | Concise instructions for your AI assistant covering iterative Go Wider / Go Deeper rounds, Major Story grouping, Five Rules framing, and `career_audit_gaps`. |
 | `pyproject.toml` | Zero-dependency Python package configuration (`career-studio` and `career-context` entrypoints). |
 | `docs/career-template.html` and `docs/TEMPLATE.md` | Standalone fictional career-page starter and customization prompt. |

@@ -401,18 +401,12 @@ class TestCareerVaultV2(unittest.TestCase):
             self.assertEqual(status, 200)
             self.assertEqual(json.loads(body)["channel"], "voice_note")
 
-            # Live state reflects immediate persistence without any HTML download
-            # The page's own scripts are served from v2/static, and nothing outside it is.
-            status, hdrs, body = app.dispatch("GET", "/static/vaultcube.js")
-            self.assertEqual(status, 200, "/static/vaultcube.js")
-            self.assertTrue(hdrs["Content-Type"].startswith("text/javascript"))
-            status, _, body = app.dispatch("GET", "/static/three/three.module.min.js")
-            self.assertEqual(status, 200)
-            self.assertIn(b"SPDX-License-Identifier: MIT", body[:200])
-            for path in ("/static/../server.py", "/static/..%2Fserver.py", "/static/three/LICENSE", "/static/", "/static/missing.js", "/static/vault3d.js"):
+            # The Studio is one self-contained page; the server hands out no other files.
+            for path in ("/static/app.js", "/static/../server.py", "/ui.html", "/server.py"):
                 status, _, _ = app.dispatch("GET", path)
                 self.assertEqual(status, 404, path)
 
+            # Live state reflects immediate persistence without any HTML download
             status, _, body = app.dispatch("GET", "/api/state")
             self.assertEqual(status, 200)
             self.assertEqual(json.loads(body)["status"]["counts"]["sources"], 1)

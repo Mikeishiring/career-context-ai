@@ -44,10 +44,4 @@ Issues = "https://github.com/Mikeishiring/career-context-ai/issues"
 include = ["v2*"]
 
 [tool.setuptools.package-data]
-v2 = [
-  "ui.html",
-  "static/*.js",
-  "static/three/LICENSE",
-  "static/three/*.js",
-  "static/three/addons/*/*.js",
-]
+v2 = ["ui.html"]

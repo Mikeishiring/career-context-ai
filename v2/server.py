@@ -26,8 +26,6 @@ from .importers import import_uploaded_file
 from .mcp_server import build_mcp_config
 
 UI_PATH = Path(__file__).with_name("ui.html")
-STATIC_DIR = Path(__file__).with_name("static")
-STATIC_TYPES = {".js": "text/javascript; charset=utf-8"}
 MAX_UPLOAD_BYTES = 24 * 1024 * 1024  # 24 MiB
 
 
@@ -145,14 +143,6 @@ class StudioApp:
                 if parsed.path in ("/", "/index.html"):
                     html_doc = self.ui_template.replace("@@CSRF_TOKEN@@", self.token).encode("utf-8")
                     return 200, {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store"}, html_doc
-
-                if parsed.path.startswith("/static/"):
-                    # Scripts the Studio page loads from this machine: the 3D scene and its library.
-                    root = STATIC_DIR.resolve()
-                    target = (root / parsed.path.removeprefix("/static/")).resolve()
-                    if root not in target.parents or target.suffix not in STATIC_TYPES or not target.is_file():
-                        return self._json({"error": "Not found"}, int(HTTPStatus.NOT_FOUND))
-                    return 200, {"Content-Type": STATIC_TYPES[target.suffix], "Cache-Control": "no-cache"}, target.read_bytes()
 
                 if parsed.path == "/api/state":
                     # Load each core table once per request and share across derived views.
