@@ -37,43 +37,13 @@ from .importers import (
     import_v1,
     import_x,
 )
-from .mcp_server import CareerMCPServer
+from .mcp_server import CareerMCPServer, build_mcp_config, install_mcp_client_config
 from .semantic import hybrid_search, semantic_triage_unlinked, sync_embeddings
 from .server import create_server
 
 
 def _print(data: Any) -> None:
     print(json.dumps(data, indent=2, ensure_ascii=False))
-
-
-def build_mcp_config(db_path: str | Path) -> dict[str, Any]:
-    """Generate exact OS-aware MCP JSON configs for private L1 (--rw) and shareable L2 (read-only)."""
-    resolved_db = str(Path(db_path).expanduser().absolute())
-    repo_root = str(Path(__file__).absolute().parent.parent)
-    py_exe = sys.executable
-    return {
-        "db_path": resolved_db,
-        "python": py_exe,
-        "cwd": repo_root,
-        "private_mcp": {
-            "mcpServers": {
-                "career-context-private": {
-                    "command": py_exe,
-                    "args": ["-m", "v2.career", "mcp", resolved_db, "--tier", "L1", "--rw"],
-                    "cwd": repo_root,
-                }
-            }
-        },
-        "share_mcp": {
-            "mcpServers": {
-                "career-context-shareable": {
-                    "command": py_exe,
-                    "args": ["-m", "v2.career", "mcp", resolved_db, "--tier", "L2"],
-                    "cwd": repo_root,
-                }
-            }
-        },
-    }
 
 
 def _parse_quote_args(items: list[str] | None) -> list[dict[str, str]]:
@@ -261,6 +231,12 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("db", nargs="?", default=str(Path.home() / ".career-context" / "career.sqlite"))
     s.add_argument("--mode", default="both", choices=["both", "private", "share"])
 
+    # setup (one-command onboarding & optional client MCP registration)
+    s = sub.add_parser("setup", help="Initialize your local vault and print/install exact MCP setup for Claude Code, Codex, Cursor, or Claude Desktop")
+    s.add_argument("db", nargs="?", default=str(Path.home() / ".career-context" / "career.sqlite"))
+    s.add_argument("--install", choices=["claude-desktop", "cursor"], default=None, help="Optionally merge career-context-private into Claude Desktop or Cursor config (backs up existing file first)")
+    s.add_argument("--json", dest="as_json", action="store_true", help="Print machine-readable setup output")
+
     # backup
     s = sub.add_parser("backup", help="Write a consistent live SQLite backup snapshot")
     s.add_argument("db")
@@ -280,6 +256,42 @@ def main(argv: list[str] | None = None) -> int:
                 _print(cfg["share_mcp"])
             else:
                 _print(cfg)
+            return 0
+
+        if args.cmd == "setup":
+            db_path = Path(args.db).expanduser().resolve()
+            db_path.parent.mkdir(parents=True, exist_ok=True)
+            created = not db_path.exists()
+            if created:
+                with CareerVault(db_path) as v:
+                    v.init()
+            cfg = build_mcp_config(db_path)
+            installed = install_mcp_client_config(args.install, db_path) if args.install else None
+            if args.as_json:
+                _print({"created": created, "installed": installed, **cfg})
+                return 0
+            print(f"\nCareer Context AI — Local Vault Ready")
+            print(f"  Vault: {cfg['db_path']} ({'created' if created else 'existing'})")
+            print(f"  Skill: {cfg['skill_path']}\n")
+            if installed:
+                print(f"  Installed MCP entry into {installed['client']}: {installed['config_path']}")
+                if installed["backup_path"]:
+                    print(f"  Previous config backed up to: {installed['backup_path']}")
+                print("  Restart the app, then paste the starter prompt below.\n")
+            default_db = (Path.home() / ".career-context" / "career.sqlite").resolve()
+            db_arg = "" if db_path == default_db else f' "{cfg["db_path"]}"'
+            print("1) Connect your assistant (pick one):")
+            print(f"   Claude Code : {cfg['claude_code_cmd']}")
+            print(f"   Codex CLI   : {cfg['codex_cmd']}")
+            print(f"   Cursor      : python -m v2.career setup{db_arg} --install cursor")
+            print(f"   Claude App  : python -m v2.career setup{db_arg} --install claude-desktop\n")
+            print("2) Open the Studio in your browser:")
+            print(f"   python -m v2.launch{db_arg} --open\n")
+            print("3) Paste this into a frontier reasoning model to start Round 1:")
+            print(f'   "Read {cfg["skill_path"]}. Ask what work channels I have access to, log them in my vault,')
+            print('    and start Round 1 of collecting my real work history before writing stories."')
+            print("\nTip: Building real career context takes 5-10 rounds of going wider & deeper.")
+            print("     Use the 'Go wider' and 'Go deeper' buttons on Studio Home after each round.\n")
             return 0
 
         if args.cmd == "mcp":

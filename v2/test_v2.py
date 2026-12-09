@@ -11,6 +11,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
+from v2 import career
 from v2.db import CareerVault
 from v2.exporters import export_vault
 from v2.importers import (
@@ -24,7 +25,7 @@ from v2.importers import (
     import_substack,
     import_x,
 )
-from v2.mcp_server import CareerMCPServer
+from v2.mcp_server import CareerMCPServer, build_mcp_config, install_mcp_client_config
 from v2.server import StudioApp, build_provider_request, extract_provider_text
 
 
@@ -1544,6 +1545,67 @@ class TestCareerVaultV2(unittest.TestCase):
         found = self.vault.list_sources(unlinked_only=True, limit=5)
         self.assertEqual(len(found), 5)
         self.assertEqual({s["id"] for s in found}, set(old_unlinked))
+
+    def test_setup_mcp_config_and_safe_client_install(self) -> None:
+        cfg = build_mcp_config(self.db_path)
+        priv_srv = cfg["private_mcp"]["mcpServers"]["career-context-private"]
+        share_srv = cfg["share_mcp"]["mcpServers"]["career-context-shareable"]
+        repo_root = str(Path(__file__).absolute().parent.parent)
+        self.assertEqual(priv_srv["env"]["PYTHONPATH"], repo_root)
+        self.assertEqual(share_srv["env"]["PYTHONPATH"], repo_root)
+        self.assertIn("claude mcp add", cfg["claude_code_cmd"])
+        self.assertIn("career-context-private", cfg["claude_code_cmd"])
+        self.assertIn("codex mcp add career-context-private", cfg["codex_cmd"])
+        self.assertTrue(Path(cfg["skill_path"]).name == "SKILL.md")
+        self.assertIn("claude_desktop", cfg["config_paths"])
+        self.assertIn("cursor", cfg["config_paths"])
+
+        # Installing into an existing MCP config preserves unrelated servers and writes a .bak backup
+        client_cfg_path = self.root / "claude_desktop_config.json"
+        client_cfg_path.write_text(
+            json.dumps({"mcpServers": {"existing-tool": {"command": "node", "args": ["tool.js"]}}}),
+            encoding="utf-8",
+        )
+        res = install_mcp_client_config("claude-desktop", self.db_path, config_path_override=client_cfg_path)
+        self.assertEqual(res["client"], "claude-desktop")
+        self.assertTrue(Path(res["backup_path"]).exists())
+        merged = json.loads(client_cfg_path.read_text(encoding="utf-8"))
+        self.assertIn("existing-tool", merged["mcpServers"])
+        self.assertIn("career-context-private", merged["mcpServers"])
+        self.assertEqual(merged["mcpServers"]["career-context-private"]["env"]["PYTHONPATH"], repo_root)
+
+        # CLI `setup --json` initializes a fresh vault and emits setup payload
+        fresh_db = self.root / "fresh-setup" / "career.sqlite"
+        buf = io.StringIO()
+        from contextlib import redirect_stdout
+        with redirect_stdout(buf):
+            rc = career.main(["setup", str(fresh_db), "--json"])
+        self.assertEqual(rc, 0)
+        self.assertTrue(fresh_db.exists())
+        payload = json.loads(buf.getvalue())
+        self.assertEqual(Path(payload["db_path"]).resolve(), fresh_db.resolve())
+        self.assertIn("claude_code_cmd", payload)
+
+    def test_iterative_wider_and_deeper_prompts(self) -> None:
+        self.vault.upsert_channel_scan(channel="slack", label="Slack", access_method="mcp", status="declared")
+        self.vault.ingest_source(
+            title="Long unlinked architecture memo",
+            raw_text="Detailed architectural design note covering reliability trade-offs and latency reductions. " * 20,
+            channel="notion",
+            event_date="2025-02-10",
+        )
+        gaps = self.vault.audit_gaps()
+        self.assertIn("wider_prompt", gaps)
+        self.assertIn("deeper_prompt", gaps)
+        self.assertIn("GO WIDER", gaps["wider_prompt"])
+        self.assertIn("Slack", gaps["wider_prompt"])
+        self.assertIn("GO DEEPER", gaps["deeper_prompt"])
+        self.assertIn("unlinked", gaps["deeper_prompt"].lower())
+
+        ui_html = Path(__file__).with_name("ui.html").read_text(encoding="utf-8")
+        self.assertIn("copyWiderPrompt()", ui_html)
+        self.assertIn("copyDeeperPrompt()", ui_html)
+        self.assertIn("copyClaudeCodeCmd()", ui_html)
 
 
 if __name__ == "__main__":

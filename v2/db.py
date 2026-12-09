@@ -3091,14 +3091,14 @@ class CareerVault:
                 "target_tab": "vault",
             })
 
-        # 7b. Built-in 5-Phase Autopilot Loop Controller (prevents lazy single-pass shortcuts)
+        # 7b. Built-in 5-Phase Iterative Deepening Tracker (guides multi-round wider & deeper passes)
         action_by_id = {a["id"]: a for a in next_actions}
         phase_gates: list[tuple[int, str, list[str], str]] = [
             (
                 1,
                 "collect",
                 ["unscanned_channels", "shallow_channel_scans", "thin_tenure_years"],
-                "COLLECT FIRST before sorting into stories: exhaustively sweep all declared/scrapable channels across every active tenure year and the 7 evidence layers (project channels, 1:1s/reviews, commercial/budget records, exec memos, transcripts, local repos, tracker aggregates), logging queries_run.",
+                "GO WIDER first: sweep declared/scrapable channels across every active tenure year and the 7 evidence layers (project channels, 1:1s/reviews, commercial/budget records, exec memos, transcripts, local repos, tracker aggregates), logging queries_run.",
             ),
             (
                 2,
@@ -3112,13 +3112,13 @@ class CareerVault:
                     "under_anchored_stories",
                     *(["empty_roles"] if not episodes else []),
                 ],
-                "SYNTHESIZE ALL EVIDENCE: turn every substantive unlinked or chapter-buried source into grounded L1 stories with decisions, outcomes, shared credit, capabilities, and verbatim quote-anchored claims.",
+                "GO DEEPER on evidence: turn substantive unlinked or chapter-buried sources into grounded L1 stories with decisions, outcomes, shared credit, capabilities, and verbatim quote-anchored claims.",
             ),
             (
                 3,
                 "structure",
                 ["flat_story_sprawl", "misplaced_parenting", "overlapping_stories", "rank_hierarchy"],
-                "STRUCTURE LARGE MAJOR STORIES: organize supporting tasks under their true parent Major Story (parent_episode_id), fix era/role parenting mismatches, merge duplicates, and stack-rank your 4-6 Flagships.",
+                "STRUCTURE MAJOR STORIES: organize supporting tasks under their true parent Major Story (parent_episode_id), fix era/role parenting mismatches, merge duplicates, and stack-rank your 4-6 Flagships.",
             ),
             (
                 4,
@@ -3131,12 +3131,12 @@ class CareerVault:
         current_phase = "ready"
         phase_index = 5
         blocking_gap_ids: list[str] = []
-        phase_instruction = "All blocking scraping, synthesis, Major-story structuring, and leak-safety checks passed. Ready to export or connect via read-only L2 MCP."
+        phase_instruction = "All core scraping, synthesis, Major-story structuring, and leak-safety checks passed. Ready to export or connect via read-only L2 MCP."
         if not sources:
             current_phase = "collect"
             phase_index = 1
             blocking_gap_ids = ["no_sources"]
-            phase_instruction = "COLLECT FIRST: ask the user what work channels they use, log each channel with career_log_channel_scan, and run time-sliced sweeps into L0 before synthesizing stories."
+            phase_instruction = "GO WIDER first: ask what work channels the user uses, log each channel with career_log_channel_scan, and run time-sliced sweeps into L0 before synthesizing stories."
         else:
             for idx, pname, gate_ids, instr in phase_gates:
                 hit_ids = [gid for gid in gate_ids if gid in action_by_id]
@@ -3177,22 +3177,79 @@ class CareerVault:
             "optional_followup_ids": optional_followup_ids,
             "recommended_model_tier": "frontier_reasoning",
             "directive": (
-                f"READY TO HAND OFF (Phase 5/5): {phase_instruction}"
+                f"READY TO SHARE (Phase 5/5): {phase_instruction} You can still run another Go Wider or Go Deeper round anytime new work ships or another channel opens up."
                 if ready_to_stop
-                else f"DO NOT STOP OR HAND BACK YET (Phase {phase_index}/5 — {current_phase.upper()}): {phase_instruction} Close these gaps and re-run career_audit_gaps until ready_to_stop is true."
+                else f"NEXT ROUND — Phase {phase_index}/5 ({current_phase.upper()}): {phase_instruction} Close these gaps in this round and re-run career_audit_gaps for the next pass until ready_to_stop is true."
             ),
             "next_sweep_plan": next_sweep_plan,
         }
 
-        # Build ready-to-run Deepening Prompt for any BYO-LLM
+        # Build ready-to-run prompts for iterative Go Wider / Go Deeper rounds
+        wider_gap_ids = [
+            "no_sources",
+            "unscanned_channels",
+            "shallow_channel_scans",
+            "thin_tenure_years",
+            "missing_channels",
+            "empty_roles",
+        ]
+        wider_hits = [action_by_id[gid] for gid in wider_gap_ids if gid in action_by_id]
+        wider_lines = [
+            f"Run a GO WIDER round on my Career Vault (depth {depth_score}/100 · {len(sources)} sources across {len(present_channels)} active channels). Building real career context takes 5-10 rounds of going wider and deeper—in this round, focus on pulling fresh primary evidence into L0 without repeating already-swept queries.",
+        ]
+        if wider_hits:
+            wider_lines.append("Priority width gaps in my vault right now:")
+            for act in wider_hits[:6]:
+                wider_lines.append(f"- [{act['severity'].upper()}] {act['title']}: {act['detail']}")
+        else:
+            wider_lines.append(
+                "All currently logged channels look covered—probe for untouched sources across the 7 overlooked evidence layers (dedicated project/launch channels, 1:1 notes & reviews, commercial/budget records, exec/all-hands memos, meeting transcripts/talks, local git repos/side projects, and aggregate operational trackers) plus any earlier years or roles not yet scanned."
+            )
+        wider_lines.append(
+            "Use a frontier reasoning model, time-slice older quarters/years so recent work does not drown out earlier eras, log every swept channel with career_log_channel_scan (date_range_covered + queries_run), and run career_audit_gaps at the end so the next round knows what is still untouched."
+        )
+
+        deeper_gap_ids = [
+            "add_roles",
+            "substantive_unlinked",
+            "period_only_sources",
+            "unwritten_clusters",
+            "thin_stories",
+            "under_anchored_stories",
+            "flat_story_sprawl",
+            "misplaced_parenting",
+            "overlapping_stories",
+            "rank_hierarchy",
+            "unverified_superlatives",
+            "legalese_voice",
+            "caveat_leaks",
+            "meta_commentary",
+            "l2_readiness",
+        ]
+        deeper_hits = [action_by_id[gid] for gid in deeper_gap_ids if gid in action_by_id]
+        deeper_lines = [
+            f"Run a GO DEEPER round on my Career Vault (depth {depth_score}/100 · {len(episodes)} stories · {len(unlinked_sources)} unlinked sources). Use a frontier reasoning model to sharpen what is already in L0 into richer, quote-anchored stories.",
+        ]
+        if deeper_hits:
+            deeper_lines.append("Priority depth gaps in my vault right now:")
+            for act in deeper_hits[:6]:
+                deeper_lines.append(f"- [{act['severity'].upper()}] {act['title']}: {act['detail']}")
+        else:
+            deeper_lines.append(
+                "All automated depth checks are currently green—dig deeper into my Flagship and Core stories for sharper trade-offs, stronger verbatim source quotes, clearer shared-credit boundaries, missed sub-stories under Major Stories, or tighter human L2/L3 summaries."
+            )
+        deeper_lines.append(
+            "Group supporting workstreams under their parent Major Story (parent_episode_id), keep full candid limits and verbatim quotes in private L1, use consistent first-person voice, lead shareable L2/L3 summaries with concrete results, fact-check superlatives ('first', 'only', 'sole') against the full archive, and re-run career_audit_gaps when done."
+        )
+
         prompt_lines = [
-            f"My Career Vault depth score is {depth_score}/100 (Phase {phase_index}/5: {current_phase.upper()}, ready_to_stop={ready_to_stop}). Use a frontier reasoning model (do not use a mini/flash tier) and run the full deepening loop until ready_to_stop is true:",
-            f"Directive: {deepening_loop['directive']}",
+            f"Building real career context takes 5-10 iterative rounds of going wider and deeper. Run the next round on my Career Vault (depth {depth_score}/100 · Phase {phase_index}/5: {current_phase.upper()} · ready_to_stop={ready_to_stop}) using a frontier reasoning model:",
+            f"Focus: {deepening_loop['directive']}",
         ]
         for act in next_actions[:6]:
             prompt_lines.append(f"- [{act['severity'].upper()}] {act['title']}: {act['detail']}")
         prompt_lines.append(
-            "Collect ALL scrapable context across active tenure years and the 7 evidence layers FIRST before sorting into large Major Stories -> Sub-stories (parent_episode_id). Keep full candid limits and verbatim quotes in private L1, use consistent first-person voice, lead shareable L2/L3 stories with concrete results without volunteering small-scale mismatches, preserve honest shared-credit boundaries, and fact-check every superlative ('first', 'only', 'sole') against the full archive. Only ask me about historical roles that genuinely have no digital archive after all scrapable channels are complete."
+            "Alternate Go Wider (sweep untouched channels, sparse years, and all 7 evidence layers into L0) and Go Deeper (link unmined/chapter-buried docs, anchor verbatim quotes, structure Major Stories -> Sub-stories via parent_episode_id, fact-check superlatives, and sharpen L2/L3 prose). Keep candid limits in private L1, preserve shared-credit boundaries, and re-run career_audit_gaps after each round."
         )
 
         # 8. Five-stage guided journey status
@@ -3239,8 +3296,8 @@ class CareerVault:
                 "title": "Find skipped channels, roles, and long docs",
                 "status": s3_status,
                 "metric": f"Depth {depth_score}/100 · {_pl(len(next_actions), 'open gap')}",
-                "summary": "Run the local gap check to see which declared channels are half-scanned, which roles have zero stories, and which long unlinked docs were skipped.",
-                "why": "Instead of repeatedly asking your AI 'what else did I miss?', the vault lists the concrete missing pieces directly.",
+                "summary": "Run the local gap check between rounds to see which declared channels are half-scanned, which years are sparse, and which long docs haven't become stories yet.",
+                "why": "Real career context takes 5–10 rounds of going wider and deeper. The vault remembers which channels, years, and stories are still thin so every round moves forward instead of repeating yourself.",
                 "cta": "Open Gap Check",
                 "target_tab": "studio",
             },
@@ -3328,6 +3385,8 @@ class CareerVault:
             "overlapping_episodes": overlapping_episodes[:max_examples],
             "misplaced_parenting": misplaced_parenting[:max_examples],
             "next_actions": next_actions,
+            "wider_prompt": "\n".join(wider_lines),
+            "deeper_prompt": "\n".join(deeper_lines),
             "deepening_prompt": "\n".join(prompt_lines),
         }
 

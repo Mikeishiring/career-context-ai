@@ -425,9 +425,11 @@ dialog::backdrop { background: rgba(17, 26, 22, 0.45); animation: backdrop-in 16
 .home-next .hero-cta { align-self: center; }
 .starter-links { display: flex; align-items: center; flex-wrap: wrap; gap: 0.1rem 1.4rem; margin: -1.6rem 0 2.6rem; font-size: 0.86rem; color: var(--muted); }
 
-/* Home's one action: hand the vault to the assistant. What it holds, and what it still lacks, is plain text beside it. */
+/* Home's iterative round controls: go wider, go deeper, or copy MCP setup. */
 .assist { margin-bottom: 3rem; }
 .assist-main { display: flex; align-items: center; justify-content: space-between; gap: 0.9rem 2rem; flex-wrap: wrap; }
+.assist-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.55rem 0.7rem; }
+.assist-note { margin: 0.55rem 0 0; font-size: 0.84rem; line-height: 1.5; color: var(--muted); }
 .assist-counts { margin: 0; display: flex; flex-wrap: wrap; gap: 0.2rem 1.6rem; font-size: 0.92rem; color: var(--muted); }
 .assist-counts b { margin-right: 0.3rem; font: 600 1.25rem/1 var(--serif); font-variant-numeric: lining-nums tabular-nums; color: var(--ink); }
 .assist-counts small { font-size: 0.8em; }
@@ -1192,9 +1194,10 @@ textarea { field-sizing: content; min-height: 4.6lh; max-height: 18lh; }
 
     <!-- Day-1 Empty Vault Welcome Card (only visible when vault has 0 sources & 0 stories) -->
     <div id="empty-vault-banner" class="starter-links hidden">
-      <span>No assistant connected?</span>
+      <span>Quick options:</span>
+      <button class="link-btn" onclick="copyClaudeCodeCmd()">Copy Claude Code command</button>
       <button class="link-btn" onclick="switchTab('vault');toggleUploadDrawer(true)">Upload a file</button>
-      <button class="link-btn" onclick="copyNoMcpPrompt()">Copy a chat prompt</button>
+      <button class="link-btn" onclick="copyNoMcpPrompt()">Copy a chat prompt (no MCP)</button>
       <button class="link-btn" onclick="loadDemoVault()">Load the sample vault</button>
     </div>
 
@@ -1244,12 +1247,17 @@ textarea { field-sizing: content; min-height: 4.6lh; max-height: 18lh; }
     </div>
     <div id="v-rows" class="v-rows"></div>
 
-    <!-- One action: hand the vault to the assistant. Beside it, what the vault holds; folded under it, what it still lacks. -->
+    <!-- Iterative deepening controls: go wider, go deeper, or copy MCP setup; folded below, what is still thin. -->
     <section class="assist" id="assist" aria-label="Your assistant">
       <div class="assist-main">
         <p class="assist-counts" id="home-counts"></p>
-        <button class="btn" onclick="copyMcpSetup()">Copy prompt for your assistant</button>
+        <div class="assist-actions">
+          <button class="btn" onclick="copyWiderPrompt()" title="Copy a prompt to sweep untouched channels, earlier years, and overlooked evidence layers">Go wider</button>
+          <button class="btn secondary" onclick="copyDeeperPrompt()" title="Copy a prompt to anchor quotes, structure Major Stories, and sharpen shareable versions">Go deeper</button>
+          <button class="link-btn" onclick="copyMcpSetup()" title="Copy full assistant setup instructions and MCP config">Setup &amp; MCP</button>
+        </div>
       </div>
+      <p class="assist-note">Real career context takes 5–10 rounds of going wider and deeper. Each click copies the next prompt for your assistant from what's still thin.</p>
       <details class="inline-disclosure" id="home-gaps">
         <summary><span id="home-gaps-label">Open gaps</span></summary>
         <div class="depth">
@@ -1536,9 +1544,11 @@ textarea { field-sizing: content; min-height: 4.6lh; max-height: 18lh; }
           <summary class="btn secondary">More</summary>
           <div class="more-list">
             <button type="button" id="triage-btn">Inbox Triage</button>
-            <button type="button" onclick="copyMcpSetup()">Copy prompt for your assistant</button>
-            <button type="button" id="toggle-ch-form">Track a channel</button>
+            <button type="button" onclick="copyWiderPrompt()">Copy Go Wider prompt</button>
+            <button type="button" onclick="copyDeeperPrompt()">Copy Go Deeper prompt</button>
+            <button type="button" onclick="copyClaudeCodeCmd()">Copy Claude Code MCP command</button>
             <button type="button" onclick="copyMcpJson()">Copy MCP JSON</button>
+            <button type="button" id="toggle-ch-form">Track a channel</button>
             <button type="button" onclick="copyNoMcpPrompt()">Copy a chat prompt (no MCP)</button>
             <a href="/api/backup">Download backup (.sqlite)</a>
           </div>
@@ -2047,16 +2057,44 @@ window.copyMcpSetup = async () => {
   try {
     const cfg = await api("/api/mcp-config");
     const txt = [
-      "Follow SKILL.md using a frontier reasoning model (do NOT use a mini/flash tier) to build and deepen my local Career Context vault end-to-end.",
+      "Follow SKILL.md using a frontier reasoning model (do NOT use a mini/flash tier) to build and deepen my local Career Context vault across iterative Go Wider and Go Deeper rounds.",
       `1) Connect to my local vault MCP server (${cfg.db_path}):`,
+      `Claude Code (1-line CLI): ${cfg.claude_code_cmd}`,
+      "Claude Desktop / Cursor JSON:",
       JSON.stringify(cfg.private_mcp, null, 2),
-      "2) First ask what work channels I have scrapable access to (Slack, Notion, Google Calendar, Meeting Transcripts, Google Docs, GitHub, Linear, Gmail, Slides/Figma, LinkedIn, X, Substack, local repos) and log each with career_log_channel_scan.",
-      "3) COLLECT FIRST before sorting into stories: run multi-angle, time-sliced sweeps across every active tenure year and all 7 evidence layers (project channels, 1:1s/reviews, commercial/budget records, exec memos, transcripts, local repos, tracker aggregates), logging queries_run.",
-      "4) Run the mandatory autopilot loop: call career_audit_gaps after each pass and KEEP LOOPING across Collect -> Synthesize -> Structure (large Major Stories with nested parent_episode_id sub-stories) -> Polish (fact-check superlatives, L2/L3 leak checks) until deepening_loop.ready_to_stop is true. Only ask me about old roles with no digital archive at the very end.",
-      STATE?.gaps?.deepening_prompt ? "5) Current vault deepening state:\n" + STATE.gaps.deepening_prompt : "",
+      "2) Start Round 0: ask what work channels I have scrapable access to (Slack, Notion, Calendar, Meeting Transcripts, Google Docs, GitHub, Linear, Gmail, Slides/Figma, LinkedIn, X, Substack, local repos) and log each with career_log_channel_scan.",
+      "3) Expect 5–10 rounds: alternate GO WIDER rounds (time-sliced sweeps across earlier tenure years and all 7 evidence layers into L0, logging queries_run) and GO DEEPER rounds (link unmined/chapter-buried docs, anchor verbatim quotes, nest supporting work under Major Stories via parent_episode_id, fact-check superlatives, and sharpen L2/L3 prose).",
+      "4) Re-run career_audit_gaps at the end of every round so each new pass picks up what is still untouched until deepening_loop.ready_to_stop is true.",
+      STATE?.gaps?.deepening_prompt ? "5) Current vault state:\n" + STATE.gaps.deepening_prompt : "",
     ].filter(Boolean).join("\n\n");
     await navigator.clipboard.writeText(txt);
-    toast("Copied. Paste it into your assistant.");
+    toast("Copied setup prompt + MCP config. Paste into your assistant.");
+  } catch (err) { toast("Copy failed: " + err.message); }
+};
+
+window.copyWiderPrompt = async () => {
+  try {
+    const prompt = STATE?.gaps?.wider_prompt || STATE?.gaps?.deepening_prompt;
+    if (!prompt) { return window.copyMcpSetup(); }
+    await navigator.clipboard.writeText("Follow SKILL.md.\n\n" + prompt);
+    toast("Copied Go Wider prompt — paste into your assistant for the next collection round.");
+  } catch (err) { toast("Copy failed: " + err.message); }
+};
+
+window.copyDeeperPrompt = async () => {
+  try {
+    const prompt = STATE?.gaps?.deeper_prompt || STATE?.gaps?.deepening_prompt;
+    if (!prompt) { return window.copyMcpSetup(); }
+    await navigator.clipboard.writeText("Follow SKILL.md.\n\n" + prompt);
+    toast("Copied Go Deeper prompt — paste into your assistant for the next synthesis round.");
+  } catch (err) { toast("Copy failed: " + err.message); }
+};
+
+window.copyClaudeCodeCmd = async () => {
+  try {
+    const cfg = await api("/api/mcp-config");
+    await navigator.clipboard.writeText(cfg.claude_code_cmd);
+    toast("Copied 1-line Claude Code MCP command — run in your terminal.");
   } catch (err) { toast("Copy failed: " + err.message); }
 };
 
@@ -3276,7 +3314,7 @@ function renderHomeNext() {
   // Only a new vault is told where to start. After that the safe leads, and the gap list further down says what to do next.
   const empty = !((STATE.sources || []).length + (STATE.episodes || []).length);
   host.classList.toggle("hidden", !empty);
-  host.innerHTML = empty ? '<div><p class="home-next-say">Your vault is empty.</p><p class="home-next-detail">One prompt has your assistant pull your work in and sort it into roles and stories.</p></div><button class="hero-cta" onclick="copyMcpSetup()">Copy prompt for your assistant</button>' : "";
+  host.innerHTML = empty ? '<div><p class="home-next-say">Your vault is empty.</p><p class="home-next-detail">Connect your assistant once, then build real context across 5–10 rounds of going wider and deeper.</p></div><button class="hero-cta" onclick="copyMcpSetup()">Copy first prompt</button>' : "";
   document.getElementById("tab-home").classList.toggle("home-empty", empty);
 }
 

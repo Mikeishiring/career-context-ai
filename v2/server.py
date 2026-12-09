@@ -11,7 +11,6 @@ import base64
 import importlib.util
 import json
 import secrets
-import sys
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -24,6 +23,7 @@ from urllib.parse import parse_qs, urlparse
 from .db import CareerVault
 from .exporters import export_vault
 from .importers import import_uploaded_file
+from .mcp_server import build_mcp_config
 
 UI_PATH = Path(__file__).with_name("ui.html")
 STATIC_DIR = Path(__file__).with_name("static")
@@ -266,32 +266,7 @@ class StudioApp:
                     }, snap
 
                 if parsed.path == "/api/mcp-config":
-                    resolved_db = str(Path(self.vault.path).expanduser().absolute())
-                    repo_root = str(Path(__file__).absolute().parent.parent)
-                    py_exe = sys.executable
-                    return self._json({
-                        "db_path": resolved_db,
-                        "python": py_exe,
-                        "cwd": repo_root,
-                        "private_mcp": {
-                            "mcpServers": {
-                                "career-context-private": {
-                                    "command": py_exe,
-                                    "args": ["-m", "v2.career", "mcp", resolved_db, "--tier", "L1", "--rw"],
-                                    "cwd": repo_root,
-                                }
-                            }
-                        },
-                        "share_mcp": {
-                            "mcpServers": {
-                                "career-context-shareable": {
-                                    "command": py_exe,
-                                    "args": ["-m", "v2.career", "mcp", resolved_db, "--tier", "L2"],
-                                    "cwd": repo_root,
-                                }
-                            }
-                        },
-                    })
+                    return self._json(build_mcp_config(self.vault.path))
 
                 if parsed.path == "/api/export":
                     tier = (qs.get("tier") or ["L2"])[0]

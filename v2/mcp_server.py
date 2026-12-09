@@ -11,6 +11,9 @@ Two explicit boundary modes:
 from __future__ import annotations
 
 import json
+import os
+import platform
+import shlex
 import sys
 from pathlib import Path
 from typing import Any
@@ -19,6 +22,130 @@ from .db import CareerVault
 
 PROTOCOL_VERSION = "2025-11-25"
 MAX_LINE_BYTES = 262_144  # 256 KiB
+
+
+def _quote_cmd_arg(val: str) -> str:
+    if os.name == "nt":
+        return f'"{val}"' if any(c in val for c in ' \t"') else val
+    return shlex.quote(val)
+
+
+def client_mcp_config_paths() -> dict[str, str]:
+    """Return standard OS-specific MCP config file paths for Claude Desktop and Cursor."""
+    home = Path.home()
+    sys_name = platform.system()
+    if sys_name == "Windows":
+        appdata = Path(os.environ.get("APPDATA") or (home / "AppData" / "Roaming"))
+        claude_desktop = appdata / "Claude" / "claude_desktop_config.json"
+    elif sys_name == "Darwin":
+        claude_desktop = home / "Library" / "Application Support" / "Claude" / "claude_desktop_config.json"
+    else:
+        claude_desktop = home / ".config" / "Claude" / "claude_desktop_config.json"
+    cursor = home / ".cursor" / "mcp.json"
+    return {
+        "claude_desktop": str(claude_desktop),
+        "cursor": str(cursor),
+    }
+
+
+def build_mcp_config(db_path: str | Path) -> dict[str, Any]:
+    """Generate exact OS-aware MCP configs and 1-line CLI commands for private L1 and shareable L2.
+
+    Includes PYTHONPATH so MCP clients that ignore `cwd` can still run `python -m v2.career`
+    from any working directory without requiring `pip install`.
+    """
+    resolved_db = str(Path(db_path).expanduser().absolute())
+    repo_root = str(Path(__file__).absolute().parent.parent)
+    skill_path = str(Path(repo_root) / "SKILL.md")
+    py_exe = sys.executable
+    py_q = _quote_cmd_arg(py_exe)
+    db_q = _quote_cmd_arg(resolved_db)
+    root_q = _quote_cmd_arg(repo_root)
+    return {
+        "db_path": resolved_db,
+        "python": py_exe,
+        "cwd": repo_root,
+        "skill_path": skill_path,
+        "config_paths": client_mcp_config_paths(),
+        "claude_code_cmd": (
+            f"claude mcp add -e PYTHONPATH={root_q} career-context-private -- "
+            f"{py_q} -m v2.career mcp {db_q} --tier L1 --rw"
+        ),
+        "codex_cmd": (
+            f"codex mcp add career-context-private --env PYTHONPATH={root_q} -- "
+            f"{py_q} -m v2.career mcp {db_q} --tier L1 --rw"
+        ),
+        "private_mcp": {
+            "mcpServers": {
+                "career-context-private": {
+                    "command": py_exe,
+                    "args": ["-m", "v2.career", "mcp", resolved_db, "--tier", "L1", "--rw"],
+                    "cwd": repo_root,
+                    "env": {"PYTHONPATH": repo_root},
+                }
+            }
+        },
+        "share_mcp": {
+            "mcpServers": {
+                "career-context-shareable": {
+                    "command": py_exe,
+                    "args": ["-m", "v2.career", "mcp", resolved_db, "--tier", "L2"],
+                    "cwd": repo_root,
+                    "env": {"PYTHONPATH": repo_root},
+                }
+            }
+        },
+    }
+
+
+def install_mcp_client_config(
+    client: str,
+    db_path: str | Path,
+    *,
+    config_path_override: str | Path | None = None,
+) -> dict[str, Any]:
+    """Safely merge `career-context-private` into Claude Desktop or Cursor MCP config (backing up first)."""
+    key = client.strip().lower().replace("_", "-")
+    paths = client_mcp_config_paths()
+    if config_path_override is not None:
+        target = Path(config_path_override).expanduser().resolve()
+    elif key == "claude-desktop":
+        target = Path(paths["claude_desktop"])
+    elif key == "cursor":
+        target = Path(paths["cursor"])
+    else:
+        raise ValueError("client must be 'claude-desktop' or 'cursor'")
+
+    cfg = build_mcp_config(db_path)
+    existing: dict[str, Any] = {}
+    backup_path: str | None = None
+    if target.is_file():
+        raw = target.read_text(encoding="utf-8")
+        if raw.strip():
+            parsed = json.loads(raw)
+            if not isinstance(parsed, dict):
+                raise ValueError(f"Existing config at {target} is not a JSON object")
+            existing = parsed
+        bak = target.with_suffix(target.suffix + ".bak")
+        bak.write_text(raw, encoding="utf-8")
+        backup_path = str(bak)
+
+    servers = existing.get("mcpServers")
+    if not isinstance(servers, dict):
+        servers = {}
+    servers["career-context-private"] = cfg["private_mcp"]["mcpServers"]["career-context-private"]
+    existing["mcpServers"] = servers
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(existing, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return {
+        "installed": True,
+        "client": key,
+        "config_path": str(target),
+        "backup_path": backup_path,
+        "db_path": cfg["db_path"],
+        "server_name": "career-context-private",
+    }
 
 
 def _tool_def(name: str, description: str, properties: dict[str, Any], required: list[str] | None = None) -> dict[str, Any]:
