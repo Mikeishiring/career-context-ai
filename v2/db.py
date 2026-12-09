@@ -2896,7 +2896,7 @@ class CareerVault:
                 "severity": "high",
                 "category": "coverage",
                 "title": "Add your career roles to anchor the timeline",
-                "detail": "You have saved sources, but 0 roles are recorded yet. Add your roles under Career, in Roles & profile, or scan LinkedIn.",
+                "detail": "You have saved sources, but 0 roles are recorded yet. Add your roles under Career (More, then New role), or scan LinkedIn.",
                 "target_tab": "experience",
             })
         if empty_roles:
@@ -2994,6 +2994,7 @@ class CareerVault:
                 "detail": f"'{first_leg['title']}' ({first_leg['tier']}) uses {', '.join(first_leg['phrases'])}. Rewrite in confident human voice (Stakes -> Decision -> Result).",
                 "target_tab": "sharing",
                 "episode_id": first_leg["episode_id"],
+                "tier": first_leg["tier"],
             })
         if caveat_leak_hits:
             first_cav = caveat_leak_hits[0]
@@ -3005,6 +3006,7 @@ class CareerVault:
                 "detail": f"'{first_cav['title']}' ({first_cav['tier']}) contains {', '.join(first_cav['phrases'])}. Keep limits in private L1 limits and lead shareable L2/L3 summaries with concrete results while preserving shared-credit boundaries.",
                 "target_tab": "sharing",
                 "episode_id": first_cav["episode_id"],
+                "tier": first_cav["tier"],
             })
         if meta_commentary_hits:
             first_meta = meta_commentary_hits[0]
@@ -3027,6 +3029,7 @@ class CareerVault:
                 "detail": f"'{first_sup['title']}' ({first_sup['tier']}) uses {', '.join(first_sup['phrases'])}. Search the full archive for predecessors or counter-examples and narrow any claim that isn't strictly proven.",
                 "target_tab": "episodes",
                 "episode_id": first_sup["episode_id"],
+                "tier": first_sup["tier"],
             })
         if overlapping_episodes:
             pair = overlapping_episodes[0]
@@ -3078,7 +3081,7 @@ class CareerVault:
                 "severity": "medium",
                 "category": "sharing",
                 "title": f"{len(unregistered_sensitive)} potential sensitive term(s) unregistered",
-                "detail": f"Review candidates in Sharing Studio: {cand}.",
+                "detail": f"Review candidates under Share, in Blocked terms: {cand}.",
                 "target_tab": "sharing",
             })
         if missing_channels:

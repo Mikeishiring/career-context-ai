@@ -16,7 +16,6 @@ Open the address the launcher prints. Opening `v2/ui.html` as a file shows the p
 
 - `v2/db.py`: the vault, tiers, gap check and leak checks.
 - `v2/server.py` and `v2/ui.html`: the local server and the Studio it serves.
-- `v2/static/`: scripts the Studio loads from your own machine. `vaultcube.js` is the glass cube on Home; `three/` is the minimal three.js bundle it uses (version 0.170, MIT, unmodified).
 - `v2/mcp_server.py`: the dual-mode MCP server (private L1 read/write + read-only L2/L3 for external websites and agents).
 - `v2/importers.py`, `v2/exporters.py`: getting material in (including automatic channel-quarter Slack digesting), and briefs, context packs, and nested `major_stories` JSON out.
 - `pyproject.toml`: zero-dependency Python packaging (`career-studio` and `career-context` commands).
@@ -25,7 +24,8 @@ Open the address the launcher prints. Opening `v2/ui.html` as a file shows the p
 
 ## The Studio
 
-- Four places: Home, Career, Sources and Share. Add to one of them before adding a fifth.
+- Five places: Home, Career, Stories, Share and Sources. Add to one of them before adding a sixth.
+- The Studio shows what the assistant built over MCP and hands over the next prompt to run. Give a page one main action and put occasional ones under More.
 - Labels use plain words (Private, Confidential-safe, Public). The tier codes `L0` to `L3` appear only where the tiers are explained and in technical output.
 - Surfaces are flat, lists are ruled rows, and the accent colour marks the primary action, the current item and focus.
 - Check a change at 1440, 768, 375 and 320 pixels wide, in light and dark, and on both a sample vault (`--demo`) and a new empty one.

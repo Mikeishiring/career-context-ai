@@ -21,13 +21,11 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from .db import CareerVault
-from .exporters import export_vault
+from .exporters import export_filename, export_vault
 from .importers import import_uploaded_file
 from .mcp_server import build_mcp_config
 
 UI_PATH = Path(__file__).with_name("ui.html")
-STATIC_DIR = Path(__file__).with_name("static")
-STATIC_TYPES = {".js": "text/javascript; charset=utf-8"}
 MAX_UPLOAD_BYTES = 24 * 1024 * 1024  # 24 MiB
 
 
@@ -145,14 +143,6 @@ class StudioApp:
                 if parsed.path in ("/", "/index.html"):
                     html_doc = self.ui_template.replace("@@CSRF_TOKEN@@", self.token).encode("utf-8")
                     return 200, {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store"}, html_doc
-
-                if parsed.path.startswith("/static/"):
-                    # Scripts the Studio page loads from this machine: the 3D scene and its library.
-                    root = STATIC_DIR.resolve()
-                    target = (root / parsed.path.removeprefix("/static/")).resolve()
-                    if root not in target.parents or target.suffix not in STATIC_TYPES or not target.is_file():
-                        return self._json({"error": "Not found"}, int(HTTPStatus.NOT_FOUND))
-                    return 200, {"Content-Type": STATIC_TYPES[target.suffix], "Cache-Control": "no-cache"}, target.read_bytes()
 
                 if parsed.path == "/api/state":
                     # Load each core table once per request and share across derived views.
@@ -283,11 +273,10 @@ class StudioApp:
                         "agent_pack": "text/markdown; charset=utf-8",
                         "resume": "text/markdown; charset=utf-8",
                     }.get(fmt, "text/plain; charset=utf-8")
-                    ext = "json" if fmt in ("json", "agent_json") else ("md" if fmt in ("markdown", "resume", "agent_pack") else fmt)
-                    suffix = "-ai-pack" if fmt in ("agent_pack", "agent_json") else ("-resume" if fmt == "resume" else "")
                     resp_hdrs = {"Content-Type": ct, "Cache-Control": "no-store"}
                     if not inline:
-                        resp_hdrs["Content-Disposition"] = f'attachment; filename="career-{tier.lower()}{suffix}.{ext}"'
+                        name = export_filename(self.vault.get_person().get("name") or "", tier, fmt)
+                        resp_hdrs["Content-Disposition"] = f'attachment; filename="{name}"'
                     return 200, resp_hdrs, content
 
                 return self._json({"error": "Not found"}, int(HTTPStatus.NOT_FOUND))
