@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import importlib.util
 import time
 from pathlib import Path
 from typing import Any
@@ -20,10 +21,19 @@ BATCH_SIZE = 32
 _RUNTIME_CACHE: dict[str, tuple[Any, Any, Any, set[str]]] = {}
 
 
+def runtime_deps_available() -> bool:
+    """Fast O(1) spec check without paying numpy cold-import cost when optional deps are absent."""
+    return all(importlib.util.find_spec(pkg) is not None for pkg in ("onnxruntime", "tokenizers", "numpy"))
+
+
 def _load_runtime(model_dir: str | Path):
     mdir = str(Path(model_dir).expanduser().resolve())
     if mdir in _RUNTIME_CACHE:
         return _RUNTIME_CACHE[mdir]
+    if not runtime_deps_available():
+        raise RuntimeError(
+            "Cached semantic search needs numpy, onnxruntime, and tokenizers (optional)."
+        )
     try:
         import numpy as np
         import onnxruntime as ort
@@ -79,9 +89,16 @@ def _episode_embed_text(ep: dict[str, Any]) -> str:
     return "\n".join(p for p in parts if p).strip()
 
 
-def sync_embeddings(vault: CareerVault, model_dir: str | Path) -> dict[str, Any]:
+def sync_embeddings(
+    vault: CareerVault,
+    model_dir: str | Path,
+    *,
+    _episodes: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     """Embed any uncached source chunks AND episodes as compact float16 BLOBs in SQLite."""
     t0 = time.perf_counter()
+    # Fail fast if optional numpy/onnxruntime/tokenizers or model files are unavailable
+    np, sess, tok, input_names = _load_runtime(model_dir)
 
     # 1. Uncached source chunks
     chunk_rows = vault.conn.execute(
@@ -94,7 +111,7 @@ def sync_embeddings(vault: CareerVault, model_dir: str | Path) -> dict[str, Any]
     ).fetchall()
 
     # 2. Uncached episodes (keyed by hash of their searchable text)
-    episodes = vault.list_episodes()
+    episodes = _episodes if _episodes is not None else vault.list_episodes()
     ep_pending: list[tuple[str, str]] = []
     cached_shas = {
         r[0]
@@ -127,7 +144,6 @@ def sync_embeddings(vault: CareerVault, model_dir: str | Path) -> dict[str, Any]
             "elapsed_ms": round((time.perf_counter() - t0) * 1000, 1),
         }
 
-    np, sess, tok, input_names = _load_runtime(model_dir)
     mat = _embed_batch(np, sess, tok, input_names, pending_texts)
 
     with vault.conn:
@@ -166,14 +182,15 @@ def hybrid_search(
 ) -> dict[str, Any]:
     """Hybrid FTS5 + SQLite-cached float16 ONNX semantic search (RRF) over BOTH sources AND episodes."""
     t0 = time.perf_counter()
-    sync_stats = sync_embeddings(vault, model_dir)
+    np, sess, tok, input_names = _load_runtime(model_dir)
+    episodes = vault.list_episodes()
+    sync_stats = sync_embeddings(vault, model_dir, _episodes=episodes)
     t_sync = time.perf_counter()
 
     # 1. Lexical FTS5 candidates
     fts = vault.search(query, channel=channel, limit=limit * 3)
 
     # 2. Vectorized cosine similarity over cached source chunks AND episodes
-    np, sess, tok, input_names = _load_runtime(model_dir)
     q_vec = _embed_batch(np, sess, tok, input_names, [QUERY_PREFIX + query])[0]
 
     # 2a. Source chunks
@@ -212,7 +229,6 @@ def hybrid_search(
     sem_sources = sorted(sem_by_source.values(), key=lambda x: x["similarity"], reverse=True)
 
     # 2b. Episodes semantic ranking
-    episodes = vault.list_episodes()
     ep_vec_map = {
         r["content_sha256"]: (r["vector"], r["dtype"])
         for r in vault.conn.execute(
@@ -290,10 +306,10 @@ def semantic_triage_unlinked(
 ) -> dict[str, Any]:
     """Matrix-multiply cached float16 embeddings of all unlinked sources vs episodes in <50ms."""
     t0 = time.perf_counter()
-    sync_embeddings(vault, model_dir)
-    import numpy as np
-
+    np, _, _, _ = _load_runtime(model_dir)
     episodes = vault.list_episodes()
+    sync_embeddings(vault, model_dir, _episodes=episodes)
+
     vec_map = {
         r["content_sha256"]: (r["vector"], r["dtype"])
         for r in vault.conn.execute(

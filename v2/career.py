@@ -129,6 +129,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--scope", default="")
     s.add_argument("--sensitivity", default="L0", choices=["L0", "L1", "L2", "L3"])
     s.add_argument("--handle", default="", help="X handle for URL construction")
+    s.add_argument("--group-by", default="auto", choices=["auto", "thread", "quarter"], help="Slack import grouping: auto (>400 msgs uses channel-quarter digests), thread, or quarter")
 
     # upsert-role
     s = sub.add_parser("upsert-role", help="Create or update a role")
@@ -147,10 +148,12 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("db")
     s.add_argument("--id", dest="episode_id", default=None)
     s.add_argument("--role-id", default=None)
+    s.add_argument("--parent", dest="parent_episode_id", default=None, help="Optional parent Major Story episode_id for nested sub-stories")
     s.add_argument("--title", required=True)
     s.add_argument("--summary", required=True)
     s.add_argument("--start", default="")
     s.add_argument("--end", default="")
+    s.add_argument("--period-label", default="")
     s.add_argument("--status", default="shipped")
     s.add_argument("--context", default="")
     s.add_argument("--contribution", default="")
@@ -160,6 +163,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--limit", action="append", default=[])
     s.add_argument("--question", action="append", default=[])
     s.add_argument("--tag", action="append", default=[])
+    s.add_argument("--capability", action="append", default=[], help="Skill, practice, or tool demonstrated (repeatable)")
+    s.add_argument("--importance", type=int, default=0, choices=[0, 1, 2, 3])
     s.add_argument("--source", action="append", default=[])
 
     # upsert-claim
@@ -333,7 +338,7 @@ def main(argv: list[str] | None = None) -> int:
                 elif ch == "github":
                     _print(import_github(vault, args.path, author_filter=args.author, sensitivity=args.sensitivity))
                 elif ch == "slack":
-                    _print(import_slack(vault, args.path, sensitivity=args.sensitivity))
+                    _print(import_slack(vault, args.path, sensitivity=args.sensitivity, author_filter=args.author, group_by=args.group_by))
                 elif ch == "notion":
                     _print(import_notion(vault, args.path, sensitivity=args.sensitivity))
                 elif ch == "linkedin":
@@ -350,11 +355,15 @@ def main(argv: list[str] | None = None) -> int:
                 ))
             elif args.cmd == "upsert-episode":
                 _print(vault.upsert_episode(
-                    episode_id=args.episode_id, role_id=args.role_id, title=args.title,
+                    episode_id=args.episode_id, role_id=args.role_id,
+                    parent_episode_id=args.parent_episode_id, title=args.title,
                     summary_l1=args.summary, start_date=args.start, end_date=args.end,
-                    status=args.status, context_l1=args.context, contribution_l1=args.contribution,
-                    decisions=args.decision, shared_credit_l1=args.credit, outcome_l1=args.outcome,
-                    limits=args.limit, questions=args.question, tags=args.tag, source_refs=args.source,
+                    period_label=args.period_label, status=args.status, context_l1=args.context,
+                    contribution_l1=args.contribution, decisions=args.decision,
+                    shared_credit_l1=args.credit, outcome_l1=args.outcome,
+                    limits=args.limit, questions=args.question, tags=args.tag,
+                    capabilities=args.capability, importance=args.importance,
+                    source_refs=args.source,
                 ))
             elif args.cmd == "upsert-claim":
                 _print(vault.upsert_claim(

@@ -15,8 +15,6 @@ derived/
 analysis/
 personal/
 data/private/
-ai-search-mvp/runs/model-workspace/
-ai-search-mvp/runs/test-scratch/
-ai-search-mvp/runs/*/events.json
-ai-search-mvp/runs/*/researcher/events.json
-ai-search-mvp/runs/*/author/
+build/
+dist/
+*.egg-info/

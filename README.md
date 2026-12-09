@@ -1,10 +1,15 @@
 # Career Context AI
 
+[![Checks](https://github.com/Mikeishiring/career-context-ai/actions/workflows/check.yml/badge.svg)](https://github.com/Mikeishiring/career-context-ai/actions/workflows/check.yml)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-1d5c48)
+![Zero Dependencies](https://img.shields.io/badge/dependencies-stdlib%20only-1d5c48)
+![License: MIT](https://img.shields.io/badge/license-MIT-5c635d)
+
 > **[Try the 30-second playable experiment](https://mikeishiring.github.io/career-context-ai/)**: see how real work records and a local L2 privacy shutter beat a 1-page resume.
 
-**Build your own local career database with your own AI—then export a clean brief for humans or an exhaustive, leak-checked Context Pack for someone else's AI.**
+**Build your own local career database with your own AI—then export a clean brief for humans, an exhaustive leak-checked Context Pack for someone else's AI, or structured Major Stories for your website.**
 
-A standard resume squeezes years of decisions, projects, and trade-offs into twenty bullets. Career Context AI gives you a local SQLite vault, a dual-mode MCP server, and a clean browser front end so you can organize your own career history on your own machine—without connecting to our servers or paying for a hosted service.
+A standard resume squeezes years of decisions, projects, and trade-offs into twenty bullets. Career Context AI gives you a fast, zero-dependency local SQLite vault, a dual-mode MCP server, a 5-phase anti-shortcut deepening loop, and a clean browser Studio so you can organize your own career history on your own machine—without connecting to our servers or paying for a hosted service.
 
 ---
 
@@ -38,17 +43,19 @@ Confidentiality (**what is safe to share**) and depth (**human skim vs. AI reade
 
 When exporting **`L2`** or **`L3`**, choose the format for who is reading it:
 - **For Humans (Succinct):** `L2 Visual Brief (HTML)`, `L3 Public Page (HTML)`, or `1-Page Resume (MD)`.
-- **For Someone Else's AI (Exhaustive, Leak-Checked):** **`L2 AI Context Pack (Markdown or JSON)`**—built specifically to hand directly to a recruiter's or hiring manager's AI (or expose via a read-only `L2` MCP server). Unlike a 1-page resume, an AI reader benefits from complete, well-structured detail across all leak-checked stories, decisions, shared credit, roles, and skills so it can answer nuanced questions without guessing or hallucinating.
+- **For Someone Else's AI or Your Website (Exhaustive, Leak-Checked):** **`L2 AI Context Pack (Markdown or JSON)`**—including a nested **`major_stories` → `sub_stories`** tree, capabilities, and themes—built to feed personal portfolio sites, hiring tools, or a recruiter's AI directly, or expose live via the read-only **`L2` MCP server** (`career_overview`, `career_list_episodes`, `career_get_episode`, `career_search`).
 
 ---
 
-## The 5 Stages
+## The 5-Phase Deepening Autopilot
 
-1. **Scan Channels (`L0`):** Connect your own AI assistant and MCP servers (**Slack, Notion, Google Calendar, Meeting Transcripts like Granola/Gong/Fireflies/Zoom, Google Docs, GitHub, Linear/Jira, Gmail, LinkedIn, X, Substack**) and pull authorized history into local `career.sqlite`.
-2. **Roles & Private Stories (`L1`):** Group raw material under your actual roles and write private `L1` stories with concrete decisions, who helped, honest outcomes, visuals, and verbatim source quotes.
-3. **Check Gaps (`audit-gaps`):** Run the local gap check (`python -m v2.career audit-gaps` or MCP `career_audit_gaps`) to see half-scanned channels, roles with zero stories, long unlinked docs, and thin stories—so you don't have to keep asking your AI *"what else did I miss?"*.
-4. **Set `L2` / `L3` & Block Sensitive Terms:** Register client names, internal metrics, and coworker names to block; mark your top 4–6 stories as Flagship; write clean `L2` and `L3` versions.
-5. **Export & Hand Off:** Export a succinct brief for a human, download an exhaustive **L2 AI Context Pack** (`.md` / `.json`) to drop into someone else's AI, or run a local read-only `L2` MCP server.
+Instead of repeatedly asking your AI *"what else did I miss?"* five or six times, `audit-gaps` (`career_audit_gaps`) drives a deterministic 5-phase controller (`1: collect` → `2: synthesize` → `3: structure` → `4: polish` → `5: ready`) that keeps `ready_to_stop: false` until blocking gaps clear:
+
+1. **Collect Exhaustively First (`L0`):** Connect a **frontier reasoning model** (not a mini/flash tier) with your MCP servers (**Slack, Notion, Google Calendar, Meeting Transcripts, Google Docs, GitHub, Linear/Jira, Gmail, LinkedIn, X, Substack**) or offline exports. Large Slack exports (`> 400` messages) automatically digest into clean channel-quarter summaries (`#channel (YYYY-Q#)`). `audit-gaps` catches shallow 1-query `"scanned"` channels (`shallow_channel_scans`) and sparse earlier years (`thin_tenure_years`).
+2. **Synthesize Grounded Stories (`L1`):** Turn unlinked and chapter-buried sources into private first-person stories with decisions, shared credit, outcomes, skills, and verbatim quote-anchored claims (`under_anchored_stories`).
+3. **Structure Large Major Stories:** Group specialized supporting workstreams (e.g., budget closeout, companion tools, follow-up tracks) under their parent **Major Story** (`parent_episode_id`), catching flat sprawl (`flat_story_sprawl`) and era/role mismatches (`misplaced_parenting`).
+4. **Fact-Check & Block Sensitive Terms (`L2` / `L3`):** Flag unverified superlatives (`unverified_superlatives`), legalese, and volunteered small-scale caveats; register client names, internal figures, and coworker names to block; write clean human `L2` and `L3` projections.
+5. **Export & Connect:** Export a zero-JS HTML brief for humans, download a leak-checked `agent_pack` / `agent_json` (with nested `major_stories`) for websites or external AIs, or serve live over read-only `L2` MCP (~1 ms warm queries).
 
 ---
 
@@ -64,6 +71,8 @@ python -m v2.launch --demo --open
 ```
 This opens the Studio in your browser on a fictional sample vault. Nothing is saved to your own vault.
 
+*(Optional editable install for short CLI commands: `pip install -e .` gives you `career-studio --demo --open` and `career-context ...`.)*
+
 ### 2. Start your own vault
 ```powershell
 python -m v2.launch --open
@@ -77,26 +86,30 @@ In the Studio, **Sources → Work channels → Copy MCP JSON** gives you a ready
 ```powershell
 python -m v2.career mcp private/career.sqlite --tier L1 --rw
 ```
-Give your assistant [`SKILL.md`](SKILL.md) alongside your existing Slack / Notion / Calendar / Transcripts / Docs / GitHub MCP servers:
-> *"Follow `SKILL.md`. First ask what channels I work on, check which MCP connectors are active, log them in `career_log_channel_scan`, scan my work into my career vault, and run `career_audit_gaps` to close gaps before stopping."*
+Give a **frontier reasoning model** [`SKILL.md`](SKILL.md) alongside your existing Slack / Notion / Calendar / Transcripts / Docs / GitHub MCP servers:
+> *"Follow `SKILL.md` using a frontier reasoning model. Ask which work channels I have scrapable access to, log each with `career_log_channel_scan`, collect across every active tenure year and all 7 evidence layers FIRST, and loop `career_audit_gaps` until `deepening_loop.ready_to_stop` is true."*
 
 ### 4. Review, edit and export in the Studio
 Opens **`http://127.0.0.1:8765/`** directly over your local SQLite file:
-- **Home:** the one next thing to do, taken from the gap check; your vault's live counts stage by stage; your flagship stories; and the depth score. On a new vault it shows three ways to start and explains how the tiers work.
-- **Career:** your stories listed under their roles. Each story page holds its three versions (Private, Confidential-safe, Public) with its sources and verified quotes. Roles, profile, timeline and skills are one switch away.
-- **Sources:** everything collected, by channel, with search, the unlinked inbox, file upload and the work-channel ledger.
-- **Share:** exports for a person (`HTML` brief, resume) or for someone else's AI (**AI Context Packs**, read-only `L2` MCP command), plus the blocked terms and their safe replacements.
-- **Ask your vault:** an optional bring-your-own-key helper in the header (keys stay in tab `sessionStorage`, never written to disk).
+- **Home:** interactive 3D glass cube showing your channels and privacy tiers; your vault's live counts; flagship stories; and the depth score.
+- **Career:** stories grouped into **Major Stories → Sub-stories** (or by rank, theme, year, skill, or role), with direct parent/sub-story relay links and Private / Confidential-safe / Public tabs alongside verified quotes.
+- **Sources:** everything collected across channels with instant SQLite FTS5 search (~20 ms across 1,500+ sources), unlinked inbox triage, drag-and-drop uploads (`.pdf`, `.docx`, `.md`, exports), and the work-channel ledger.
+- **Share:** exports for humans (`HTML` brief, resume) or for websites and external AIs (**AI Context Packs**, nested `major_stories` JSON, read-only `L2` MCP command), plus blocked terms and safe replacements.
+- **Ask your vault:** an optional bring-your-own-key helper in the header defaulting to frontier models (`gpt-5`, `claude-opus-4-6`, `gemini-2.5-pro`; keys stay in tab `sessionStorage`, never written to disk).
 
-### 5. CLI exports and a read-only MCP server for someone else's agent
+### 5. CLI exports, large Slack imports, and read-only MCP
 ```powershell
+# Import a multi-year Slack export as clean channel-quarter digests
+python -m v2.career ingest private/career.sqlite --channel slack --path ./slack-export --author "Your Name" --group-by auto
+
 # Succinct human brief (zero-JS static HTML)
 python -m v2.career export private/career.sqlite --tier L2 --format html --out career-l2.html
 
-# Exhaustive leak-checked AI Context Pack for someone else's AI
+# Exhaustive leak-checked AI Context Pack (Markdown or nested major_stories JSON for websites/agents)
 python -m v2.career export private/career.sqlite --tier L2 --format agent_pack --out career-l2-ai-pack.md
+python -m v2.career export private/career.sqlite --tier L2 --format agent_json --out career-l2-pack.json
 
-# Read-only leak-checked MCP server for an external agent
+# Read-only leak-checked MCP server for an external website or agent
 python -m v2.career mcp private/career.sqlite --tier L2
 ```
 
@@ -106,8 +119,9 @@ python -m v2.career mcp private/career.sqlite --tier L2
 
 | Path | What it is |
 |---|---|
-| `v2/` | The product: the local SQLite vault (`db.py`), the Studio (`ui.html` and `static/`, served by `server.py`), the launcher, the MCP server, importers and exporters, and the tests. |
-| `SKILL.md` | The instructions you give your own AI assistant so it can fill the vault. |
+| `v2/` | The product: the local SQLite vault (`db.py`), the Studio (`ui.html` and `static/`, served by `server.py`), launcher, dual-mode MCP server, importers, exporters, assessment, and unit tests. |
+| `SKILL.md` | The autopilot instructions you give your own AI assistant so it scrapes deeply, groups Major Stories, and runs `career_audit_gaps` until ready. |
+| `pyproject.toml` | Zero-dependency Python package configuration (`career-studio` and `career-context` entrypoints). |
 | `docs/career-template.html` and `docs/TEMPLATE.md` | A standalone fictional career-page starter and a prompt for adapting it in your own style. |
 | `docs/index.html` | The playable experiment, published with GitHub Pages. |
 | `tools/` | Checks that keep commit identities private before a push. |

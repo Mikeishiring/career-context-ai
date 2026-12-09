@@ -1,4 +1,4 @@
-/* Home as a glass cube. vault3d.js loads this unless the page asks for the older safe with ?vault=safe.
+/* Home as a glass cube, loaded directly by ui.html.
    One story sits at the centre as a lit core. Each side of the cube is a different glass showing that story at one
    level: Sources (smoked), Private (clear), Confidential-safe (frosted), Public (opal). Turning the cube changes the
    level: click it, drag it, or use the picker. Each work channel is a tile on the floor, cabled into one corner of the plinth; light runs down the cable,

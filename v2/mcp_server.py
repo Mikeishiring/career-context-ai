@@ -35,8 +35,11 @@ def _tool_def(name: str, description: str, properties: dict[str, Any], required:
 
 
 SHAREABLE_TOOLS = [
-    _tool_def("career_overview", "Read the person's leak-checked career overview, roles, and tier metadata.", {}),
-    _tool_def("career_list_episodes", "List leak-checked work episodes available at this sharing tier.", {}),
+    _tool_def("career_overview", "Read the person's leak-checked career overview, roles, major/sub-story counts, capabilities, themes, and tier metadata.", {}),
+    _tool_def("career_list_episodes", "List leak-checked work episodes AND nested major_stories (Major Story -> sub_stories tree) available at this sharing tier.", {}),
+    _tool_def("career_get_episode", "Read one leak-checked Major Story (including its nested sub_stories) or sub-story by episode_id.", {
+        "episode_id": {"type": "string", "description": "Episode ID returned by career_list_episodes or career_search."},
+    }, ["episode_id"]),
     _tool_def("career_search", "Search leak-checked episodes available at this sharing tier.", {
         "query": {"type": "string", "description": "Search terms."},
     }, ["query"]),
@@ -73,13 +76,15 @@ PRIVATE_RW_TOOLS = [
         "summary_l1": {"type": "string"},
         "source_refs": {"type": "array", "items": {"type": "string"}},
     }, ["title"]),
-    _tool_def("career_upsert_episode", "Create or update an L1 private career episode/project.", {
+    _tool_def("career_upsert_episode", "Create or update an L1 private career episode/project. Set parent_episode_id to nest a specialized task or supporting workstream (e.g., operational finance, sub-project, follow-up track) under its parent Major Story.", {
         "episode_id": {"type": "string"},
         "role_id": {"type": "string"},
+        "parent_episode_id": {"type": "string", "description": "Optional parent Major Story episode_id when this story is a supporting sub-story or specialized task within a larger arc."},
         "title": {"type": "string"},
         "summary_l1": {"type": "string"},
         "start_date": {"type": "string"},
         "end_date": {"type": "string"},
+        "period_label": {"type": "string"},
         "status": {"type": "string"},
         "context_l1": {"type": "string"},
         "contribution_l1": {"type": "string"},
@@ -89,6 +94,8 @@ PRIVATE_RW_TOOLS = [
         "limits": {"type": "array", "items": {"type": "string"}},
         "questions": {"type": "array", "items": {"type": "string"}},
         "tags": {"type": "array", "items": {"type": "string"}},
+        "capabilities": {"type": "array", "description": "Skills, practices, or tools demonstrated (strings or {name, kind, application} objects)."},
+        "importance": {"type": "integer", "description": "0=Background, 1=Proof, 2=Core, 3=Flagship."},
         "source_refs": {"type": "array", "items": {"type": "string"}},
     }, ["title", "summary_l1"]),
     _tool_def("career_upsert_narrative", "Create or update a private narrative that runs across stories. Kinds: 'theme' (stories grouped by kind of work), 'period' (a timeline chapter with what happened in it), 'era' (a year or longer stretch), 'telling' (one story, or the whole career when no story is named, told for an `audience`), 'signal' (a strength to lead with and the story that shows it), 'arc' (the career as one line of thought). Sources cited here count as organised.", {
@@ -149,7 +156,7 @@ PRIVATE_RW_TOOLS = [
     _tool_def("career_leak_check", "Audit all projections for a shareable tier (L2 or L3) for confidential leaks or staleness.", {
         "tier": {"type": "string", "enum": ["L2", "L3"]},
     }, ["tier"]),
-    _tool_def("career_audit_gaps", "Deterministically audit what is still missing across the vault (empty roles, unlinked long docs, thin stories, legalese voice, unregistered sensitive terms) and return prioritized next deepening actions.", {
+    _tool_def("career_audit_gaps", "Run the mandatory 5-phase deepening controller (collect -> synthesize -> structure -> polish -> ready). Keep looping and closing blocking gaps until deepening_loop.ready_to_stop is true.", {
         "max_examples": {"type": "integer"},
     }),
     _tool_def("career_triage_unlinked", "Cluster unlinked L0 inbox sources into likely episode matches vs potential unwritten stories.", {
@@ -177,6 +184,7 @@ class CareerMCPServer:
         self.tier = tier
         self.read_write = read_write
         self.vault = CareerVault(db_path, readonly=not read_write)
+        self._snapshot_cache: tuple[tuple[int, int], dict[str, Any]] | None = None
 
     def close(self) -> None:
         self.vault.close()
@@ -189,18 +197,85 @@ class CareerMCPServer:
             return self._call_shareable(name, args)
         return self._call_private(name, args)
 
-    def _call_shareable(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
+    def _get_shareable_snapshot(self) -> dict[str, Any]:
+        dv = int(self.vault.conn.execute("PRAGMA data_version").fetchone()[0])
+        key = (dv, self.vault._sensitive_epoch)
+        if self._snapshot_cache is not None and self._snapshot_cache[0] == key:
+            return self._snapshot_cache[1]
         snapshot = self.vault.build_tier_snapshot(tier=self.tier, strict_leaks=True)
+        # Build nested Major Story -> sub_stories tree + leak-checked capability/theme indexes for external websites & agents
+        eps = snapshot["episodes"]
+        by_id = {e["id"]: e for e in eps if e.get("id")}
+        kids_by_parent: dict[str, list[dict[str, Any]]] = {}
+        top_level: list[dict[str, Any]] = []
+        for ep in eps:
+            pid = ep.get("parent_episode_id")
+            if pid and pid in by_id and pid != ep.get("id"):
+                kids_by_parent.setdefault(pid, []).append(ep)
+            else:
+                top_level.append(ep)
+        major_stories = [
+            {**m, "sub_stories": kids_by_parent.get(m["id"], [])}
+            for m in top_level
+        ]
+        kg = self.vault.get_knowledge_graph()
+        safe_caps = [
+            {"name": c["name"], "kind": c.get("kind", ""), "story_count": len(c.get("episodes", []))}
+            for c in kg.get("capabilities", [])
+            if not self.vault.scan_leaks(str(c.get("name", "")))
+        ]
+        safe_themes = [
+            {"tag": t["tag"], "count": t["count"]}
+            for t in kg.get("themes", [])
+            if "confidential" not in str(t.get("tag", ""))
+            and not self.vault.scan_leaks(str(t.get("tag", "")))
+        ]
+        enriched = {
+            **snapshot,
+            "major_stories": major_stories,
+            "capabilities": safe_caps,
+            "themes": safe_themes,
+        }
+        self._snapshot_cache = (key, enriched)
+        return enriched
+
+    def _call_shareable(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
+        snapshot = self._get_shareable_snapshot()
         if name == "career_overview":
+            major_cnt = len(snapshot["major_stories"])
+            total_cnt = len(snapshot["episodes"])
             return {
                 "tier": snapshot["tier"],
                 "privacy_notice": snapshot["privacy_notice"],
                 "person": snapshot["person"],
                 "roles": snapshot["roles"],
-                "episode_count": len(snapshot["episodes"]),
+                "episode_count": total_cnt,
+                "major_story_count": major_cnt,
+                "sub_story_count": total_cnt - major_cnt,
+                "capabilities": snapshot["capabilities"][:40],
+                "themes": snapshot["themes"][:30],
             }
         if name == "career_list_episodes":
-            return {"tier": snapshot["tier"], "episodes": snapshot["episodes"]}
+            return {
+                "tier": snapshot["tier"],
+                "major_stories": snapshot["major_stories"],
+                "episodes": snapshot["episodes"],
+            }
+        if name == "career_get_episode":
+            eid = str(args.get("episode_id", "")).strip()
+            for m in snapshot["major_stories"]:
+                if m["id"] == eid:
+                    return {"tier": snapshot["tier"], "episode": m}
+                for child in m.get("sub_stories", []):
+                    if child["id"] == eid:
+                        return {
+                            "tier": snapshot["tier"],
+                            "episode": {
+                                **child,
+                                "parent_story": {"id": m["id"], "title": m["title"], "period": m.get("period", "")},
+                            },
+                        }
+            raise KeyError(f"Episode '{eid}' is not available at tier {self.tier}")
         if name == "career_search":
             q = str(args.get("query", "")).lower().strip()
             tokens = [t for t in q.split() if t]

@@ -8,6 +8,7 @@ OpenAI-compatible, Anthropic Claude, and Google Gemini APIs.
 from __future__ import annotations
 
 import base64
+import importlib.util
 import json
 import secrets
 import sys
@@ -49,15 +50,15 @@ def build_provider_request(
             "anthropic-version": "2023-06-01",
         }
         payload = {
-            "model": model or "claude-3-5-sonnet-latest",
-            "max_tokens": 1800,
+            "model": model or "claude-opus-4-6",
+            "max_tokens": 2400,
             "system": system_prompt,
             "messages": [{"role": "user", "content": user_prompt}],
         }
         return url, headers, payload
 
     if provider == "gemini":
-        mdl = model or "gemini-2.5-flash"
+        mdl = model or "gemini-2.5-pro"
         root = (base_url.strip().rstrip("/") or "https://generativelanguage.googleapis.com/v1beta")
         url = f"{root}/models/{mdl}:generateContent?key={api_key}"
         headers = {"Content-Type": "application/json"}
@@ -67,13 +68,13 @@ def build_provider_request(
         }
         return url, headers, payload
 
-    # Default: OpenAI / OpenRouter / Local Ollama compatible
+    # Default: OpenAI / OpenRouter / Local Ollama compatible (frontier reasoning default; avoid mini/flash shortcuts)
     url = (base_url.strip() or "https://api.openai.com/v1/chat/completions")
     headers = {"Content-Type": "application/json"}
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
     payload = {
-        "model": model or "gpt-4o-mini",
+        "model": model or "gpt-5",
         "messages": [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
@@ -116,6 +117,9 @@ class StudioApp:
         self.ui_template = UI_PATH.read_text(encoding="utf-8")
         default_model = Path(".semantic-model")
         self.model_dir = Path(model_dir) if model_dir else (default_model if default_model.is_dir() else None)
+        self._semantic_disabled = not all(
+            importlib.util.find_spec(pkg) is not None for pkg in ("onnxruntime", "tokenizers", "numpy")
+        )
 
     def close(self) -> None:
         self.vault.close()
@@ -151,25 +155,56 @@ class StudioApp:
                     return 200, {"Content-Type": STATIC_TYPES[target.suffix], "Cache-Control": "no-cache"}, target.read_bytes()
 
                 if parsed.path == "/api/state":
+                    # Load each core table once per request and share across derived views.
+                    person = self.vault.get_person()
+                    roles = self.vault.list_roles()
+                    episodes = self.vault.list_episodes()
+                    sources = self.vault.list_sources(limit=5000)
+                    narratives = self.vault.list_narratives()
+                    claims = self.vault.list_claims()
+                    sensitive_terms = self.vault.list_sensitive_terms()
+                    channel_scans = self.vault.list_channel_scans()
+                    l2_audit = self.vault.audit_tier_leaks("L2", _person=person, _episodes=episodes)
+                    l3_audit = self.vault.audit_tier_leaks("L3", _person=person, _episodes=episodes)
                     return self._json({
-                        "status": self.vault.get_status(),
-                        "person": self.vault.get_person(),
-                        "roles": self.vault.list_roles(),
-                        "episodes": self.vault.list_episodes(),
-                        "timeline": self.vault.get_timeline(),
-                        "narratives": self.vault.list_narratives(),
-                        "ranking": self.vault.rank_stories(),
-                        "knowledge": self.vault.get_knowledge_graph(),
-                        "sources": self.vault.list_sources(limit=400),
-                        "claims": self.vault.list_claims(),
-                        "sensitive_terms": self.vault.list_sensitive_terms(),
-                        "channel_scans": self.vault.list_channel_scans(),
-                        "semantic_available": bool(self.model_dir and (self.model_dir / "model.onnx").is_file()),
+                        "status": self.vault.get_status(
+                            _person=person,
+                            _sources=sources,
+                            _episodes=episodes,
+                            _roles=roles,
+                            _claims=claims,
+                            _sensitive_terms=sensitive_terms,
+                            _l2_audit=l2_audit,
+                            _l3_audit=l3_audit,
+                        ),
+                        "person": person,
+                        "roles": roles,
+                        "episodes": episodes,
+                        "timeline": self.vault.get_timeline(_roles=roles, _episodes=episodes, _sources=sources),
+                        "narratives": narratives,
+                        "ranking": self.vault.rank_stories(_episodes=episodes, _narratives=narratives),
+                        "knowledge": self.vault.get_knowledge_graph(_episodes=episodes),
+                        "sources": sources,
+                        "claims": claims,
+                        "sensitive_terms": sensitive_terms,
+                        "channel_scans": channel_scans,
+                        "semantic_available": bool(
+                            not self._semantic_disabled and self.model_dir and (self.model_dir / "model.onnx").is_file()
+                        ),
                         "audit": {
-                            "L2": self.vault.audit_tier_leaks("L2"),
-                            "L3": self.vault.audit_tier_leaks("L3"),
+                            "L2": l2_audit,
+                            "L3": l3_audit,
                         },
-                        "gaps": self.vault.audit_gaps(),
+                        "gaps": self.vault.audit_gaps(
+                            _person=person,
+                            _roles=roles,
+                            _episodes=episodes,
+                            _sources=sources,
+                            _sensitive_terms=sensitive_terms,
+                            _channel_scans=channel_scans,
+                            _l2_audit=l2_audit,
+                            _l3_audit=l3_audit,
+                        ),
                     })
 
                 if parsed.path == "/api/gaps":
@@ -179,10 +214,12 @@ class StudioApp:
                     return self._json(self.vault.get_knowledge_graph())
 
                 if parsed.path == "/api/inbox/triage":
-                    if self.model_dir and (self.model_dir / "model.onnx").is_file():
+                    if not self._semantic_disabled and self.model_dir and (self.model_dir / "model.onnx").is_file():
                         try:
                             from .semantic import semantic_triage_unlinked
                             return self._json(semantic_triage_unlinked(self.vault, self.model_dir))
+                        except (RuntimeError, ImportError):
+                            self._semantic_disabled = True
                         except Exception:
                             pass
                     return self._json(self.vault.triage_unlinked_sources())
@@ -191,10 +228,17 @@ class StudioApp:
                     q = (qs.get("q") or [""])[0]
                     ch = (qs.get("channel") or [""])[0] or None
                     mode = (qs.get("mode") or ["auto"])[0]
-                    if mode in ("hybrid", "auto") and self.model_dir and (self.model_dir / "model.onnx").is_file():
+                    if (
+                        mode in ("hybrid", "auto")
+                        and not self._semantic_disabled
+                        and self.model_dir
+                        and (self.model_dir / "model.onnx").is_file()
+                    ):
                         try:
                             from .semantic import hybrid_search
                             return self._json(hybrid_search(self.vault, q, self.model_dir, channel=ch, limit=20))
+                        except (RuntimeError, ImportError):
+                            self._semantic_disabled = True
                         except Exception:
                             pass
                     return self._json(self.vault.search(q, channel=ch, limit=25))

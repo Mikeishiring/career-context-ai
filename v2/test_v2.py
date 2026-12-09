@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+import sqlite3
 import subprocess
 import tempfile
 import unittest
@@ -401,14 +402,13 @@ class TestCareerVaultV2(unittest.TestCase):
 
             # Live state reflects immediate persistence without any HTML download
             # The page's own scripts are served from v2/static, and nothing outside it is.
-            for script in ("/static/vault3d.js", "/static/vaultcube.js"):
-                status, hdrs, body = app.dispatch("GET", script)
-                self.assertEqual(status, 200, script)
-                self.assertTrue(hdrs["Content-Type"].startswith("text/javascript"))
+            status, hdrs, body = app.dispatch("GET", "/static/vaultcube.js")
+            self.assertEqual(status, 200, "/static/vaultcube.js")
+            self.assertTrue(hdrs["Content-Type"].startswith("text/javascript"))
             status, _, body = app.dispatch("GET", "/static/three/three.module.min.js")
             self.assertEqual(status, 200)
             self.assertIn(b"SPDX-License-Identifier: MIT", body[:200])
-            for path in ("/static/../server.py", "/static/..%2Fserver.py", "/static/three/LICENSE", "/static/", "/static/missing.js"):
+            for path in ("/static/../server.py", "/static/..%2Fserver.py", "/static/three/LICENSE", "/static/", "/static/missing.js", "/static/vault3d.js"):
                 status, _, _ = app.dispatch("GET", path)
                 self.assertEqual(status, 404, path)
 
@@ -889,6 +889,661 @@ class TestCareerVaultV2(unittest.TestCase):
             self.assertTrue(json.loads(del_ep)["deleted"])
         finally:
             app.close()
+
+    def test_calibration_gap_detectors_and_five_rules_handoff(self) -> None:
+        """Verify audit_gaps catches period-only buried sources, caveat leaks, meta-commentary, and overlapping stories."""
+        with CareerVault(self.db_path) as vault:
+            vault.init(name="Calibration Test User", headline="Builder")
+            vault.upsert_role(role_id="r1", title="Lead", organization="Acme", start_date="2024-01", is_current=True)
+
+            # Ingest 6 substantive sources: 2 linked to overlapping episodes, 4 buried ONLY in a period chapter
+            s_ids = []
+            for i in range(6):
+                s = vault.ingest_source(
+                    title=f"Substantive project doc {i}",
+                    raw_text=f"Detailed work record {i} covering architecture decisions, trade-offs, and shipped outcomes. " * 20,
+                    channel="notion",
+                    event_date=f"2025-0{i+1}-10",
+                )
+                s_ids.append(s["id"])
+
+            # Attach all 6 to a period chapter (so unlinked_sources == 0!)
+            vault.upsert_narrative(
+                narrative_id="period-2025-q1",
+                kind="period",
+                title="2025 Q1",
+                start_date="2025-01",
+                end_date="2025-03",
+                source_refs=s_ids,
+            )
+
+            # Two overlapping stories sharing 100% of s_ids[:2], plus meta-commentary in L1 and caveat leak in L2
+            vault.upsert_episode(
+                episode_id="ep-main",
+                role_id="r1",
+                title="Shipped analytics workflow",
+                summary_l1="I built an internal workflow for reviewing weekly pipeline health across teams. " * 4,
+                context_l1="Adds four missing pieces from Cluster 1 records to show how the workflow started.",
+                decisions=["Scoped to weekly reviews first"],
+                shared_credit_l1="Partnered with Finance on metrics.",
+                outcome_l1="Cut reporting prep time in half.",
+                source_refs=s_ids[:2],
+                importance=3,
+            )
+            vault.upsert_episode(
+                episode_id="ep-dup",
+                role_id="r1",
+                title="Duplicate subset story",
+                summary_l1="I built an internal workflow subset using the exact same sources. " * 4,
+                decisions=["Same scope"],
+                shared_credit_l1="Partnered with Finance.",
+                outcome_l1="Same result.",
+                source_refs=s_ids[:2],
+                importance=1,
+            )
+            vault.set_tier_projection(
+                episode_id="ep-main",
+                tier="L2",
+                title="Shipped analytics workflow",
+                summary="I built a tool for weekly reviews; adoption remains unverified and no measured time saving was audited.",
+                outcome="Delivered a working pilot.",
+                shared_credit="Partnered with Finance.",
+                approved=True,
+            )
+
+            # Add one more period-only source (5 total >= 5 and >= 20% of 7 sources)
+            s_extra = vault.ingest_source(
+                title="Fifth period-only doc",
+                raw_text="Another long unmined strategy document detailing customer outcomes and experiments. " * 20,
+                channel="slack",
+                event_date="2025-04-12",
+            )
+            vault.upsert_narrative(
+                narrative_id="period-2025-q2",
+                kind="period",
+                title="2025 Q2",
+                start_date="2025-04",
+                end_date="2025-06",
+                source_refs=[s_extra["id"]],
+            )
+
+            audit = vault.audit_gaps()
+            self.assertEqual(audit["summary"]["unlinked_sources_count"], 0)
+            self.assertEqual(audit["summary"]["period_only_substantive_count"], 5)
+            self.assertEqual(audit["summary"]["caveat_leak_hits_count"], 1)
+            self.assertEqual(audit["summary"]["meta_commentary_hits_count"], 1)
+            self.assertEqual(audit["summary"]["overlapping_episodes_count"], 1)
+
+            action_ids = {a["id"] for a in audit["next_actions"]}
+            self.assertIn("period_only_sources", action_ids)
+            self.assertIn("caveat_leaks", action_ids)
+            self.assertIn("meta_commentary", action_ids)
+            self.assertIn("overlapping_stories", action_ids)
+
+        # Verify Studio UI ships the Five Rules resume prompt & Verification Screening framing
+        ui_html = Path(__file__).with_name("ui.html").read_text(encoding="utf-8")
+        self.assertIn("Leave out a detail that describes a smaller scale", ui_html)
+        self.assertIn("Never leave something out if the resume would then claim work I did not do", ui_html)
+        self.assertIn("5-minute verification question", ui_html)
+
+    def test_story_parenting_migration_relay_and_exports(self) -> None:
+        # 1. Verify automatic migration adds parent_episode_id to an older SQLite DB lacking the column
+        legacy_db = self.root / "legacy_parent.sqlite"
+        with CareerVault(legacy_db) as v:
+            v.init(name="Casey Morgan", headline="Operations Lead")
+        conn = sqlite3.connect(str(legacy_db))
+        conn.execute("PRAGMA foreign_keys = OFF")
+        conn.executescript("""
+            CREATE TABLE episodes_old AS SELECT
+                id, role_id, title, start_date, end_date, period_label, status,
+                summary_l1, context_l1, contribution_l1, decisions_json, shared_credit_l1,
+                outcome_l1, limits_json, questions_json, tags_json, capabilities_json,
+                source_refs_json, review_status, importance, content_sha256, updated_at
+            FROM episodes;
+            DROP TABLE episodes;
+            CREATE TABLE episodes (
+                id TEXT PRIMARY KEY,
+                role_id TEXT REFERENCES roles(id) ON DELETE SET NULL,
+                title TEXT NOT NULL,
+                start_date TEXT NOT NULL DEFAULT '',
+                end_date TEXT NOT NULL DEFAULT '',
+                period_label TEXT NOT NULL DEFAULT '',
+                status TEXT NOT NULL DEFAULT 'shipped',
+                summary_l1 TEXT NOT NULL,
+                context_l1 TEXT NOT NULL DEFAULT '',
+                contribution_l1 TEXT NOT NULL DEFAULT '',
+                decisions_json TEXT NOT NULL DEFAULT '[]',
+                shared_credit_l1 TEXT NOT NULL DEFAULT '',
+                outcome_l1 TEXT NOT NULL DEFAULT '',
+                limits_json TEXT NOT NULL DEFAULT '[]',
+                questions_json TEXT NOT NULL DEFAULT '[]',
+                tags_json TEXT NOT NULL DEFAULT '[]',
+                capabilities_json TEXT NOT NULL DEFAULT '[]',
+                source_refs_json TEXT NOT NULL DEFAULT '[]',
+                review_status TEXT NOT NULL DEFAULT 'draft',
+                importance INTEGER NOT NULL DEFAULT 0,
+                content_sha256 TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+            DROP TABLE episodes_old;
+        """)
+        conn.commit()
+        conn.close()
+
+        # Re-opening in RW mode auto-migrates parent_episode_id cleanly
+        with CareerVault(legacy_db) as v:
+            cols = {r["name"] for r in v.conn.execute("PRAGMA table_info(episodes)")}
+            self.assertIn("parent_episode_id", cols)
+
+            r1 = v.upsert_role(role_id="r-ops", title="Head of Ops", organization="Northwind", start_date="2024-01", is_current=True)
+            s1 = v.ingest_source(title="Summit Runbook", raw_text="Led annual summit cohort and demo day with 15 teams.", channel="notion", event_date="2025-05-10")
+            s2 = v.ingest_source(title="Budget Reconciliation Sheet", raw_text="Audited $400k summit budget and caught $18k in duplicate invoices.", channel="doc", event_date="2025-06-02")
+
+            major = v.upsert_episode(
+                episode_id="summit-lead",
+                role_id=r1["id"],
+                title="Lead Annual Builder Summit (SecretClient)",
+                start_date="2025-05",
+                end_date="2025-06",
+                period_label="May–June 2025 · SecretClient onsite",
+                summary_l1="I led the annual builder summit on-site for SecretClient, built alongside participants, and ran post-event follow-ups across 15 teams. " * 3,
+                decisions=["Structured demo day into two focused tracks"],
+                shared_credit_l1="Co-hosted with two programme partners.",
+                outcome_l1="Delivered full cohort demo day and 15 team follow-up calls.",
+                tags=["summit", "secretclient"],
+                source_refs=[s1["id"], s2["id"]],
+                importance=3,
+            )
+            sub = v.upsert_episode(
+                episode_id="summit-finance",
+                role_id=r1["id"],
+                parent_episode_id=major["id"],
+                title="Operational finance: reconcile summit budget and awards",
+                summary_l1="I built a reconciliation tracker and audited the full summit budget and awards pool, catching duplicate vendor payouts before close. " * 3,
+                decisions=["Cross-checked every vendor invoice against approval ledger"],
+                shared_credit_l1="Reconciled final journal entries with Finance.",
+                outcome_l1="Caught $18k in duplicate invoices and closed books cleanly.",
+                source_refs=[s1["id"], s2["id"]],
+                importance=2,
+            )
+
+            # Parent/child fields populated and direct parent-child source sharing is NOT flagged as overlapping_stories
+            major_refreshed = v.get_episode(major["id"])
+            self.assertIsNone(major_refreshed["parent_episode_id"])
+            self.assertEqual([c["id"] for c in major_refreshed["sub_stories"]], [sub["id"]])
+            self.assertEqual(sub["parent_episode_id"], major["id"])
+            self.assertEqual(sub["parent_title"], major["title"])
+
+            # link/unlink preserves parent_episode_id
+            s3 = v.ingest_source(title="Invoice Note", raw_text="Verified final wire batch.", channel="slack", event_date="2025-06-05")
+            sub_linked = v.link_sources_to_episode(sub["id"], [s3["id"]])
+            self.assertEqual(sub_linked["parent_episode_id"], major["id"])
+            sub_unlinked = v.unlink_source_from_episode(sub["id"], s3["id"])
+            self.assertEqual(sub_unlinked["parent_episode_id"], major["id"])
+
+            # Self-parenting and cycles must be rejected
+            with self.assertRaises(ValueError):
+                v.upsert_episode(episode_id=major["id"], title=major["title"], summary_l1=major["summary_l1"], parent_episode_id=major["id"])
+            with self.assertRaises(ValueError):
+                v.upsert_episode(episode_id=major["id"], title=major["title"], summary_l1=major["summary_l1"], parent_episode_id=sub["id"])
+
+            # L2 projections preserve parent_episode_id without leaking L1 parent titles and nest cleanly in exports
+            v.add_sensitive_term("SecretClient", replacement="a flagship partner", category="client")
+            v.set_tier_projection(
+                episode_id=major["id"], tier="L2",
+                title="Led Annual Builder Summit",
+                summary="Led on-site builder summit cohort, demo day, and 15 post-event follow-up calls.",
+                outcome="Delivered cohort demo day and post-event follow-ups.",
+                shared_credit="Co-hosted with two programme partners.",
+                approved=True,
+            )
+            v.set_tier_projection(
+                episode_id=sub["id"], tier="L2",
+                title="Reconciled Summit Budget & Awards",
+                summary="Built a reconciliation tracker and audited a six-figure summit budget, catching $18k in duplicate invoices.",
+                outcome="Closed programme books with zero unresolved discrepancies.",
+                shared_credit="Reconciled final entries with Finance.",
+                approved=True,
+            )
+
+            snap = v.build_tier_snapshot(tier="L2")
+            by_id = {e["id"]: e for e in snap["episodes"]}
+            self.assertEqual(by_id[sub["id"]]["parent_episode_id"], major["id"])
+
+            html_out = export_vault(v, tier="L2", fmt="html")["content"]
+            self.assertIn("Supporting workstreams (1)", html_out)
+            self.assertIn("Reconciled Summit Budget &amp; Awards", html_out)
+
+            pack_out = export_vault(v, tier="L2", fmt="agent_pack")["content"]
+            self.assertIn("#### Sub-story: Reconciled Summit Budget & Awards", pack_out)
+            self.assertIn("Supporting workstream under Led Annual Builder Summit", pack_out)
+            self.assertNotIn("SecretClient", pack_out)
+
+            md_out = export_vault(v, tier="L2", fmt="markdown")["content"]
+            self.assertIn("#### Supporting work: Reconciled Summit Budget & Awards", md_out)
+
+            # Direct parent-child source sharing is permitted without overlap warning
+            audit = v.audit_gaps()
+            self.assertEqual(audit["summary"]["overlapping_episodes_count"], 0)
+            self.assertEqual(audit["summary"]["parented_episodes_count"], 1)
+            self.assertEqual(audit["summary"]["major_stories_count"], 1)
+
+        # 2. Verify flat_story_sprawl fires on >=10 flat episodes and clears once parented
+        sprawl_db = self.root / "sprawl.sqlite"
+        with CareerVault(sprawl_db) as v:
+            v.init(name="Jordan Lee")
+            for i in range(10):
+                v.upsert_episode(
+                    episode_id=f"ep-{i}",
+                    title=f"Story {i}",
+                    summary_l1=f"I led workstream {i} end to end with clear deliverables and verified outcomes. " * 4,
+                )
+            audit_flat = v.audit_gaps()
+            self.assertIn("flat_story_sprawl", {a["id"] for a in audit_flat["next_actions"]})
+            v.upsert_episode(
+                episode_id="ep-1",
+                parent_episode_id="ep-0",
+                title="Story 1",
+                summary_l1="I led supporting task 1 under Story 0 with clear deliverables. " * 4,
+            )
+            audit_nested = v.audit_gaps()
+            self.assertNotIn("flat_story_sprawl", {a["id"] for a in audit_nested["next_actions"]})
+
+        # 3. Verify Studio /api/episodes persists parent_episode_id & UI ships Major grouping + relay controls
+        app = StudioApp(legacy_db)
+        try:
+            st, _, body = app.dispatch(
+                "POST", "/api/episodes",
+                {"Content-Type": "application/json", "X-Career-Token": app.token},
+                json.dumps({
+                    "episode_id": "summit-os",
+                    "parent_episode_id": "summit-lead",
+                    "title": "Summit OS companion app",
+                    "summary_l1": "I scoped the companion web app for summit participants and handed off the spec.",
+                }).encode(),
+            )
+            self.assertEqual(st, 200)
+            saved = json.loads(body)
+            self.assertEqual(saved["parent_episode_id"], "summit-lead")
+            self.assertEqual(saved["parent_title"], "Lead Annual Builder Summit (SecretClient)")
+        finally:
+            app.close()
+
+        ui_html = Path(__file__).with_name("ui.html").read_text(encoding="utf-8")
+        self.assertIn('data-group="major"', ui_html)
+        self.assertIn('id="ep-parent"', ui_html)
+        self.assertIn("Supporting sub-stories &amp; tasks", ui_html)
+        self.assertIn("relay-parent-btn", ui_html)
+
+    def test_sensitive_regex_cache_and_mcp_snapshot_invalidation(self) -> None:
+        # 1. Compiled sensitive-term cache invalidates on same-connection add/remove and cross-connection writes
+        self.vault.add_sensitive_term("Project Nebula", replacement="a payment initiative", category="proprietary")
+        self.assertEqual(len(self.vault.scan_leaks("Shipped Project Nebula last quarter.")), 1)
+        self.assertEqual(self.vault.scan_leaks("Shipped clean payment initiative last quarter."), [])
+
+        # Add a second term on same connection -> immediate detection
+        t2 = self.vault.add_sensitive_term("CobaltBank", replacement="a Tier-1 bank", category="customer")
+        self.assertEqual(len(self.vault.scan_leaks("Rolled out to CobaltBank.")), 1)
+
+        # Remove on same connection -> immediately cleared
+        self.vault.remove_sensitive_term(t2["id"])
+        self.assertEqual(self.vault.scan_leaks("Rolled out to CobaltBank."), [])
+
+        # External connection write -> PRAGMA data_version invalidates cache automatically
+        with CareerVault(self.db_path) as other:
+            other.add_sensitive_term("OrionPay", replacement="a card processor", category="customer")
+        self.assertEqual(len(self.vault.scan_leaks("Integrated with OrionPay.")), 1)
+
+        # 2. Read-only L2 MCP server caches its snapshot and refreshes on external DB update
+        s = self.vault.ingest_source(title="Note", raw_text="Built latency profiler for checkout.", channel="doc")
+        ep = self.vault.upsert_episode(
+            episode_id="profiler",
+            title="Checkout latency profiler",
+            summary_l1="I built a latency profiler that cut checkout p99 by 30%.",
+            source_refs=[s["id"]],
+        )
+        self.vault.set_tier_projection(
+            episode_id=ep["id"], tier="L2",
+            title="Checkout latency profiler v1",
+            summary="Built a checkout latency profiler reducing p99 latency by 30%.",
+            approved=True,
+        )
+        mcp_l2 = CareerMCPServer(self.db_path, tier="L2", read_write=False)
+        try:
+            first = mcp_l2.call_tool("career_list_episodes", {})
+            self.assertEqual(first["episodes"][0]["title"], "Checkout latency profiler v1")
+            snap_ref = mcp_l2._snapshot_cache[1]
+            # Second call hits cached snapshot object
+            second = mcp_l2.call_tool("career_list_episodes", {})
+            self.assertIs(mcp_l2._snapshot_cache[1], snap_ref)
+            self.assertEqual(second["episodes"][0]["title"], "Checkout latency profiler v1")
+
+            # External write updates L2 title -> PRAGMA data_version invalidates MCP cache automatically
+            self.vault.set_tier_projection(
+                episode_id=ep["id"], tier="L2",
+                title="Checkout latency profiler v2",
+                summary="Built a checkout latency profiler reducing p99 latency by 42%.",
+                approved=True,
+            )
+            third = mcp_l2.call_tool("career_list_episodes", {})
+            self.assertEqual(third["episodes"][0]["title"], "Checkout latency profiler v2")
+        finally:
+            mcp_l2.close()
+
+    def test_thin_tenure_years_detector_catches_skew_and_clears(self) -> None:
+        role = self.vault.upsert_role(
+            role_id="role-multiyear",
+            title="Senior Systems Lead",
+            organization="Northstar",
+            start_date="2022-01",
+            end_date="2024-12",
+        )
+        # Heavily skewed archive: 36 sources in 2024, only 2 in 2022 and 3 in 2023
+        sids = []
+        for i in range(36):
+            s = self.vault.ingest_source(
+                title=f"2024 update {i}",
+                raw_text=f"Detailed engineering rollout note #{i} for 2024 Q{(i % 4) + 1}.",
+                channel="slack",
+                event_date=f"2024-{(i % 12) + 1:02d}-10",
+            )
+            sids.append(s["id"])
+        for yr, count in ((2022, 2), (2023, 3)):
+            for i in range(count):
+                s = self.vault.ingest_source(
+                    title=f"{yr} note {i}",
+                    raw_text=f"Early note #{i} from {yr}.",
+                    channel="notion",
+                    event_date=f"{yr}-0{(i % 8) + 1}-15",
+                )
+                sids.append(s["id"])
+        self.vault.upsert_episode(
+            episode_id="ep-multiyear",
+            role_id=role["id"],
+            title="Multi-year platform evolution",
+            start_date="2022-01",
+            end_date="2024-12",
+            summary_l1="I led multi-year platform work across 2022-2024 with measurable reliability gains. " * 3,
+            decisions=["Standardized deployment readiness gates."],
+            outcome_l1="Cut rollback rate by 60%.",
+            shared_credit_l1="Partnered with Core Infra.",
+            source_refs=sids,
+        )
+
+        gaps = self.vault.audit_gaps()
+        flagged_years = [t["year"] for t in gaps["thin_tenure_years"]]
+        self.assertEqual(flagged_years, [2022, 2023])
+        self.assertEqual(gaps["summary"]["thin_tenure_years_count"], 2)
+        self.assertIn("thin_tenure_years", {a["id"] for a in gaps["next_actions"]})
+
+        # Backfill 2022 and 2023 -> thin_tenure_years clears cleanly
+        for yr in (2022, 2023):
+            for i in range(12):
+                self.vault.ingest_source(
+                    title=f"{yr} backfilled archive {i}",
+                    raw_text=f"Backfilled primary record #{i} from {yr} covering early architecture work.",
+                    channel="slack",
+                    event_date=f"{yr}-{(i % 12) + 1:02d}-20",
+                )
+        gaps_after = self.vault.audit_gaps()
+        self.assertEqual(gaps_after["thin_tenure_years"], [])
+        self.assertEqual(gaps_after["summary"]["thin_tenure_years_count"], 0)
+        self.assertNotIn("thin_tenure_years", {a["id"] for a in gaps_after["next_actions"]})
+
+    def test_slack_quarter_digest_and_notion_all_view_skip(self) -> None:
+        slack_dir = self.root / "slack_big"
+        (slack_dir / "eng-launches").mkdir(parents=True)
+        (slack_dir / "users.json").write_text(json.dumps([
+            {"id": "U1", "profile": {"real_name": "Maya Lin"}},
+            {"id": "U2", "profile": {"real_name": "Alex Rivera"}},
+            {"id": "U3", "profile": {"real_name": "Samira Patel"}},
+        ]), encoding="utf-8")
+        # Mix of Q1 & Q2 messages, join noise, unrelated bystander chatter, and authored threads
+        msgs = [
+            {"ts": "1705276800.000100", "user": "U2", "subtype": "channel_join", "text": "Alex joined the channel"},
+            {"ts": "1705363200.000100", "user": "U3", "text": "Unrelated lunch poll far away from Maya's messages."},
+            {"ts": "1705449600.000100", "user": "U2", "text": "Context right before Maya's Q1 launch message."},
+            {"ts": "1705449700.000100", "thread_ts": "1705449700.000100", "user": "U1",
+             "text": "Shipped the Q1 shadow evaluator with zero checkout downtime."},
+            {"ts": "1705449900.000200", "thread_ts": "1705449700.000100", "user": "U3",
+             "text": "Thread reply confirming false declines dropped 38%."},
+            {"ts": "1713139200.000100", "user": "U1",
+             "text": "Q2 follow-up: standardized 14-day shadow gate for all Tier-1 merchants."},
+            {"ts": "1713139300.000100", "user": "U2", "text": "Neighbor reply right after Maya's Q2 post."},
+        ]
+        (slack_dir / "eng-launches" / "2024-01.json").write_text(json.dumps(msgs), encoding="utf-8")
+
+        res = import_slack(self.vault, slack_dir, author_filter="Maya Lin", group_by="quarter")
+        self.assertEqual(res["group_by"], "quarter")
+        self.assertEqual(res["count"], 2)  # 2024-Q1 and 2024-Q2 digests
+        q1_src = self.vault.get_source(res["items"][0]["id"])
+        self.assertIn("2024-Q1", q1_src["title"])
+        self.assertIn("Shipped the Q1 shadow evaluator", q1_src["raw_text"])
+        self.assertIn("Thread reply confirming false declines dropped 38%", q1_src["raw_text"])
+        self.assertIn("Context right before Maya's Q1 launch message", q1_src["raw_text"])
+        self.assertNotIn("Alex joined the channel", q1_src["raw_text"])
+        self.assertNotIn("Unrelated lunch poll", q1_src["raw_text"])
+
+        # Notion importer skips duplicate *_all.csv database views while keeping primary pages
+        notion_dir = self.root / "notion_dup"
+        notion_dir.mkdir()
+        (notion_dir / "Hiring Tracker 0123456789abcdef0123456789abcdef.csv").write_text(
+            "Role,Status\nStaff Eng,Filled\n", encoding="utf-8"
+        )
+        (notion_dir / "Hiring Tracker 0123456789abcdef0123456789abcdef_all.csv").write_text(
+            "Role,Status\nStaff Eng,Filled\n", encoding="utf-8"
+        )
+        res_n = import_notion(self.vault, notion_dir)
+        self.assertEqual(res_n["count"], 1)
+        self.assertEqual(res_n["items"][0]["title"], "Hiring Tracker")
+
+    def test_anti_shortcut_deepening_loop_and_website_handoff(self) -> None:
+        # 1. Default BYO-LLM models use frontier reasoning tiers (never mini/flash)
+        _, _, p_oa = build_provider_request(provider="openai", model="", api_key="k", system_prompt="s", user_prompt="u")
+        _, _, p_an = build_provider_request(provider="anthropic", model="", api_key="k", system_prompt="s", user_prompt="u")
+        u_gm, _, _ = build_provider_request(provider="gemini", model="", api_key="k", system_prompt="s", user_prompt="u")
+        self.assertNotIn("mini", p_oa["model"].lower())
+        self.assertIn("opus", p_an["model"].lower())
+        self.assertIn("pro", u_gm.lower())
+
+        # 2. Catch lazy 1-query "scanned" channel, under-anchored story, misplaced parenting, and unverified superlatives
+        r_curr = self.vault.upsert_role(role_id="r-curr", title="Ops Lead", organization="Northstar", start_date="2023-01", is_current=True)
+        # Historical role with no digital archive should stay in optional_followup_ids once active roles have stories
+        self.vault.upsert_role(role_id="r-old", title="Field Tech", organization="OldCo", start_date="2015-01", end_date="2017-12")
+
+        sids = []
+        for i in range(5):
+            s = self.vault.ingest_source(
+                title=f"Ops doc {i}",
+                raw_text=f"Detailed rollout record {i}: shipped shadow gate and cut rollout delays by {20 + i}%.",
+                channel="slack",
+                event_date=f"2025-0{i + 1}-15",
+            )
+            sids.append(s["id"])
+
+        # Lazy agent marks Slack 'scanned' with only 1 query!
+        self.vault.upsert_channel_scan(
+            channel="slack", label="Slack", access_method="mcp", status="scanned",
+            date_range_covered="2025", queries_run=["my work"], items_ingested=5,
+        )
+
+        # Major story from 2023 (5 sources, only 1 claim -> under_anchored!) + sub-story from 2025 (misplaced >18mo!)
+        self.vault.upsert_episode(
+            episode_id="ep-major",
+            role_id=r_curr["id"],
+            title="Foundations programme",
+            start_date="2023-01",
+            end_date="2023-06",
+            status="shipped",
+            importance=3,
+            summary_l1="I built our local-first foundations programme and single-handedly shipped the first-ever internal rubric across engineering teams. " * 2,
+            decisions=["Standardized weekly launch gates."],
+            shared_credit_l1="Partnered with Engineering leads.",
+            outcome_l1="Cut launch delays by 24% across 5 teams.",
+            capabilities=["Operating Cadences", "Risk Systems"],
+            source_refs=sids,
+        )
+        self.vault.upsert_episode(
+            episode_id="ep-child",
+            role_id=r_curr["id"],
+            parent_episode_id="ep-major",
+            title="2025 governance task",
+            start_date="2025-05",
+            end_date="2025-06",
+            status="shipped",
+            importance=1,
+            summary_l1="I ran a read-only access audit and cleaned up exposed workspace pages with requirements-first rules. " * 3,
+            decisions=["Required explicit external tags."],
+            shared_credit_l1="Partnered with Security.",
+            outcome_l1="Removed all unintended public links.",
+            capabilities=["Security Hygiene"],
+            source_refs=[sids[0]],
+        )
+        self.vault.upsert_claim(
+            claim_id="c-1",
+            episode_id="ep-major",
+            statement="Cut rollout delays by 20%.",
+            evidence_quotes=[{"source_id": sids[0], "quote": "cut rollout delays by 20%"}],
+        )
+        self.vault.upsert_claim(
+            claim_id="c-child",
+            episode_id="ep-child",
+            statement="Cut rollout delays by 20%.",
+            evidence_quotes=[{"source_id": sids[0], "quote": "cut rollout delays by 20%"}],
+        )
+
+        g1 = self.vault.audit_gaps()
+        self.assertFalse(g1["deepening_loop"]["ready_to_stop"])
+        self.assertEqual(g1["deepening_loop"]["current_phase"], "collect")
+        self.assertEqual(g1["summary"]["shallow_channel_scans_count"], 1)
+        self.assertEqual(g1["summary"]["under_anchored_stories_count"], 1)
+        self.assertEqual(g1["summary"]["misplaced_parenting_count"], 1)
+        self.assertEqual(g1["summary"]["superlative_hits_count"], 1)
+        # Safe compounds ('local-first', 'read-only', 'requirements-first') in ep-child must NOT trigger superlative hit
+        self.assertEqual([h["episode_id"] for h in g1["superlative_hits"]], ["ep-major"])
+        self.assertIn("empty_roles", g1["deepening_loop"]["optional_followup_ids"])
+        self.assertNotIn("empty_roles", g1["deepening_loop"]["blocking_gap_ids"])
+        score_shallow = g1["depth_score"]
+
+        # Close all 4 phases -> ready_to_stop flips True and score rises!
+        self.vault.upsert_channel_scan(
+            channel="slack", label="Slack", access_method="mcp", status="scanned",
+            date_range_covered="2023-2025", queries_run=["from:@me 2023", "from:@me 2024", "from:@me 2025"], items_ingested=5,
+        )
+        self.vault.upsert_claim(
+            claim_id="c-2",
+            episode_id="ep-major",
+            statement="Cut rollout delays by 21% in wave 2.",
+            evidence_quotes=[{"source_id": sids[1], "quote": "cut rollout delays by 21%"}],
+        )
+        # Fix date span & remove unverified superlatives, plus test MCP private upsert with capabilities
+        mcp_rw = CareerMCPServer(self.db_path, tier="L1", read_write=True)
+        try:
+            res_ep = mcp_rw.call_tool("career_upsert_episode", {
+                "episode_id": "ep-major",
+                "role_id": r_curr["id"],
+                "title": "Foundations programme",
+                "start_date": "2023-01",
+                "end_date": "2025-06",
+                "period_label": "2023–2025",
+                "status": "shipped",
+                "importance": 3,
+                "summary_l1": "I built our local-first foundations programme and led the rollout of internal launch rubrics across engineering teams. " * 2,
+                "decisions": ["Standardized weekly launch gates."],
+                "shared_credit_l1": "Partnered with Engineering leads.",
+                "outcome_l1": "Cut launch delays by 24% across 5 teams.",
+                "capabilities": ["Operating Cadences", "Risk Systems"],
+                "source_refs": sids,
+            })
+            self.assertEqual(res_ep["capabilities"], ["Operating Cadences", "Risk Systems"])
+            self.assertEqual(res_ep["importance"], 3)
+        finally:
+            mcp_rw.close()
+
+        for eid, title, summ in [
+            ("ep-major", "Foundations programme", "Built local-first launch rubrics across engineering teams, cutting launch delays by 24%."),
+            ("ep-child", "Workspace governance task", "Ran a read-only access audit with Security and eliminated unintended public workspace links."),
+        ]:
+            for tier in ("L2", "L3"):
+                self.vault.set_tier_projection(episode_id=eid, tier=tier, title=title, summary=summ, approved=True)
+
+        g2 = self.vault.audit_gaps()
+        self.assertTrue(g2["deepening_loop"]["ready_to_stop"])
+        self.assertEqual(g2["deepening_loop"]["current_phase"], "ready")
+        self.assertEqual(g2["deepening_loop"]["blocking_gaps_count"], 0)
+        self.assertGreater(g2["depth_score"], score_shallow)
+
+        # 3. Website & external AI handoff: agent_json + read-only L2 MCP return nested major_stories tree without leaking L1 titles via themes
+        self.vault.add_sensitive_term("SecretVendorX", replacement="an external vendor", category="customer")
+        ep_m = self.vault.get_episode("ep-major")
+        self.vault.upsert_episode(
+            episode_id="ep-major", role_id=r_curr["id"], title="Foundations programme for SecretVendorX",
+            start_date="2023-01", end_date="2025-06", period_label="2023–2025 · SecretVendorX",
+            status="shipped", importance=3, summary_l1=ep_m["summary_l1"], decisions=ep_m["decisions"],
+            shared_credit_l1=ep_m["shared_credit_l1"], outcome_l1=ep_m["outcome_l1"],
+            tags=["platform-ops"], capabilities=ep_m["capabilities"], source_refs=ep_m["source_refs"],
+        )
+        self.vault.set_tier_projection(
+            episode_id="ep-major", tier="L2",
+            title="Foundations programme",
+            summary="Built local-first launch rubrics across engineering teams, cutting launch delays by 24%.",
+            approved=True,
+        )
+        pack_raw = export_vault(self.vault, tier="L2", fmt="agent_json")["content"]
+        self.assertNotIn("SecretVendorX", pack_raw)
+        pack = json.loads(pack_raw)
+        self.assertEqual(len(pack["major_stories"]), 1)
+        self.assertEqual(pack["major_stories"][0]["id"], "ep-major")
+        self.assertEqual(pack["major_stories"][0]["sub_stories"][0]["id"], "ep-child")
+
+        mcp_ro = CareerMCPServer(self.db_path, tier="L2", read_write=False)
+        try:
+            ov = mcp_ro.call_tool("career_overview", {})
+            self.assertEqual(ov["major_story_count"], 1)
+            self.assertEqual(ov["sub_story_count"], 1)
+            self.assertTrue(any(c["name"] == "Operating Cadences" for c in ov["capabilities"]))
+
+            lst = mcp_ro.call_tool("career_list_episodes", {})
+            self.assertEqual(len(lst["major_stories"]), 1)
+            self.assertEqual(lst["major_stories"][0]["sub_stories"][0]["id"], "ep-child")
+
+            got_major = mcp_ro.call_tool("career_get_episode", {"episode_id": "ep-major"})
+            self.assertEqual(len(got_major["episode"]["sub_stories"]), 1)
+            got_child = mcp_ro.call_tool("career_get_episode", {"episode_id": "ep-child"})
+            self.assertEqual(got_child["episode"]["parent_story"]["id"], "ep-major")
+        finally:
+            mcp_ro.close()
+
+    def test_unlinked_only_does_not_truncate_behind_newer_linked_sources(self) -> None:
+        # Regression test: LIMIT must be applied AFTER filtering out linked sources so older unlinked docs aren't hidden.
+        linked_ids = []
+        for i in range(12):
+            s = self.vault.ingest_source(
+                title=f"Newer linked doc {i}",
+                raw_text=f"Recent linked work note {i} from 2026.",
+                channel="slack",
+                event_date=f"2026-01-{i + 10:02d}",
+            )
+            linked_ids.append(s["id"])
+        self.vault.upsert_episode(
+            episode_id="ep-recent",
+            title="Recent work",
+            summary_l1="I led recent work covered by 12 linked sources in 2026.",
+            source_refs=linked_ids,
+        )
+        old_unlinked = []
+        for i in range(5):
+            s = self.vault.ingest_source(
+                title=f"Older unlinked doc {i}",
+                raw_text=f"Historical unlinked work note {i} from 2022.",
+                channel="notion",
+                event_date=f"2022-05-{i + 10:02d}",
+            )
+            old_unlinked.append(s["id"])
+
+        found = self.vault.list_sources(unlinked_only=True, limit=5)
+        self.assertEqual(len(found), 5)
+        self.assertEqual({s["id"] for s in found}, set(old_unlinked))
 
 
 if __name__ == "__main__":

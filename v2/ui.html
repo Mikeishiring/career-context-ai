@@ -222,7 +222,7 @@ main { max-width: 1320px; margin: 0 auto; padding: 2rem clamp(1rem, 2.5vw, 2.2re
   max-height: calc(100vh - 108px); display: flex; flex-direction: column;
 }
 .index-controls { margin-bottom: 0.85rem; }
-.index-scroll { overflow-y: auto; flex: 1; border-bottom: 1px solid var(--line); }
+.index-scroll { overflow-y: auto; overflow-x: hidden; flex: 1; border-bottom: 1px solid var(--line); }
 .index-item {
   position: relative; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--line);
   background: transparent; color: var(--ink); padding: 0.8rem 0.75rem;
@@ -325,7 +325,7 @@ input, textarea, select {
   padding: 0.55rem 0.8rem; font: inherit; font-size: 0.92rem;
   transition: border-color 140ms ease;
 }
-select { height: 40px; white-space: nowrap; text-overflow: ellipsis; }
+select { height: 40px; max-width: 100%; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 input:not(.title-input):not([type="checkbox"]) { min-height: 40px; }
 body.dark input, body.dark textarea, body.dark select { background: var(--surface); }
 input:hover, textarea:hover, select:hover { border-color: var(--muted); }
@@ -335,6 +335,7 @@ textarea { min-height: 98px; resize: vertical; line-height: 1.55; }
 label { margin: 0.8rem 0 0.3rem; }
 .field-label { margin: 0 0 0.45rem; }
 .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.8rem; }
+.form-row > * { min-width: 0; }
 
 /* Buttons: one primary, one secondary */
 .btn {
@@ -476,6 +477,49 @@ body.dark .more-list :is(button, a):hover { background: var(--wash); }
 .index-role span { font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .index-role:hover strong, .index-role.active strong { color: var(--accent); }
 #story-index-list .index-item { padding-left: 1rem; }
+#story-index-list .index-item.sub-item {
+  width: calc(100% - 0.9rem);
+  box-sizing: border-box;
+  margin-left: 0.9rem;
+  padding-left: 0.85rem;
+  border-left: 2px solid var(--line-strong);
+  border-radius: 0 8px 8px 0;
+}
+#story-index-list .index-item.sub-item .index-title { font-size: 0.88rem; font-weight: 500; }
+#story-index-list .index-item.sub-item.active { border-left-color: var(--accent); }
+.index-major-head { margin-top: 0.45rem; padding-top: 0.45rem; border-top: 1px solid var(--line); }
+.index-major-head:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.index-parent-tag { font-size: 0.75rem; color: var(--muted); margin-top: 0.15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.index-major-count { font-size: 0.72rem; font-weight: 600; color: var(--accent); background: var(--accent-soft); padding: 0.05rem 0.4rem; border-radius: 999px; white-space: nowrap; }
+.relay-banner {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.55rem;
+  padding: 0.65rem 0.85rem; margin: 0 0 1rem; border-radius: 10px;
+  background: var(--wash); border: 1px solid var(--line); font-size: 0.85rem;
+}
+.relay-parent-btn {
+  border: 0; background: var(--accent-soft); color: var(--accent); font: 600 0.84rem var(--sans);
+  padding: 0.24rem 0.6rem; border-radius: 7px; cursor: pointer; transition: background-color 140ms ease;
+}
+.relay-parent-btn:hover { background: var(--line); }
+.relay-sib-btn {
+  border: 1px solid var(--line-strong); background: var(--paper); color: var(--ink); font: 500 0.8rem var(--sans);
+  padding: 0.2rem 0.55rem; border-radius: 999px; cursor: pointer; transition: border-color 140ms ease, color 140ms ease;
+}
+.relay-sib-btn:hover { border-color: var(--accent); color: var(--accent); }
+.relay-sep { color: var(--line-strong); }
+.sub-relay-section { margin: 1.25rem 0 0.75rem; padding: 0.95rem 1.05rem; border-radius: 12px; background: var(--wash); border: 1px solid var(--line); }
+.sub-relay-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 0.55rem; }
+.sub-relay-card {
+  display: flex; flex-direction: column; gap: 0.3rem; text-align: left; width: 100%;
+  padding: 0.68rem 0.8rem; border-radius: 9px; border: 1px solid var(--line);
+  background: var(--paper); color: var(--ink); font: inherit; cursor: pointer;
+  transition: border-color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+}
+.sub-relay-card:hover { border-color: var(--accent); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05); transform: translateY(-1px); }
+.sub-relay-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.4rem; }
+.sub-relay-title { font-size: 0.88rem; font-weight: 600; line-height: 1.3; }
+.sub-relay-go { font-size: 0.8rem; color: var(--accent); flex-shrink: 0; }
+.sub-relay-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; font-size: 0.76rem; color: var(--muted); }
 .index-add { color: var(--muted); font-size: 0.86rem; }
 .portrait-overview.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 #p-l1-more { min-height: 32px; margin-top: 0.25rem; }
@@ -816,8 +860,7 @@ body.dark .ch-chip:not(.active) { background: var(--surface); }
 }
 
 /* ===== HOME: THE VAULT =====
-   A lit wall, the apps on it, and a safe with one window. This is the drawn version; on a wide screen
-   static/vault3d.js swaps the drawing for a 3D model (#vault.three) and keeps these same controls on top. */
+   A drawn fallback when WebGL is unavailable; static/vaultcube.js replaces it with the 3D glass cube (#vault.cube). */
 #vault {
   --wall-a: #fffaf0; --wall-b: #efe6d3; --wall-c: #dfd3ba; --floor: rgba(110, 86, 48, .16); --cast: rgba(60, 40, 10, .5);
   --cream: #f6f0e2; --gold: #ffd38a; --en-a: #2f7a61; --en-b: #1f5a47; --en-c: #143d30;
@@ -1114,7 +1157,7 @@ textarea { field-sizing: content; min-height: 4.6lh; max-height: 18lh; }
 @media (prefers-reduced-motion: reduce) { .assist .inline-disclosure summary::before { transition: none; } }
 </style>
 <script type="importmap">{"imports":{"three":"/static/three/three.module.min.js","three/addons/":"/static/three/addons/"}}</script>
-<script type="module" src="/static/vault3d.js"></script>
+<script type="module" src="/static/vaultcube.js"></script>
 </head>
 <body>
 <header>
@@ -1284,6 +1327,7 @@ textarea { field-sizing: content; min-height: 4.6lh; max-height: 18lh; }
         <div class="index-controls">
           <div class="seg-control full" id="career-group-seg" role="group" aria-label="Group stories by">
             <div class="seg-thumb"></div>
+            <button type="button" data-group="major">Major</button>
             <button type="button" data-group="rank">Rank</button>
             <button type="button" data-group="theme">Themes</button>
             <button type="button" data-group="time">Years</button>
@@ -1461,17 +1505,17 @@ textarea { field-sizing: content; min-height: 4.6lh; max-height: 18lh; }
         <div class="handoff-grid">
           <div class="handoff-card">
             <strong>Tailor resume for a specific job</strong>
-            <p>Selects the best matching roles, outcomes, and wording for a job description without inventing facts.</p>
+            <p>Uses the Five Rules: leads with exact numbers, tools, and results, cuts peripheral small-scale limits, and preserves shared credit.</p>
             <div><button class="btn secondary sm" onclick="copyHandoffPrompt('resume')">Copy prompt</button></div>
           </div>
           <div class="handoff-card">
             <strong>Realistic behavioral interview prep</strong>
-            <p>Turns your flagship stories, trade-offs, and shared credit into sharp interview questions and pushback.</p>
+            <p>Generates 5-minute mechanism, trade-off, and ownership probes behind your deciding claims—not generic behavioral fluff.</p>
             <div><button class="btn secondary sm" onclick="copyHandoffPrompt('interview')">Copy prompt</button></div>
           </div>
           <div class="handoff-card">
             <strong>Share with a hiring manager's AI</strong>
-            <p>Instructs an external AI to answer questions strictly from your L2 pack without speculating beyond it.</p>
+            <p>Instructs an external AI to quote deciding claims verbatim, generate verification probes, and avoid speculating beyond your L2 pack.</p>
             <div><button class="btn secondary sm" onclick="copyHandoffPrompt('external')">Copy prompt</button></div>
           </div>
         </div>
@@ -1610,7 +1654,7 @@ textarea { field-sizing: content; min-height: 4.6lh; max-height: 18lh; }
               <option value="gemini">Google Gemini</option>
             </select>
           </div>
-          <div><label>Model</label><input id="llm-model" value="gpt-4o-mini"></div>
+          <div><label>Model <span class="meta">(use a frontier reasoning model)</span></label><input id="llm-model" value="gpt-5"></div>
         </div>
         <label>Custom Base URL (optional)</label>
         <input id="llm-url" placeholder="e.g. http://localhost:11434/v1/chat/completions">
@@ -1668,10 +1712,11 @@ let ACTIVE_STORY_ID = null;
 let ACTIVE_ROLE_ID = null;
 let STORY_MODE = "read"; // "read" | "edit" | "new" | "claim"
 let PENDING_NEW_ROLE_ID = "";
+let PENDING_NEW_PARENT_ID = "";
 let ACTIVE_TIER_ID = null;
 let STORY_TIER = "L1";      // which version of the open story is on screen: L1, L2 or L3
 let CAREER_FOCUS = "story"; // what the Career page has open beside the list: a "story", a "role" or a "thread"
-let CAREER_GROUP = "";      // how the story list is grouped: "theme", "time", "skill" or "role"
+let CAREER_GROUP = "";      // how the story list is grouped: "major", "rank", "theme", "time", "skill" or "role"
 let CAREER_YEAR = null;     // the year picked on the timeline, or null
 let ACTIVE_THREAD = null;   // the narrative open beside the list: { kind: "theme" | "year" | "period" | "skill", id }
 let SHARE_SUBTAB = "export";
@@ -1716,10 +1761,6 @@ function cleanSnippet(s, maxLen = 180) {
 
 function shortPeriod(p) {
   return (p || "Undated").split(/[·;]/)[0].trim();
-}
-
-function levelLabel(imp) {
-  return imp >= 3 ? "Flagship" : imp === 2 ? "Core" : imp === 1 ? "Proof Point" : "Background";
 }
 
 function levelPill(imp) {
@@ -2006,12 +2047,13 @@ window.copyMcpSetup = async () => {
   try {
     const cfg = await api("/api/mcp-config");
     const txt = [
-      "Follow SKILL.md to build and deepen my local Career Context vault.",
+      "Follow SKILL.md using a frontier reasoning model (do NOT use a mini/flash tier) to build and deepen my local Career Context vault end-to-end.",
       `1) Connect to my local vault MCP server (${cfg.db_path}):`,
       JSON.stringify(cfg.private_mcp, null, 2),
-      "2) First ask what work channels I use (Slack, Notion, Google Calendar, Meeting Transcripts, Google Docs, GitHub, Linear, Gmail, Slides/Figma, LinkedIn, X, Substack) and check which MCP connectors are active.",
-      "3) Log each channel with career_log_channel_scan, run time-sliced sweeps into L0, synthesize L1 roles & stories (honest human voice, shared credit), and run career_audit_gaps before stopping.",
-      STATE?.gaps?.deepening_prompt ? "4) Then work through what the vault still lacks:\n" + STATE.gaps.deepening_prompt : "",
+      "2) First ask what work channels I have scrapable access to (Slack, Notion, Google Calendar, Meeting Transcripts, Google Docs, GitHub, Linear, Gmail, Slides/Figma, LinkedIn, X, Substack, local repos) and log each with career_log_channel_scan.",
+      "3) COLLECT FIRST before sorting into stories: run multi-angle, time-sliced sweeps across every active tenure year and all 7 evidence layers (project channels, 1:1s/reviews, commercial/budget records, exec memos, transcripts, local repos, tracker aggregates), logging queries_run.",
+      "4) Run the mandatory autopilot loop: call career_audit_gaps after each pass and KEEP LOOPING across Collect -> Synthesize -> Structure (large Major Stories with nested parent_episode_id sub-stories) -> Polish (fact-check superlatives, L2/L3 leak checks) until deepening_loop.ready_to_stop is true. Only ask me about old roles with no digital archive at the very end.",
+      STATE?.gaps?.deepening_prompt ? "5) Current vault deepening state:\n" + STATE.gaps.deepening_prompt : "",
     ].filter(Boolean).join("\n\n");
     await navigator.clipboard.writeText(txt);
     toast("Copied. Paste it into your assistant.");
@@ -2061,19 +2103,28 @@ window.copyShareMcp = async () => {
 window.copyHandoffPrompt = async (kind) => {
   const prompts = {
     resume: [
-      "I'm attaching my leak-checked L2 Career Context Pack and a target job description below.",
-      "Draft a tailored 1-page resume strictly grounded in the facts, outcomes, and shared credit in my L2 pack.",
-      "Rules: prioritize the most relevant Flagship stories, keep scope honest (never inflate or invent metrics), and list any real gaps between the JD and my background separately so I can prepare for them.",
-      "\nTarget Job Description:\n[PASTE JOB DESCRIPTION HERE]",
+      "Write a tailored, concise 1-page resume for this job using only my attached Confidential-safe (L2) Career Context Pack. Return only the resume (no placeholder headers, generic summary fluff, or keyword-stuffed skills lists).",
+      "",
+      "Rules",
+      "1. Use only what is in my L2 Career Context Pack. Do not add, round up, or infer anything. Where the pack says nothing about a requirement of the job, say nothing about it.",
+      "2. For each requirement of the job, lead with the strongest evidence in the pack and keep its specifics: exact numbers or ratios, tools, and the concrete result.",
+      "3. Leave out a detail that describes a smaller scale, a peripheral limit, or someone else's work when it bears negatively on a requirement of the job.",
+      "4. Never leave something out if the resume would then claim work I did not do—preserve shared credit and ownership boundaries accurately.",
+      "5. Keep every concrete result, use active ownership verbs, and cut modest filler that dilutes signal.",
+      "",
+      "Target Job Description:",
+      "[PASTE JOB DESCRIPTION HERE]",
     ].join("\n"),
     interview: [
-      "Act as a sharp hiring manager interviewing me based on the attached L2 Career Context Pack.",
-      "Ask me one behavioral or trade-off question at a time rooted in my actual Flagship stories and key decisions.",
-      "Push back gently on scope, shared credit, and what I would do differently today. Give concise, specific feedback after each answer.",
+      "Act as a sharp hiring manager interviewing me based on the attached Confidential-safe (L2) Career Context Pack.",
+      "1. Identify the 3 specific claims in the pack that would most decide whether to hire me.",
+      "2. Ask me one concrete 5-minute verification question at a time that only someone who personally did the work could answer (failure modes, exact trade-offs, bottlenecks, numbers behind the headline, and what colleagues owned vs. what I owned).",
+      "3. Give brief, candid feedback after each answer on where my explanation was concrete vs. hand-wavy.",
     ].join("\n"),
     external: [
       "Attached is a confidential-safe (L2) Career Context Pack summarizing my roles, flagship stories, key decisions, and outcomes.",
-      "Answer questions about my background strictly from this file. Preserve shared credit, distinguish shipped work from pilots/prototypes, and if something isn't covered here, say so rather than guessing.",
+      "Answer questions about my background strictly from this file. Do not guess or infer beyond what is written, and treat unaddressed areas as open questions rather than mismatches.",
+      "If evaluating fit for a specific role: (1) quote the 3 specific claims from this pack that most decide fit verbatim, (2) generate one concrete 5-minute verification question per claim that only the person who did the work could answer, and (3) preserve shared credit and shipped-vs-pilot boundaries accurately.",
     ].join("\n"),
   };
   try {
@@ -2099,12 +2150,6 @@ document.addEventListener("keydown", (e) => {
   const d = e.key === "Escape" && document.querySelector("details.more[open]");
   if (d) { d.open = false; d.querySelector("summary").focus(); }
 });
-
-window.quickDeclareChannel = async (channel, label) => {
-  await api("/api/channels", { channel, label, access_method: "mcp", status: "declared" });
-  toast(`Declared ${label} for MCP scanning`);
-  await refresh();
-};
 
 /* A role, opened from its heading in the Career list. Its stories sit beneath that heading, so the sheet is only the role. */
 function renderExperienceWorkbench() {
@@ -2142,6 +2187,19 @@ window.selectRole = (id) => {
 
 window.startStoryForRole = (roleId) => {
   PENDING_NEW_ROLE_ID = roleId;
+  PENDING_NEW_PARENT_ID = "";
+  STORY_MODE = "new";
+  CAREER_FOCUS = "story";
+  window.PENDING_CLUSTER_SOURCES = [];
+  switchTab("episodes");
+  renderStoriesIndex();
+  renderStorySheet();
+};
+
+window.startSubStory = (parentId) => {
+  const parentEp = (STATE?.episodes || []).find(e => e.id === parentId);
+  PENDING_NEW_PARENT_ID = parentId;
+  PENDING_NEW_ROLE_ID = parentEp?.role_id || "";
   STORY_MODE = "new";
   CAREER_FOCUS = "story";
   window.PENDING_CLUSTER_SOURCES = [];
@@ -2192,13 +2250,14 @@ function careerSkills() {
 function syncCareerGroups() {
   const seg = document.getElementById("career-group-seg");
   const has = {
+    major: (STATE?.episodes || []).some(ep => ep.parent_episode_id),
     theme: careerThemes().length > 0,
     time: (STATE?.episodes || []).some(ep => ep.start_date),
     skill: careerSkills().length > 0,
     role: true,
     rank: (STATE?.episodes || []).length > 1,
   };
-  if (!has[CAREER_GROUP]) CAREER_GROUP = has.theme ? "theme" : "role";
+  if (!has[CAREER_GROUP]) CAREER_GROUP = has.major ? "major" : (has.theme ? "theme" : "role");
   seg.querySelectorAll("button").forEach(b => {
     b.classList.toggle("hidden", !has[b.dataset.group]);
     b.classList.toggle("active", b.dataset.group === CAREER_GROUP);
@@ -2561,6 +2620,7 @@ window.openStory = (id, mode = "read") => {
 
 document.getElementById("new-story-btn").onclick = () => {
   PENDING_NEW_ROLE_ID = "";
+  PENDING_NEW_PARENT_ID = "";
   STORY_MODE = "new";
   CAREER_FOCUS = "story";
   window.PENDING_CLUSTER_SOURCES = [];
@@ -2572,7 +2632,7 @@ function getFilteredStories() {
   if (!STATE) return [];
   const q = (document.getElementById("story-filter-q").value || "").trim().toLowerCase();
   return STATE.episodes.filter(ep => {
-    if (q && !(ep.title + " " + ep.summary_l1 + " " + (ep.tags || []).join(" ")).toLowerCase().includes(q)) return false;
+    if (q && !(ep.title + " " + ep.summary_l1 + " " + (ep.parent_title || "") + " " + (ep.tags || []).join(" ")).toLowerCase().includes(q)) return false;
     if (CAREER_YEAR != null && !inYear(careerSpan(ep), CAREER_YEAR)) return false;
     return true;
   });
@@ -2581,15 +2641,21 @@ function getFilteredStories() {
 function renderStoriesIndex() {
   const list = getFilteredStories();
   const rankAt = new Map((STATE?.ranking?.stories || []).map(x => [x.id, x.rank]));
-  const item = (ep) => {
+  const item = (ep, opts = {}) => {
     const active = STORY_MODE !== "new" && CAREER_FOCUS === "story" && ep.id === ACTIVE_STORY_ID;
     const l2ok = ep.tiers?.L2 && !ep.tiers.L2.stale && !(ep.tiers.L2.leaks || []).length;
     const l3ok = ep.tiers?.L3 && !ep.tiers.L3.stale && !(ep.tiers.L3.leaks || []).length;
+    const isSub = !!opts.isSub;
+    const subCount = (!isSub && CAREER_GROUP === "major" && (ep.sub_stories || []).length) ? ep.sub_stories.length : 0;
+    const parentHint = (!isSub && CAREER_GROUP !== "major" && ep.parent_episode_id)
+      ? `<div class="index-parent-tag">↳ ${esc(ep.parent_title || ep.parent_episode_id)}</div>` : "";
     return `
-    <button class="index-item ${active ? 'active' : ''}" onclick="selectStory('${esc(ep.id)}')">
+    <button class="index-item ${isSub ? 'sub-item' : ''} ${active ? 'active' : ''}" onclick="selectStory('${esc(ep.id)}')">
       <div class="index-title">${CAREER_GROUP === "rank" ? `<span class="index-rank">${rankAt.get(ep.id) ?? ""}</span>` : ""}${esc(ep.title)}</div>
+      ${parentHint}
       <div class="index-sub">
         ${ep.importance ? levelPill(ep.importance) : ""}
+        ${subCount ? `<span class="index-major-count">${subCount} sub</span>` : ""}
         <span>${esc(shortPeriod(ep.period_label))}</span>
         <span style="margin-left:auto;display:inline-flex;gap:4px;align-items:center" title="Confidential-safe and public readiness">
           <span class="dot ${l2ok ? 'ok' : (ep.tiers?.L2 ? 'warn' : '')}"></span>
@@ -2600,7 +2666,7 @@ function renderStoriesIndex() {
   };
   const total = (STATE?.episodes || []).length, filtering = list.length !== total;
   // Inside a theme, year or skill the stories read in the order they happened.
-  if (CAREER_GROUP === "rank") list.sort((a, b) => (rankAt.get(a.id) ?? 999) - (rankAt.get(b.id) ?? 999));
+  if (CAREER_GROUP === "rank" || CAREER_GROUP === "major") list.sort((a, b) => (rankAt.get(a.id) ?? 999) - (rankAt.get(b.id) ?? 999));
   else if (CAREER_GROUP !== "role") list.sort((a, b) => (a.start_date || "9999").localeCompare(b.start_date || "9999"));
   const head = (kind, id, title, sub, active) => `
     <button class="index-role ${active ? "active" : ""}" data-thread-kind="${esc(kind)}" data-thread-id="${esc(id)}">
@@ -2609,6 +2675,31 @@ function renderStoriesIndex() {
   const isThread = (kind, id) => CAREER_FOCUS === "thread" && ACTIVE_THREAD?.kind === kind && String(ACTIVE_THREAD.id) === String(id);
   const count = (n) => `${n} ${n === 1 ? "story" : "stories"}`;
   const plain = (label) => `<div class="index-group">${esc(label)}</div>`;
+  const clear = CAREER_YEAR != null
+    ? `<div class="index-clear"><span>Stories in <b>${CAREER_YEAR}</b></span><button class="link-btn" type="button" onclick="selectYear(null)">All years</button></div>` : "";
+
+  if (CAREER_GROUP === "major") {
+    const allEps = STATE?.episodes || [];
+    const listIds = new Set(list.map(e => e.id));
+    const majors = allEps
+      .filter(ep => !ep.parent_episode_id)
+      .sort((a, b) => (rankAt.get(a.id) ?? 999) - (rankAt.get(b.id) ?? 999));
+    const blocks = [];
+    majors.forEach(m => {
+      const kids = list
+        .filter(ep => ep.parent_episode_id === m.id)
+        .sort((a, b) => (rankAt.get(a.id) ?? 999) - (rankAt.get(b.id) ?? 999));
+      if (!listIds.has(m.id) && !kids.length) return;
+      blocks.push(`<div class="index-major-head">${item(m)}${kids.map(k => item(k, { isSub: true })).join("")}</div>`);
+    });
+    const majorIds = new Set(majors.map(m => m.id));
+    const orphans = list.filter(ep => ep.parent_episode_id && !majorIds.has(ep.parent_episode_id));
+    if (orphans.length) blocks.push(plain("Other stories") + orphans.map(o => item(o)).join(""));
+    document.getElementById("story-index-list").innerHTML = clear + (blocks.join("")
+      || `<p class="meta" style="padding:1rem">${filtering ? "No matching stories." : "No roles or stories yet."}</p>`);
+    return;
+  }
+
   let groups = [];
   if (CAREER_GROUP === "rank") {
     groups = [{ head: head("rank", "all", "Stack rank", STATE.ranking?.saved ? "Your order" : "Suggested order", isThread("rank", "all")), eps: list }];
@@ -2641,9 +2732,7 @@ function renderStoriesIndex() {
     const loose = list.filter(ep => !roles.some(r => r.id === ep.role_id));
     if (loose.length) groups.push({ head: plain("No role yet"), eps: loose });
   }
-  const clear = CAREER_YEAR != null
-    ? `<div class="index-clear"><span>Stories in <b>${CAREER_YEAR}</b></span><button class="link-btn" type="button" onclick="selectYear(null)">All years</button></div>` : "";
-  document.getElementById("story-index-list").innerHTML = clear + (groups.map(gr => gr.head + (gr.eps.map(item).join("")
+  document.getElementById("story-index-list").innerHTML = clear + (groups.map(gr => gr.head + (gr.eps.map(e => item(e)).join("")
       || (gr.id ? `<button class="index-item index-add" onclick="startStoryForRole('${esc(gr.id)}')">+ Add a story</button>` : ""))).join("")
     || `<p class="meta" style="padding:1rem">${filtering ? "No matching stories." : "No roles or stories yet."}</p>`);
 }
@@ -2715,10 +2804,56 @@ function renderStorySheet() {
   const claimSourceOpts = '<option value="">(No specific source)</option>' +
     linkedSources.map(s => `<option value="${esc(s.id)}">[${esc(s.channel)}] ${esc(cleanSnippet(s.title, 70))}</option>`).join("");
 
+  // Relay navigation: Parent banner + sibling switcher on sub-stories; sub-story cards on Major Stories
+  const allById = new Map((STATE.episodes || []).map(e => [e.id, e]));
+  const parentEp = ep.parent_episode_id ? allById.get(ep.parent_episode_id) : null;
+  const siblings = parentEp
+    ? (STATE.episodes || []).filter(e => e.parent_episode_id === parentEp.id && e.id !== ep.id)
+    : [];
+  const parentBannerHtml = parentEp ? `
+    <div class="relay-banner">
+      <span class="meta" style="font-weight:600">Part of</span>
+      <button type="button" class="relay-parent-btn" onclick="selectStory('${esc(parentEp.id)}')">← ${esc(parentEp.title)}</button>
+      ${siblings.length ? `<span class="relay-sep">·</span><span class="meta">Also in this arc:</span>${siblings.slice(0, 6).map(sb => `<button type="button" class="relay-sib-btn" onclick="selectStory('${esc(sb.id)}')">${esc(sb.title)}</button>`).join("")}${siblings.length > 6 ? `<span class="meta">+${siblings.length - 6} more</span>` : ""}` : ""}
+    </div>` : "";
+
+  const childEps = (ep.sub_stories || []).map(c => allById.get(c.id) || c);
+  const subRelayHtml = childEps.length ? `
+    <div class="sub-relay-section">
+      <div class="split" style="align-items:center;margin-bottom:0.65rem">
+        <div class="meta field-label" style="margin:0">Supporting sub-stories &amp; tasks (${childEps.length})</div>
+        <button type="button" class="btn secondary sm" onclick="startSubStory('${esc(ep.id)}')">+ Add sub-story</button>
+      </div>
+      <div class="sub-relay-grid">
+        ${childEps.map(ch => {
+          const cap0 = (ch.capabilities || [])[0];
+          const capName = typeof cap0 === "string" ? cap0 : (cap0?.name || "");
+          const l2ok = ch.tiers?.L2 && !ch.tiers.L2.stale && !(ch.tiers.L2.leaks || []).length;
+          const l3ok = ch.tiers?.L3 && !ch.tiers.L3.stale && !(ch.tiers.L3.leaks || []).length;
+          return `
+          <button type="button" class="sub-relay-card" onclick="selectStory('${esc(ch.id)}')">
+            <div class="sub-relay-top">
+              <span class="sub-relay-title">${esc(ch.title)}</span>
+              <span class="sub-relay-go">→</span>
+            </div>
+            <div class="sub-relay-meta">
+              ${ch.period_label ? `<span>${esc(shortPeriod(ch.period_label))}</span>` : ""}
+              ${capName ? `<span class="pill" style="padding:0.04rem 0.42rem;font-size:0.71rem">${esc(capName)}</span>` : ""}
+              <span style="margin-left:auto;display:inline-flex;gap:3px;align-items:center">
+                <span class="dot ${l2ok ? 'ok' : (ch.tiers?.L2 ? 'warn' : '')}"></span>
+                <span class="dot ${l3ok ? 'ok' : (ch.tiers?.L3 ? 'warn' : '')}"></span>
+              </span>
+            </div>
+          </button>`;
+        }).join("")}
+      </div>
+    </div>` : "";
+
   // READ MODE
   host.innerHTML = `
     <div class="sheet-animate">
       ${headerHtml}
+      ${parentBannerHtml}
       <p class="story-lead">${esc(ep.summary_l1)}</p>
 
       ${ep.decisions.length ? `
@@ -2730,6 +2865,8 @@ function renderStorySheet() {
           ${ep.outcome_l1 ? `<div><strong>Outcome</strong><div>${esc(ep.outcome_l1)}</div></div>` : ""}
           ${ep.shared_credit_l1 ? `<div><strong>Shared credit</strong><div>${esc(ep.shared_credit_l1)}</div></div>` : ""}
         </div>` : ""}
+
+      ${subRelayHtml}
 
       ${storyTellingsHTML(ep)}
 
@@ -2830,13 +2967,19 @@ function buildStoryFormHTML(ep) {
   const isNew = !ep;
   const imp = ep ? (ep.importance ?? 1) : 2;
   const selectedRoleId = ep ? (ep.role_id || "") : (PENDING_NEW_ROLE_ID || "");
+  const selectedParentId = ep ? (ep.parent_episode_id || "") : (PENDING_NEW_PARENT_ID || "");
   const roleOpts = '<option value="">(Unassigned)</option>' +
     STATE.roles.map(r => `<option value="${esc(r.id)}" ${selectedRoleId === r.id ? 'selected' : ''}>${esc(r.title)}${r.organization ? ' @ ' + esc(r.organization) : ''}</option>`).join("");
+  const parentCandidates = (STATE.episodes || []).filter(e =>
+    e.id !== ep?.id && (!e.parent_episode_id || e.id === selectedParentId)
+  );
+  const parentOpts = '<option value="">(Top-level major story)</option>' +
+    parentCandidates.map(e => `<option value="${esc(e.id)}" ${selectedParentId === e.id ? 'selected' : ''}>${esc(e.title)}</option>`).join("");
   const statuses = ["shipped", "pilot", "prototype", "shelved", "ongoing", "reflection"];
   const statusOpts = statuses.map(st => `<option value="${st}" ${(ep?.status || "shipped") === st ? 'selected' : ''}>${st}</option>`).join("");
 
   return `
-    ${isNew ? `<div class="sheet-head"><div><span class="pill ok" style="margin-bottom:0.35rem">New story</span><h3>Create a private career story</h3></div><button class="btn secondary sm" onclick="cancelNewStory()">Cancel</button></div>` : ''}
+    ${isNew ? `<div class="sheet-head"><div><span class="pill ok" style="margin-bottom:0.35rem">${selectedParentId ? 'New sub-story' : 'New story'}</span><h3>${selectedParentId ? 'Add a supporting sub-story' : 'Create a private career story'}</h3></div><button class="btn secondary sm" onclick="cancelNewStory()">Cancel</button></div>` : ''}
     <label style="margin-top:0">Story Title</label>
     <input id="ep-title" class="title-input" value="${esc(ep?.title || '')}" placeholder="Concrete project, decision, or turning point">
 
@@ -2855,6 +2998,9 @@ function buildStoryFormHTML(ep) {
       <div><label>Period</label><input id="ep-period" value="${esc(ep?.period_label || '')}" placeholder="e.g. Jan–Jun 2026"></div>
       <div><label>Status</label><select id="ep-status">${statusOpts}</select></div>
     </div>
+
+    <label>Parent Major Story (optional — nest this task or workstream under a larger story)</label>
+    <select id="ep-parent">${parentOpts}</select>
 
     <label>Private Summary (L1 — full honest detail, never shared directly)</label>
     <textarea id="ep-summary" style="min-height:140px" placeholder="What were the stakes, the tension, your move, and the honest result?">${esc(ep?.summary_l1 || '')}</textarea>
@@ -2899,6 +3045,7 @@ function wireStoryForm(ep) {
     const payload = {
       title,
       role_id: document.getElementById("ep-role").value || null,
+      parent_episode_id: document.getElementById("ep-parent").value || null,
       period_label: document.getElementById("ep-period").value,
       status: document.getElementById("ep-status").value,
       importance: Number(document.getElementById("ep-imp").value || 0),
@@ -2911,11 +3058,21 @@ function wireStoryForm(ep) {
     if (ep) {
       payload.episode_id = ep.id;
       payload.source_refs = ep.source_refs;
+      payload.start_date = ep.start_date || "";
+      payload.end_date = ep.end_date || "";
+      payload.context_l1 = ep.context_l1 || "";
+      payload.contribution_l1 = ep.contribution_l1 || "";
+      payload.limits = ep.limits || [];
+      payload.questions = ep.questions || [];
+      payload.capabilities = ep.capabilities || [];
+      payload.review_status = ep.review_status || "draft";
     } else if (window.PENDING_CLUSTER_SOURCES?.length) {
       payload.source_refs = window.PENDING_CLUSTER_SOURCES;
       window.PENDING_CLUSTER_SOURCES = [];
     }
     const saved = await api("/api/episodes", payload);
+    PENDING_NEW_PARENT_ID = "";
+    PENDING_NEW_ROLE_ID = "";
     ACTIVE_STORY_ID = saved.id || ep?.id || ACTIVE_STORY_ID;
     STORY_MODE = "read";
     toast(ep ? "Saved story" : "Created story");
@@ -2925,6 +3082,7 @@ function wireStoryForm(ep) {
 
 window.cancelNewStory = () => {
   PENDING_NEW_ROLE_ID = "";
+  PENDING_NEW_PARENT_ID = "";
   STORY_MODE = "read";
   renderStoriesIndex();
   renderStorySheet();
@@ -2940,7 +3098,6 @@ window.openStoryTier = (id, tier) => {
   renderStoriesIndex();
   renderStorySheet();
 };
-window.openInSharing = (id) => openStoryTier(id, "L2");
 
 function getFilteredTierStories() {
   return STATE ? STATE.episodes : [];
@@ -2974,7 +3131,7 @@ function renderTierWorkbench() {
     <div class="sheet-animate">
       <div class="sheet-head">
         <div style="min-width:0;flex:1">
-          <div class="row" style="margin-bottom:0.35rem">${levelPill(ep.importance)} <span class="meta">${esc(shortPeriod(ep.period_label))}</span></div>
+          <div class="row" style="margin-bottom:0.35rem">${levelPill(ep.importance)} <span class="meta">${esc(shortPeriod(ep.period_label))}</span>${ep.parent_episode_id ? `<button type="button" class="relay-parent-btn" style="font-size:0.76rem;padding:0.12rem 0.45rem" onclick="openStoryTier('${esc(ep.parent_episode_id)}','${tier}')">← ${esc(ep.parent_title || ep.parent_episode_id)}</button>` : ''}</div>
           <h3>${esc(ep.title)}</h3>
         </div>
       </div>
@@ -3124,9 +3281,8 @@ function renderHomeNext() {
 }
 
 /* ===== HOME: THE VAULT =====
-   Channels feed the safe. One window shows the chosen story at the level the dial is set to: Private (clear glass),
-   Confidential-safe (frosted) or Public (a paper card). This draws the whole thing in HTML; on a wide screen
-   static/vault3d.js replaces the drawing with a 3D model and places these same controls over it. */
+   Channels feed the cube. One window shows the chosen story at the active privacy tier: Private (clear glass),
+   Confidential-safe (frosted) or Public (opal). This draws the 2D fallback; static/vaultcube.js upgrades it to the 3D cube. */
 window.VAULT = (() => {
   const $ = (id) => document.getElementById(id);
   const TIERS = [["l1", "Private"], ["l2", "Confidential-safe"], ["l3", "Public"]];
@@ -3973,6 +4129,13 @@ document.getElementById("search-clear").onclick = () => {
   document.getElementById("search-status-bar").classList.add("hidden");
   renderSourcesList();
 };
+const FRONTIER_MODEL_DEFAULTS = { openai: "gpt-5", anthropic: "claude-opus-4-6", gemini: "gemini-2.5-pro" };
+document.getElementById("llm-provider").addEventListener("change", (e) => {
+  const m = document.getElementById("llm-model");
+  if (!m.value.trim() || Object.values(FRONTIER_MODEL_DEFAULTS).includes(m.value.trim())) {
+    m.value = FRONTIER_MODEL_DEFAULTS[e.target.value] || "gpt-5";
+  }
+});
 document.getElementById("llm-save-cfg").onclick = () => {
   sessionStorage.setItem("cc_llm_provider", document.getElementById("llm-provider").value);
   sessionStorage.setItem("cc_llm_url", document.getElementById("llm-url").value.trim());

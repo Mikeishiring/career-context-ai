@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "career-context-ai"
+version = "2.1.0"
+description = "Local-first SQLite career knowledge vault, dual-mode MCP server, and browser Studio with deterministic L0-L3 leak blocking."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+authors = [
+  { name = "Mikeishiring" }
+]
+keywords = ["career", "mcp", "sqlite", "fts5", "privacy", "local-first", "resume"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Intended Audience :: End Users/Desktop",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+]
+dependencies = []
+
+[project.optional-dependencies]
+semantic = ["numpy", "onnxruntime", "tokenizers"]
+pdf = ["pypdf"]
+
+[project.scripts]
+career-studio = "v2.launch:main"
+career-context = "v2.career:main"
+
+[project.urls]
+Homepage = "https://mikeishiring.github.io/career-context-ai/"
+Repository = "https://github.com/Mikeishiring/career-context-ai"
+Issues = "https://github.com/Mikeishiring/career-context-ai/issues"
+
+[tool.setuptools.packages.find]
+include = ["v2*"]
+
+[tool.setuptools.package-data]
+v2 = [
+  "ui.html",
+  "static/*.js",
+  "static/three/LICENSE",
+  "static/three/*.js",
+  "static/three/addons/*/*.js",
+]

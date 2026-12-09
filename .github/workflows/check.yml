@@ -33,3 +33,5 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Run v2 unit test suite
         run: python -m unittest v2/test_v2.py -v
+      - name: Run security, integrity, and UI syntax assessment
+        run: python -m v2.assess

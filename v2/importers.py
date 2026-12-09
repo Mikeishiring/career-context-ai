@@ -380,12 +380,41 @@ def import_github(
 
 # ── 3. Slack Export (Standard Workspace Export Folder or Single Channel JSON) ─
 
+_SLACK_NOISE_SUBTYPES = frozenset({
+    "channel_join", "channel_leave", "channel_purpose", "channel_topic",
+    "channel_name", "channel_archive", "channel_unarchive", "bot_add", "bot_remove",
+})
+
+
+def _quarter_label(date_str: str) -> str:
+    m = re.match(r"^(\d{4})-(\d{2})", date_str or "")
+    if not m:
+        return "undated"
+    yr, mo = int(m.group(1)), int(m.group(2))
+    q = ((mo - 1) // 3) + 1
+    return f"{yr}-Q{q}"
+
+
 def import_slack(
     vault: CareerVault,
     target: str | Path,
     *,
     sensitivity: str = "L0",
+    author_filter: str = "",
+    group_by: str = "auto",
+    max_digest_chars: int = 75_000,
 ) -> dict[str, Any]:
+    """Import a Slack workspace export folder or single channel JSON.
+
+    group_by:
+      - 'thread': 1 source per thread/message (best for small exports)
+      - 'quarter': 1 compact digest source per (channel, YYYY-Q#), keeping author_filter
+        messages + thread/neighbor context so 30k+ message archives stay fast and searchable
+      - 'auto' (default): uses 'quarter' when total messages > 400, else 'thread'
+    """
+    if group_by not in ("auto", "thread", "quarter"):
+        raise ValueError("group_by must be one of: auto, thread, quarter")
+
     path = Path(target).expanduser().resolve()
     users: dict[str, str] = {}
     if path.is_dir() and (path / "users.json").is_file():
@@ -403,46 +432,151 @@ def import_slack(
                 for jf in sorted(child.glob("*.json")):
                     json_files.append((child.name, jf))
 
-    ingested: list[dict[str, Any]] = []
+    loaded_files: list[tuple[str, Path, list[dict[str, Any]]]] = []
+    total_messages = 0
     for channel_name, jf in json_files:
         messages = json.loads(_read_text(jf))
         if not isinstance(messages, list):
             continue
-        # Group by thread_ts (or standalone ts)
-        threads: dict[str, list[dict[str, Any]]] = {}
-        for msg in messages:
-            if not isinstance(msg, dict) or not msg.get("text"):
-                continue
-            key = msg.get("thread_ts") or msg.get("ts") or "0"
-            threads.setdefault(key, []).append(msg)
+        clean_msgs = [
+            m for m in messages
+            if isinstance(m, dict)
+            and (m.get("text") or "").strip()
+            and m.get("subtype") not in _SLACK_NOISE_SUBTYPES
+        ]
+        if clean_msgs:
+            loaded_files.append((channel_name, jf, clean_msgs))
+            total_messages += len(clean_msgs)
 
-        for thread_ts, msgs in threads.items():
-            msgs.sort(key=lambda m: float(m.get("ts", 0)))
-            lines = []
-            authors = []
-            for m in msgs:
-                uid = m.get("user") or m.get("username") or "unknown"
-                name = users.get(uid, uid)
-                if name not in authors:
-                    authors.append(name)
-                lines.append(f"{name}: {m.get('text', '').strip()}")
-            if len(msgs) == 1 and len((msgs[0].get("text") or "").strip()) < 25:
-                continue  # Skip ultra-short chatter ("sounds good!", "joining now")
-            event_date = _iso_date(thread_ts)
-            first_line = msgs[0].get("text", "")[:72].replace("\n", " ")
-            res = vault.ingest_source(
-                title=f"#{channel_name} ({event_date}): {first_line}",
-                raw_text="\n".join(lines),
-                channel="slack",
-                author=", ".join(authors[:5]),
-                event_date=event_date,
-                locator=f"slack:#{channel_name}/{jf.name}#{thread_ts}",
-                scope=f"Slack export thread from #{channel_name}",
-                sensitivity=sensitivity,
-                metadata={"slack_channel": channel_name, "message_count": len(msgs)},
-            )
-            ingested.append(res)
-    return {"importer": "slack", "count": len(ingested), "items": ingested}
+    mode = ("quarter" if total_messages > 400 else "thread") if group_by == "auto" else group_by
+    af_low = author_filter.strip().lower()
+
+    def _resolve_author(m: dict[str, Any]) -> str:
+        uid = m.get("user") or m.get("username") or "unknown"
+        return users.get(uid, uid)
+
+    def _matches_author(m: dict[str, Any]) -> bool:
+        if not af_low:
+            return True
+        uid = str(m.get("user") or m.get("username") or "").lower()
+        name = _resolve_author(m).lower()
+        return af_low in name or af_low == uid
+
+    ingested: list[dict[str, Any]] = []
+    if mode == "thread":
+        for channel_name, jf, messages in loaded_files:
+            threads: dict[str, list[dict[str, Any]]] = {}
+            for msg in messages:
+                key = msg.get("thread_ts") or msg.get("ts") or "0"
+                threads.setdefault(key, []).append(msg)
+
+            for thread_ts, msgs in threads.items():
+                msgs.sort(key=lambda m: float(m.get("ts", 0)))
+                if af_low and not any(_matches_author(m) for m in msgs):
+                    continue
+                lines = []
+                authors = []
+                for m in msgs:
+                    name = _resolve_author(m)
+                    if name not in authors:
+                        authors.append(name)
+                    lines.append(f"{name}: {m.get('text', '').strip()}")
+                if len(msgs) == 1 and len((msgs[0].get("text") or "").strip()) < 25:
+                    continue  # Skip ultra-short chatter ("sounds good!", "joining now")
+                event_date = _iso_date(thread_ts)
+                first_line = msgs[0].get("text", "")[:72].replace("\n", " ")
+                res = vault.ingest_source(
+                    title=f"#{channel_name} ({event_date}): {first_line}",
+                    raw_text="\n".join(lines),
+                    channel="slack",
+                    author=", ".join(authors[:5]),
+                    event_date=event_date,
+                    locator=f"slack:#{channel_name}/{jf.name}#{thread_ts}",
+                    scope=f"Slack export thread from #{channel_name}",
+                    sensitivity=sensitivity,
+                    metadata={"slack_channel": channel_name, "message_count": len(msgs), "group_by": "thread"},
+                )
+                ingested.append(res)
+        return {"importer": "slack", "group_by": mode, "count": len(ingested), "items": ingested}
+
+    # Quarter-digest mode: merge channel messages chronologically, keep user + thread/neighbor context
+    by_channel: dict[str, list[dict[str, Any]]] = {}
+    for channel_name, _jf, messages in loaded_files:
+        by_channel.setdefault(channel_name, []).extend(messages)
+
+    for channel_name, msgs in sorted(by_channel.items()):
+        msgs.sort(key=lambda m: float(m.get("ts", 0)))
+        if af_low:
+            authored_threads = {
+                m.get("thread_ts") or m.get("ts")
+                for m in msgs
+                if _matches_author(m)
+            }
+            keep_idx: set[int] = set()
+            for idx, m in enumerate(msgs):
+                tkey = m.get("thread_ts") or m.get("ts")
+                if _matches_author(m) or tkey in authored_threads:
+                    keep_idx.add(idx)
+                    if idx > 0:
+                        keep_idx.add(idx - 1)
+                    if idx + 1 < len(msgs):
+                        keep_idx.add(idx + 1)
+            selected = [msgs[i] for i in sorted(keep_idx)]
+        else:
+            selected = msgs
+
+        by_quarter: dict[str, list[dict[str, Any]]] = {}
+        for m in selected:
+            d = _iso_date(str(m.get("ts") or ""))
+            by_quarter.setdefault(_quarter_label(d), []).append(m)
+
+        for qlabel, qmsgs in sorted(by_quarter.items()):
+            # Chunk safely under max_digest_chars without splitting individual messages
+            parts: list[list[tuple[str, str, str]]] = []
+            cur_part: list[tuple[str, str, str]] = []
+            cur_chars = 0
+            for m in qmsgs:
+                d = _iso_date(str(m.get("ts") or ""))
+                author = _resolve_author(m)
+                body = re.sub(r"\n{3,}", "\n\n", (m.get("text") or "").strip())
+                line = f"[{d or 'undated'}] {author}: {body}"
+                if cur_part and cur_chars + len(line) + 1 > max_digest_chars:
+                    parts.append(cur_part)
+                    cur_part = []
+                    cur_chars = 0
+                cur_part.append((d, author, line))
+                cur_chars += len(line) + 1
+            if cur_part:
+                parts.append(cur_part)
+
+            for part_idx, part in enumerate(parts, start=1):
+                raw_digest = "\n".join(line for _, _, line in part)
+                if len(part) < 2 and len(raw_digest) < 40:
+                    continue
+                authors = list(dict.fromkeys(a for _, a, _ in part))
+                dates = [d for d, _, _ in part if d]
+                event_date = dates[0] if dates else ""
+                suffix = f" (Part {part_idx}/{len(parts)})" if len(parts) > 1 else ""
+                res = vault.ingest_source(
+                    title=f"#{channel_name} ({qlabel}) — Slack digest ({len(part)} msgs){suffix}",
+                    raw_text=raw_digest,
+                    channel="slack",
+                    author=", ".join(authors[:6]),
+                    event_date=event_date,
+                    locator=f"slack:#{channel_name}/{qlabel}#p{part_idx}",
+                    scope=f"Slack quarterly digest from #{channel_name} ({qlabel})",
+                    sensitivity=sensitivity,
+                    metadata={
+                        "slack_channel": channel_name,
+                        "quarter": qlabel,
+                        "message_count": len(part),
+                        "author_filter": author_filter,
+                        "group_by": "quarter",
+                    },
+                )
+                ingested.append(res)
+
+    return {"importer": "slack", "group_by": mode, "count": len(ingested), "items": ingested}
 
 
 # ── 4. Notion Export Folder (Strips 32-char UUID Suffixes) ──────────────────
@@ -452,6 +586,7 @@ def import_notion(
     target: str | Path,
     *,
     sensitivity: str = "L0",
+    skip_all_views: bool = True,
 ) -> dict[str, Any]:
     root = Path(target).expanduser().resolve()
     files = [root] if root.is_file() else sorted(
@@ -459,6 +594,9 @@ def import_notion(
     )
     ingested: list[dict[str, Any]] = []
     for path in files:
+        # Notion database exports emit duplicate `*_all.csv` / `*_all.md` views alongside the primary table
+        if skip_all_views and root.is_dir() and path.stem.lower().endswith("_all"):
+            continue
         raw = _read_text(path)
         if path.suffix.lower() == ".html":
             raw = strip_html(raw)

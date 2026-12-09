@@ -1,15 +1,12 @@
 """Automated 6-dimension quality, retrieval, security, and scaling assessment for Career Context AI v2."""
 from __future__ import annotations
 
-import base64
 import io
 import json
 import re
 import subprocess
-import sys
 import tempfile
 import time
-import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -214,7 +211,11 @@ def main(argv: list[str] | None = None) -> int:
         "dimension_6_llm_context_efficiency": run_context_efficiency_audit(repo_root),
     }
     print(json.dumps(report, indent=2, ensure_ascii=False))
-    return 0
+    ok = (
+        report["dimension_2_security_leak_audit"]["all_passed"]
+        and report["dimension_3_and_5_integrity_browser"]["all_passed"]
+    )
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

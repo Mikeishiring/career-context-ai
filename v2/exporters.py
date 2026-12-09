@@ -32,6 +32,11 @@ h2 { margin: 3rem 0 1rem; font-family: var(--serif); font-size: 1.3rem; font-wei
 .card h3 { margin: 0 0 0.25rem; font-family: var(--serif); font-size: 1.2rem; font-weight: 600; letter-spacing: -0.015em; line-height: 1.3; display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
 .meta { font-size: 0.86rem; color: var(--muted); margin-bottom: 0.7rem; font-variant-numeric: tabular-nums; }
 .card p { margin: 0.55rem 0; font-size: 0.98rem; max-width: 72ch; }
+.sub-stories { margin-top: 1.05rem; padding-top: 0.85rem; border-top: 1px solid var(--line); }
+.sub-stories-label { font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 0.65rem; }
+.sub-card { border-left: 2px solid var(--accent); padding: 0.45rem 0 0.45rem 0.95rem; margin-bottom: 0.75rem; }
+.sub-card:last-child { margin-bottom: 0; }
+.sub-card h4 { margin: 0 0 0.2rem; font-family: var(--serif); font-size: 1.02rem; font-weight: 600; line-height: 1.3; }
 .tags { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; margin-top: 0.9rem; }
 .tag { font-size: 0.8rem; color: var(--muted); }
 ul { margin: 0.65rem 0; padding: 0; list-style: none; }
@@ -53,6 +58,54 @@ footer { margin-top: 3rem; padding-top: 1.1rem; border-top: 1px solid var(--line
 
 def _esc(val: Any) -> str:
     return html.escape(str(val or ""), quote=True)
+
+
+def _group_episode_hierarchy(
+    episodes: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], dict[str, list[dict[str, Any]]]]:
+    """Split exported episodes into top-level Major Stories and nested sub-stories.
+
+    If a sub-story's parent was omitted from a filtered export, the sub-story stays top-level.
+    """
+    by_id = {e["id"]: e for e in episodes if e.get("id")}
+    children_by_parent: dict[str, list[dict[str, Any]]] = {}
+    top_level: list[dict[str, Any]] = []
+    for ep in episodes:
+        pid = ep.get("parent_episode_id")
+        if pid and pid in by_id and pid != ep.get("id"):
+            children_by_parent.setdefault(pid, []).append(ep)
+        else:
+            top_level.append(ep)
+    return top_level, children_by_parent
+
+
+def _render_md_episode(ep: dict[str, Any], tier: str, heading_prefix: str = "###") -> list[str]:
+    out: list[str] = []
+    period = ep.get("period_label") or ep.get("period") or ""
+    status = ep.get("status", "")
+    out.append(f"{heading_prefix} {ep['title']}")
+    out.append(f"*{period} · {status}*")
+    out.append("")
+    summary = ep.get("summary_l1") if tier == "L1" else ep.get("summary", "")
+    if summary:
+        out += [summary, ""]
+    decisions = ep.get("decisions") or []
+    if decisions:
+        out.append("**Key decisions:**")
+        for d in decisions:
+            out.append(f"- {d}")
+        out.append("")
+    outcome = ep.get("outcome_l1") if tier == "L1" else ep.get("outcome", "")
+    if outcome:
+        out += [f"**Impact & scope:** {outcome}", ""]
+    credit = ep.get("shared_credit_l1") if tier == "L1" else ep.get("shared_credit", "")
+    if credit:
+        out += [f"**Collaboration:** {credit}", ""]
+    links = ep.get("public_links") or []
+    if links:
+        out.append("**Public links:** " + " · ".join(f"[{l['label']}]({l['url']})" for l in links))
+        out.append("")
+    return out
 
 
 def render_markdown(snapshot: dict[str, Any]) -> str:
@@ -78,32 +131,12 @@ def render_markdown(snapshot: dict[str, Any]) -> str:
 
     episodes = snapshot.get("episodes") or []
     if episodes:
+        top_level, children_by_parent = _group_episode_hierarchy(episodes)
         lines += ["## Work & Knowledge Highlights", ""]
-        for ep in episodes:
-            period = ep.get("period_label") or ep.get("period") or ""
-            status = ep.get("status", "")
-            lines.append(f"### {ep['title']}")
-            lines.append(f"*{period} · {status}*")
-            lines.append("")
-            summary = ep.get("summary_l1") if tier == "L1" else ep.get("summary", "")
-            if summary:
-                lines += [summary, ""]
-            decisions = ep.get("decisions") or []
-            if decisions:
-                lines.append("**Key decisions:**")
-                for d in decisions:
-                    lines.append(f"- {d}")
-                lines.append("")
-            outcome = ep.get("outcome_l1") if tier == "L1" else ep.get("outcome", "")
-            if outcome:
-                lines += [f"**Impact & scope:** {outcome}", ""]
-            credit = ep.get("shared_credit_l1") if tier == "L1" else ep.get("shared_credit", "")
-            if credit:
-                lines += [f"**Collaboration:** {credit}", ""]
-            links = ep.get("public_links") or []
-            if links:
-                lines.append("**Public links:** " + " · ".join(f"[{l['label']}]({l['url']})" for l in links))
-                lines.append("")
+        for ep in top_level:
+            lines.extend(_render_md_episode(ep, tier, "###"))
+            for child in children_by_parent.get(ep.get("id", ""), []):
+                lines.extend(_render_md_episode(child, tier, "#### Supporting work:"))
     return "\n".join(lines).strip() + "\n"
 
 
@@ -122,12 +155,16 @@ def render_resume_markdown(snapshot: dict[str, Any]) -> str:
         lines.append(f"### {r['title']}{org} ({period})")
         lines.append("")
     lines += ["## Selected Work", ""]
-    for ep in snapshot.get("episodes", []):
+    top_level, children_by_parent = _group_episode_hierarchy(snapshot.get("episodes", []))
+    for ep in top_level:
         summary = ep.get("summary_l1") if tier == "L1" else ep.get("summary", "")
         outcome = ep.get("outcome_l1") if tier == "L1" else ep.get("outcome", "")
         lines.append(f"- **{ep['title']}** ({ep.get('period_label') or ep.get('period') or ''}): {summary}")
         if outcome:
             lines.append(f"  - *Impact:* {outcome}")
+        for child in children_by_parent.get(ep.get("id", ""), []):
+            c_summary = child.get("summary_l1") if tier == "L1" else child.get("summary", "")
+            lines.append(f"  - *Supporting — {child['title']}* ({child.get('period_label') or child.get('period') or ''}): {c_summary}")
     return "\n".join(lines).strip() + "\n"
 
 
@@ -148,6 +185,25 @@ def render_static_html(snapshot: dict[str, Any]) -> str:
         f'<section><h2>Experience</h2><div class="roles">{"".join(role_blocks)}</div></section>'
         if role_blocks else ""
     )
+
+    all_eps = snapshot.get("episodes", [])
+    top_level, children_by_parent = _group_episode_hierarchy(all_eps)
+
+    def render_sub_card(child: dict[str, Any]) -> str:
+        c_period = _esc(child.get("period_label") or child.get("period") or "")
+        c_status = _esc(child.get("status") or "")
+        c_summary = _esc(child.get("summary_l1") if tier == "L1" else child.get("summary", ""))
+        c_outcome = _esc(child.get("outcome_l1") if tier == "L1" else child.get("outcome", ""))
+        c_credit = _esc(child.get("shared_credit_l1") if tier == "L1" else child.get("shared_credit", ""))
+        c_decisions = child.get("decisions") or []
+        c_dec = "<ul>" + "".join(f"<li>{_esc(d)}</li>" for d in c_decisions) + "</ul>" if c_decisions else ""
+        c_out = f"<p><strong>Impact &amp; scope:</strong> {c_outcome}</p>" if c_outcome else ""
+        c_cr = f"<p><strong>Collaboration:</strong> {c_credit}</p>" if c_credit else ""
+        return (
+            f'<div class="sub-card"><h4>{_esc(child["title"])}</h4>'
+            f'<div class="meta">{c_period} · {c_status}</div>'
+            f"<p>{c_summary}</p>{c_dec}{c_out}{c_cr}</div>"
+        )
 
     def render_ep_card(ep: dict[str, Any]) -> str:
         period = _esc(ep.get("period_label") or ep.get("period") or "")
@@ -186,16 +242,22 @@ def render_static_html(snapshot: dict[str, Any]) -> str:
         )
         outcome_html = f"<p><strong>Impact &amp; scope:</strong> {outcome}</p>" if outcome else ""
         credit_html = f"<p><strong>Collaboration:</strong> {credit}</p>" if credit else ""
+        kids = children_by_parent.get(ep.get("id", ""), [])
+        subs_html = (
+            f'<div class="sub-stories"><div class="sub-stories-label">Supporting workstreams ({len(kids)})</div>'
+            + "".join(render_sub_card(c) for c in kids)
+            + "</div>"
+            if kids else ""
+        )
         return (
             f'<article class="card"><h3>{_esc(ep["title"])}{imp_badge}</h3>'
             f'<div class="meta">{period} · {status}</div>'
-            f"<p>{summary}</p>{dec_html}{arts_html}{outcome_html}{credit_html}{links_html}{tags_html}</article>"
+            f"<p>{summary}</p>{dec_html}{arts_html}{outcome_html}{credit_html}{links_html}{tags_html}{subs_html}</article>"
         )
 
-    all_eps = snapshot.get("episodes", [])
-    flagships = [e for e in all_eps if int(e.get("importance") or 0) >= 3]
-    supporting = [e for e in all_eps if int(e.get("importance") or 0) == 2]
-    others = [e for e in all_eps if int(e.get("importance") or 0) < 2]
+    flagships = [e for e in top_level if int(e.get("importance") or 0) >= 3]
+    supporting = [e for e in top_level if int(e.get("importance") or 0) == 2]
+    others = [e for e in top_level if int(e.get("importance") or 0) < 2]
 
     sections_html = []
     if flagships:
@@ -276,35 +338,44 @@ def render_agent_pack_markdown(snapshot: dict[str, Any], knowledge: dict[str, An
             lines.extend(["", "## Recurring Themes"])
             lines.append(", ".join(f"{t['tag']} ({t['count']})" for t in themes[:30]))
 
+    top_level, children_by_parent = _group_episode_hierarchy(all_eps)
     groups = [
-        ("Flagship Work (Highest Prominence)", [e for e in all_eps if int(e.get("importance") or 0) >= 3]),
-        ("Core Delivery & Operations", [e for e in all_eps if int(e.get("importance") or 0) == 2]),
-        ("Additional Projects, Prototypes & Proof Points", [e for e in all_eps if int(e.get("importance") or 0) < 2]),
+        ("Flagship Work (Highest Prominence)", [e for e in top_level if int(e.get("importance") or 0) >= 3]),
+        ("Core Delivery & Operations", [e for e in top_level if int(e.get("importance") or 0) == 2]),
+        ("Additional Projects, Prototypes & Proof Points", [e for e in top_level if int(e.get("importance") or 0) < 2]),
     ]
+
+    def _append_agent_ep(ep: dict[str, Any], prefix: str, parent_note: str = "") -> None:
+        meta_parts = [parent_note] if parent_note else []
+        meta_parts.extend(x for x in [ep.get("period"), ep.get("status")] if x)
+        meta = " · ".join(meta_parts)
+        lines.extend(["", f"{prefix} {ep['title']}"])
+        if meta:
+            lines.append(f"*{meta}*")
+        if ep.get("summary"):
+            lines.extend(["", ep["summary"]])
+        if ep.get("decisions"):
+            lines.extend(["", "**Key Decisions & Trade-offs:**"])
+            for d in ep["decisions"]:
+                lines.append(f"- {d}")
+        if ep.get("outcome"):
+            lines.append(f"\n**Outcome / Scope:** {ep['outcome']}")
+        if ep.get("shared_credit"):
+            lines.append(f"\n**Collaboration / Shared Credit:** {ep['shared_credit']}")
+        if ep.get("tags"):
+            lines.append(f"\n**Tags:** {', '.join(ep['tags'])}")
+        links = [l for l in (ep.get("public_links") or []) if str(l.get("url", "")).startswith("https://")]
+        if links:
+            lines.append("\n**Public Links:** " + " · ".join(f"[{l['label']}]({l['url']})" for l in links))
+
     for heading, eps in groups:
         if not eps:
             continue
         lines.extend(["", f"## {heading}"])
         for ep in eps:
-            meta = " · ".join(x for x in [ep.get("period"), ep.get("status")] if x)
-            lines.extend(["", f"### {ep['title']}"])
-            if meta:
-                lines.append(f"*{meta}*")
-            if ep.get("summary"):
-                lines.extend(["", ep["summary"]])
-            if ep.get("decisions"):
-                lines.extend(["", "**Key Decisions & Trade-offs:**"])
-                for d in ep["decisions"]:
-                    lines.append(f"- {d}")
-            if ep.get("outcome"):
-                lines.append(f"\n**Outcome / Scope:** {ep['outcome']}")
-            if ep.get("shared_credit"):
-                lines.append(f"\n**Collaboration / Shared Credit:** {ep['shared_credit']}")
-            if ep.get("tags"):
-                lines.append(f"\n**Tags:** {', '.join(ep['tags'])}")
-            links = [l for l in (ep.get("public_links") or []) if str(l.get("url", "")).startswith("https://")]
-            if links:
-                lines.append("\n**Public Links:** " + " · ".join(f"[{l['label']}]({l['url']})" for l in links))
+            _append_agent_ep(ep, "###")
+            for child in children_by_parent.get(ep.get("id", ""), []):
+                _append_agent_ep(child, "#### Sub-story:", parent_note=f"Supporting workstream under {ep['title']}")
 
     lines.extend([
         "",
@@ -336,9 +407,23 @@ def export_vault(
         content = json.dumps(snapshot, indent=2, ensure_ascii=False) + "\n"
     elif fmt == "agent_json":
         kg = vault.get_knowledge_graph()
-        # Only include safe aggregated tags/capabilities (never raw L1 decisions which may contain unredacted terms)
-        safe_caps = [{"name": c["name"], "kind": c.get("kind", ""), "story_count": len(c.get("episodes", []))} for c in kg.get("capabilities", [])]
-        safe_themes = [t for t in kg.get("themes", []) if "confidential" not in str(t.get("tag", ""))]
+        # Only include safe aggregated tags/capabilities (never raw L1 terms or sensitive tags)
+        safe_caps = [
+            {"name": c["name"], "kind": c.get("kind", ""), "story_count": len(c.get("episodes", []))}
+            for c in kg.get("capabilities", [])
+            if tier == "L1" or not vault.scan_leaks(str(c.get("name", "")))
+        ]
+        safe_themes = [
+            {"tag": t["tag"], "count": t["count"]}
+            for t in kg.get("themes", [])
+            if "confidential" not in str(t.get("tag", ""))
+            and (tier == "L1" or not vault.scan_leaks(str(t.get("tag", ""))))
+        ]
+        top_level, children_by_parent = _group_episode_hierarchy(snapshot.get("episodes", []))
+        major_stories = [
+            {**m, "sub_stories": children_by_parent.get(m.get("id", ""), [])}
+            for m in top_level
+        ]
         pack = {
             **snapshot,
             "export_mode": "exhaustive_agent_pack",
@@ -346,6 +431,7 @@ def export_vault(
                 "Leak-checked exhaustive career context pack. Preserve exact scope, shared credit, "
                 "and honest stopping points; do not infer redacted client names or internal metrics."
             ),
+            "major_stories": major_stories,
             "capabilities": safe_caps,
             "themes": safe_themes,
         }
@@ -359,8 +445,15 @@ def export_vault(
     elif fmt == "agent_pack":
         kg = vault.get_knowledge_graph()
         safe_kg = {
-            "capabilities": kg.get("capabilities", []),
-            "themes": [t for t in kg.get("themes", []) if "confidential" not in str(t.get("tag", ""))],
+            "capabilities": [
+                c for c in kg.get("capabilities", [])
+                if tier == "L1" or not vault.scan_leaks(str(c.get("name", "")))
+            ],
+            "themes": [
+                t for t in kg.get("themes", [])
+                if "confidential" not in str(t.get("tag", ""))
+                and (tier == "L1" or not vault.scan_leaks(str(t.get("tag", ""))))
+            ],
         }
         content = render_agent_pack_markdown(snapshot, safe_kg)
         if tier in ("L2", "L3") and strict_leaks:
