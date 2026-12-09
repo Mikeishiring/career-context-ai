@@ -21,7 +21,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from .db import CareerVault
-from .exporters import export_vault
+from .exporters import export_filename, export_vault
 from .importers import import_uploaded_file
 from .mcp_server import build_mcp_config
 
@@ -273,11 +273,10 @@ class StudioApp:
                         "agent_pack": "text/markdown; charset=utf-8",
                         "resume": "text/markdown; charset=utf-8",
                     }.get(fmt, "text/plain; charset=utf-8")
-                    ext = "json" if fmt in ("json", "agent_json") else ("md" if fmt in ("markdown", "resume", "agent_pack") else fmt)
-                    suffix = "-ai-pack" if fmt in ("agent_pack", "agent_json") else ("-resume" if fmt == "resume" else "")
                     resp_hdrs = {"Content-Type": ct, "Cache-Control": "no-store"}
                     if not inline:
-                        resp_hdrs["Content-Disposition"] = f'attachment; filename="career-{tier.lower()}{suffix}.{ext}"'
+                        name = export_filename(self.vault.get_person().get("name") or "", tier, fmt)
+                        resp_hdrs["Content-Disposition"] = f'attachment; filename="{name}"'
                     return 200, resp_hdrs, content
 
                 return self._json({"error": "Not found"}, int(HTTPStatus.NOT_FOUND))

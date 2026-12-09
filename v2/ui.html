@@ -124,18 +124,20 @@ nav button {
 nav button:hover { color: var(--ink); }
 nav button.active { color: var(--ink); }
 
-.owner-box { display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0; }
-.owner-meta { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: right; line-height: 1.25; cursor: pointer; min-width: 0; }
-.owner-meta:hover strong { color: var(--accent); }
-.owner-meta strong { display: block; font-size: 0.82rem; font-weight: 600; white-space: nowrap; transition: color 140ms ease; }
-.owner-meta span { font-size: 0.74rem; color: var(--muted); white-space: nowrap; }
-.theme-btn {
-  background: transparent; color: var(--ink); border: 1px solid var(--line-strong);
-  border-radius: var(--r-control); min-height: 32px; padding: 0.25rem 0.7rem; font: 600 0.78rem var(--sans);
-  cursor: pointer; white-space: nowrap; transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+.owner-box { display: flex; align-items: center; gap: 0.55rem; flex-shrink: 0; }
+.owner-name { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+.icon-btn {
+  display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--r-control);
+  background: transparent; color: var(--muted); cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, transform 120ms ease;
 }
-.theme-btn:hover { background: var(--surface); border-color: var(--muted); }
-.theme-btn:active { transform: translateY(1px); }
+.icon-btn:hover { background: var(--wash); color: var(--ink); }
+.icon-btn:active { transform: scale(0.92); }
+.icon-btn svg { display: block; overflow: visible; }
+/* The moon by day, the sun by night: the one on screen is where a click leads */
+.icon-btn :is(.i-moon, .i-sun) { transform-box: view-box; transform-origin: 10px 10px; transition: opacity 180ms ease, transform 320ms var(--ease-spring); }
+.icon-btn .i-sun, body.dark .icon-btn .i-moon { opacity: 0; transform: rotate(-70deg) scale(0.5); }
+body.dark .icon-btn .i-sun { opacity: 1; transform: none; }
 
 /* Main container */
 main { max-width: 1320px; margin: 0 auto; padding: 2.4rem clamp(1rem, 2.5vw, 2.2rem) 5rem; }
@@ -150,7 +152,7 @@ main { max-width: 1320px; margin: 0 auto; padding: 2.4rem clamp(1rem, 2.5vw, 2.2
 .page-head h2 {
   margin: 0; font: 500 clamp(1.9rem, 3vw, 2.45rem)/1.08 var(--display); letter-spacing: -0.025em;
 }
-.card h3, .split-pane h3 {
+.card h3 {
   font-family: var(--serif); font-size: 1.25rem; font-weight: 600; letter-spacing: -0.015em; line-height: 1.25;
 }
 
@@ -200,7 +202,7 @@ main { max-width: 1320px; margin: 0 auto; padding: 2.4rem clamp(1rem, 2.5vw, 2.2
 
 .sheet-panel {
   background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-panel);
-  padding: clamp(20px, 2.8vw, 38px); min-width: 0;
+  --pad: clamp(20px, 2.8vw, 38px); padding: var(--pad); min-width: 0;
 }
 .sheet-head {
   display: flex; justify-content: space-between; align-items: flex-start;
@@ -284,19 +286,6 @@ main { max-width: 1320px; margin: 0 auto; padding: 2.4rem clamp(1rem, 2.5vw, 2.2
 .note-kind { font-size: 0.8rem; color: var(--muted); text-transform: capitalize; padding-top: 0.1rem; }
 .note-kind.danger { color: var(--danger); }
 .story-tags { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; margin: 1.2rem 0 0; font-size: 0.8rem; color: var(--muted); }
-
-/* Profile: the first page of Career */
-.profile-name { margin: 0; font: 500 clamp(1.75rem, 2.8vw, 2.3rem)/1.08 var(--display); letter-spacing: -0.025em; }
-.profile-headline { margin: 0.55rem 0 1.1rem; font-size: 1rem; font-weight: 600; line-height: 1.4; color: var(--accent); max-width: 60ch; }
-#overview-tier .l1-ref-details { margin-bottom: 1.3rem; }
-#overview-tier textarea { min-height: 9lh; }
-#overview-tier .row { margin-top: 1rem; }
-/* Front matter of the list: the overview and the stack rank, above the stories */
-.index-front { display: grid; margin-bottom: 1.1rem; border-bottom: 1px solid var(--line); }
-.index-front .index-item { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; padding-block: 0.66rem; }
-.index-front .index-item:first-child { border-top: 0; }
-.index-front .index-title { margin: 0; }
-.index-front .index-sub { flex: none; }
 
 /* General layout */
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1.2rem; align-items: start; }
@@ -395,12 +384,11 @@ pre {
 /* Dialogs */
 dialog { border: 0; padding: 0; background: transparent; }
 dialog[open] {
-  display: flex; flex-direction: column; width: min(980px, 92vw); height: 88vh;
+  display: flex; flex-direction: column; width: min(900px, 92vw); max-height: 90vh;
   background: var(--paper); color: var(--ink);
   border-radius: var(--r-stage); overflow: hidden; box-shadow: 0 24px 64px rgba(var(--shadow), 0.3);
   animation: dialog-in 180ms var(--ease-spring) both;
 }
-dialog#lightbox-dialog[open] { width: min(900px, 92vw); height: auto; max-height: 90vh; }
 dialog::backdrop { background: rgba(var(--shadow), 0.45); animation: backdrop-in 160ms ease both; }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.99); } to { opacity: 1; transform: none; } }
 @keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
@@ -408,7 +396,6 @@ dialog::backdrop { background: rgba(var(--shadow), 0.45); animation: backdrop-in
   display: flex; justify-content: space-between; align-items: center;
   padding: 0.75rem 1.15rem; border-bottom: 1px solid var(--line); flex-shrink: 0;
 }
-.modal-frame { width: 100%; flex: 1; border: 0; background: #f6f3ec; }
 
 .toast {
   position: fixed; bottom: 1.35rem; right: 1.35rem; background: var(--ink); color: var(--paper);
@@ -439,6 +426,7 @@ dialog::backdrop { background: rgba(var(--shadow), 0.45); animation: backdrop-in
   transition: background-color 120ms ease;
 }
 .more-list :is(button, a):hover { background: var(--surface); }
+.more-list hr { width: auto; margin: 5px 6px; border: 0; border-top: 1px solid var(--line); }
 .more[open] > .more-list { animation: more-in 130ms var(--ease-out) both; transform-origin: 100% 0; }
 @keyframes more-in { from { opacity: 0; transform: translateY(-4px); } }
 body.dark .more-list { background: var(--surface); }
@@ -584,26 +572,70 @@ body.dark .rib.line { mix-blend-mode: normal; opacity: 0.9; }
 .term-count { margin: 0 0 0.3rem; font-size: 0.92rem; font-weight: 600; }
 .term-count b { margin-right: 0.3rem; font: 600 1.5rem/1 var(--serif); font-variant-numeric: lining-nums tabular-nums; }
 .term-count.private b { color: var(--danger); }
-.term-count.safe b { color: var(--mint-bar); }
 .term-group { margin: 0.9rem 0 0.2rem; font-size: 0.84rem; font-weight: 600; color: var(--muted); }
 .term-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; flex-wrap: wrap; padding: 0.55rem 0; border-top: 1px solid var(--line); }
+.term-row .btn { max-width: 100%; white-space: normal; text-align: left; }
 
 /* ===== CAREER =====
-   A reader: the list on the left, and beside it the overview, a story, a role or a thread.
-   One story page holds its three versions. */
-.index-group { padding: 1.1rem 0 0.45rem; font-size: 0.82rem; font-weight: 600; color: var(--muted); }
-.index-group:first-child { padding-top: 0; }
-.index-role { display: grid; gap: 0.1rem; width: 100%; padding: 1.1rem 0.6rem 0.45rem 0; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
-.index-role:first-child { padding-top: 0; }
-.index-role strong { font-size: 0.92rem; font-weight: 650; line-height: 1.3; transition: color 140ms ease; }
-.index-role span { font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.index-role small { font-weight: 400; }
-.index-role:hover strong, .index-role.active strong { color: var(--accent); }
+   What the vault understands about the career as a whole: who this is, the long view of the work, and the
+   ways the work has been grouped. Each part opens in Stories. */
+.profile { margin: -1.15rem 0 0; }
+.profile:has(#career-empty:not(.hidden)) { margin-top: 0; }
+.profile-headline { margin: 0 0 1rem; max-width: 60ch; font-size: 1.04rem; font-weight: 600; line-height: 1.4; color: var(--accent); }
+.profile-headline:empty, .profile-overview .story-lead:empty { display: none; }
+.profile-overview .story-lead { margin: 0; white-space: pre-line; }
+.profile-overview.clamp .story-lead { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
+.profile-overview .link-btn { margin-top: 0.2rem; }
+.page-empty { margin: 0; color: var(--muted); }
+.page-empty .link-btn { margin-left: 0.4rem; }
+.form-panel { max-width: 880px; margin: 0 0 0.4rem; }
+.form-panel .sheet-head { margin-bottom: 1.1rem; }
+#role-form { margin-top: 1.9rem; }
+.field-alert { margin: 0.35rem 0 0; font-size: 0.82rem; font-weight: 600; color: var(--danger); }
+.field-alert:empty { display: none; }
+.check-label { display: flex; align-items: center; gap: 0.45rem; margin: 0.95rem 0 0; font-weight: 500; color: var(--ink); }
+.check-label input { width: auto; }
+
+/* Roles, eras and themes as ruled lists, skills as chips */
+.lenses { margin-top: 2.8rem; padding-top: 1.8rem; border-top: 1px solid var(--line-strong); }
+.lenses:empty { display: none; }
+.lens-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 2.4rem clamp(1.6rem, 4vw, 3.6rem); align-items: start; }
+.lens { min-width: 0; max-width: 36rem; }
+.lens-cols + .lens { margin-top: 2.6rem; }
+.lens.wide { max-width: none; }
+.lens h3 { margin: 0 0 0.55rem; font: 600 0.8rem/1.4 var(--sans); color: var(--muted); }
+.lens h3 span { margin-left: 0.2rem; font-weight: 400; font-variant-numeric: tabular-nums; }
+.lens ul { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
+.lens-row {
+  display: grid; gap: 0.18rem; width: 100%; padding: 0.72rem 0.5rem 0.72rem 0; border: 0; border-top: 1px solid var(--line);
+  background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; transition: background-color 140ms ease;
+}
+.lens-row strong { font: 500 1.04rem/1.3 var(--serif); letter-spacing: -0.01em; text-wrap: pretty; transition: color 140ms ease; }
+.lens-row span { font-size: 0.8rem; line-height: 1.4; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lens-row span:empty { display: none; }
+.lens-row:hover { background: var(--wash); }
+.lens-row:hover strong { color: var(--accent); }
+.lens-row:active { background: var(--line); }
+.skill-cloud { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.skill-cloud:not(.all) .extra { display: none; }
+.skill-cloud .link-btn { margin-left: 0.45rem; }
+
+/* ===== STORIES =====
+   A reader: the stories in rank order on the left; beside them one story in its three versions, or the role,
+   theme, skill or stretch of time that ties several together. */
+.page-head input[type="search"] { width: clamp(170px, 20vw, 250px); }
 #story-index-list .index-item.sub-item { padding-left: 1.6rem; }
 #story-index-list .index-item.sub-item::before { content: ""; position: absolute; left: 0.85rem; top: 0; bottom: 0; width: 1px; background: var(--line-strong); }
 #story-index-list .index-item.sub-item .index-title { font-size: 0.88rem; font-weight: 500; }
 #story-index-list .index-item.sub-item.active .index-title { font-weight: 600; }
+#story-index-list > .index-item:first-child { border-top: 0; }
 .index-parent-tag { display: block; font-size: 0.75rem; color: var(--muted); margin: -0.1rem 0 0.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* What the list is narrowed to, and the way back to all of it */
+.index-clear { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; padding: 0 0 0.75rem; border-bottom: 1px solid var(--line); }
+.index-scope { min-width: 0; padding: 0; border: 0; background: none; font: 600 0.9rem/1.3 var(--sans); color: var(--ink); text-align: left; cursor: pointer; transition: color 140ms ease; }
+.index-scope i { display: block; margin-bottom: 0.1rem; font-style: normal; font-weight: 400; font-size: 0.78rem; color: var(--muted); }
+.index-scope:hover { color: var(--accent); }
+.index-clear .link-btn { min-height: 0; padding: 0.1rem 0 0; font-size: 0.8rem; }
 .relay-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.55rem; margin: -0.6rem 0 1.2rem; font-size: 0.85rem; }
 .relay-parent-btn {
   border: 0; background: var(--accent-soft); color: var(--accent); font: 600 0.84rem var(--sans);
@@ -611,20 +643,37 @@ body.dark .rib.line { mix-blend-mode: normal; opacity: 0.9; }
 }
 .relay-parent-btn:hover { background: color-mix(in srgb, var(--accent-soft) 78%, var(--accent-fill)); }
 .relay-parent-btn:active { transform: translateY(1px); }
-.index-add { color: var(--muted); font-size: 0.86rem; }
-.index-clear { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0 0 0.6rem; font-size: 0.82rem; color: var(--muted); }
-.index-clear b { color: var(--ink); font-weight: 650; }
-#career-group-seg button { padding-inline: 0.3rem; }
-#career-group-seg button.hidden { display: none; }
 .story-stack { min-width: 0; display: grid; gap: 0.8rem; justify-items: start; }
 .story-stack > .sheet-panel { width: 100%; }
-#story-tier-seg button { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding-inline: 0.9rem; }
+
+/* One story, three versions: tabs on the sheet's top rule, and one button that opens what is on screen */
+.sheet-tabs {
+  display: flex; align-items: stretch; gap: 0 clamp(1rem, 2vw, 1.7rem);
+  margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 1.7rem; padding: 0 var(--pad); box-shadow: inset 0 -1px var(--line);
+}
+.sheet-tabs [data-stier] {
+  position: relative; display: inline-flex; align-items: center; gap: 0.45rem; min-height: 52px; padding: 0; border: 0; background: none;
+  color: var(--muted); font: 600 0.86rem/1.2 var(--sans); white-space: nowrap; cursor: pointer; transition: color 140ms ease;
+}
+.sheet-tabs [data-stier]::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--accent);
+  transform: scaleX(0); transition: transform 240ms var(--ease-spring);
+}
+.sheet-tabs [data-stier]:hover, .sheet-tabs [data-stier].active { color: var(--ink); }
+.sheet-tabs [data-stier].active::after { transform: scaleX(1); }
+.sheet-tabs [data-stier]:focus-visible { outline-offset: -3px; }
+.sheet-tabs .btn { position: relative; align-self: center; margin-left: auto; }
+.sheet-tabs .btn::before { content: ""; position: absolute; inset: -8px -6px; }
+.tier-note { margin: -0.5rem 0 1.2rem; font-size: 0.9rem; color: var(--muted); }
+.tier-note.warn { font-weight: 600; color: var(--amber); }
+.tier-note.danger { font-weight: 600; color: var(--danger); }
+.tier-canvas .l1-ref-details { margin-bottom: 1.3rem; }
 
 /* The long view: roles, eras, each major story with the work beneath it, and the sources they rest on,
    on one time axis */
-.cmap { margin: 2.2rem 0 0.4rem; padding-top: 1.6rem; border-top: 1px solid var(--line); }
+.cmap { margin: 2.6rem 0 0; padding-top: 1.8rem; border-top: 1px solid var(--line-strong); }
 .cmap:empty { display: none; }
-.cm-grid { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(7rem, 14.5rem) minmax(0, 1fr); column-gap: 1.1rem; row-gap: 7px; align-items: center; }
+.cm-grid { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(8rem, 17rem) minmax(0, 1fr); column-gap: 1.4rem; row-gap: 7px; align-items: center; }
 .cm-rules { position: relative; grid-column: 2; grid-row: 1 / span var(--n); align-self: stretch; z-index: -1; pointer-events: none; }
 .cm-rules i { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
 .cm-cell-label { grid-column: 1; grid-row: var(--r); min-width: 0; }
@@ -704,13 +753,22 @@ span.cm-year { cursor: default; }
 .chapter h4 { margin: 0.15rem 0 0.5rem; font-family: var(--serif); font-size: 1.12rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.25; }
 .chapter > p { margin: 0 0 0.7rem; font-size: 0.95rem; line-height: 1.6; max-width: 76ch; }
 .chapter details { margin: 0 0 0.8rem; }
-.chapter summary, .thread-more > summary { font-size: 0.84rem; font-weight: 600; color: var(--muted); cursor: pointer; }
+.chapter summary, .thread-more > summary { list-style: none; font-size: 0.84rem; font-weight: 600; color: var(--muted); cursor: pointer; transition: color 140ms ease; }
+.chapter summary::-webkit-details-marker, .thread-more > summary::-webkit-details-marker { display: none; }
+.chapter summary::before, .thread-more > summary::before {
+  content: ""; display: inline-block; width: 0.38em; height: 0.38em; margin: 0 0.62em 0.14em 0.08em;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); opacity: 0.75;
+  transition: transform 160ms var(--ease-out);
+}
+.chapter details[open] > summary::before, .thread-more[open] > summary::before { transform: translateY(-0.1em) rotate(45deg); }
 .chapter summary:hover, .thread-more > summary:hover { color: var(--ink); }
 .thread-more { margin: 0 0 1.2rem; }
 .thread-more ul, .chapter details ul { margin: 0.55rem 0 0; padding-left: 1.1rem; font-size: 0.88rem; line-height: 1.55; }
 .thread-more li, .chapter details li { margin-bottom: 0.35rem; }
 .thread-links { display: flex; flex-wrap: wrap; gap: 0.3rem 0.4rem; align-items: center; margin: 0 0 0.8rem; font-size: 0.84rem; color: var(--muted); }
-#p-arcs .thread-more { margin: 1.4rem 0 0; max-width: 80ch; }
+#p-arcs { margin-top: 2.8rem; border-bottom: 1px solid var(--line); }
+#p-arcs:empty { display: none; }
+#p-arcs .fold-body { max-width: 80ch; }
 .arc-group { margin: 0.9rem 0 0; }
 .arc { padding: 0.7rem 0; border-top: 1px solid var(--line); font-size: 0.9rem; line-height: 1.55; }
 .arc strong { display: block; margin-bottom: 0.15rem; }
@@ -748,15 +806,6 @@ span.cm-year { cursor: default; }
 
 /* ===== SOURCES AND SHARE ===== */
 .scene-title { margin: 0 0 1.5rem; font-family: var(--serif); font-size: 1.25rem; font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; }
-.split-shell {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-  background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-panel);
-  overflow: hidden; margin-bottom: 2.5rem;
-}
-.split-pane { padding: 1.5rem 1.7rem; border-left: 1px solid var(--line); min-width: 0; }
-.split-pane:first-child { border-left: 0; }
-.split-pane h3 { margin: 0 0 0.6rem; }
-
 .channels-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; flex-wrap: wrap; margin-bottom: 0.4rem; }
 .channels-head .scene-title { margin: 0; }
 .channels-head .scene-title .meta { margin-left: 0.6rem; font: 400 0.86rem var(--sans); letter-spacing: 0; }
@@ -810,19 +859,15 @@ span.cm-year { cursor: default; }
 }
 .l1-ref-details summary::-webkit-details-marker { display: none; }
 .l1-ref-details summary .ref-label { white-space: nowrap; flex-shrink: 0; }
-.l1-ref-details summary .ref-preview { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; color: var(--muted); }
+.l1-ref-details summary .ref-preview { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; color: var(--muted); }
+.l1-ref-details summary::after {
+  content: ""; flex: none; width: 0.42em; height: 0.42em; margin-right: 0.2rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg) translate(-2px, -2px); opacity: 0.6; transition: transform 160ms var(--ease-out);
+}
+.l1-ref-details[open] summary::after { transform: rotate(225deg) translate(-2px, -2px); }
 .l1-ref-details p { margin: 0.65rem 0 0; font-size: 0.9rem; line-height: 1.58; color: var(--ink); }
 
 .tier-canvas input.title-input { font-size: 1rem; font-weight: 650; padding: 0.6rem 0.85rem; }
-.export-list { display: grid; margin-top: 0.6rem; }
-.export-item {
-  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-  padding: 0.9rem 0; border-top: 1px solid var(--line);
-}
-.export-item:first-child { border-top: 0; }
-.export-item strong { display: block; font-size: 0.94rem; font-weight: 600; margin-bottom: 0.14rem; }
-.export-item .meta { font-size: 0.82rem; line-height: 1.4; }
-.export-item .row { flex-shrink: 0; }
 
 /* Source filters and document viewer */
 .vault-bar {
@@ -870,33 +915,31 @@ body.dark .ch-chip:not(.active) { background: var(--surface); }
 }
 .attach-bar select { height: 40px; font-size: 0.86rem; padding: 0.25rem 0.6rem; flex: 1; min-width: 190px; }
 
-/* Share: the pre-share note and the handoff prompts. The exports are the working surface; the prompts are a
-   chapter on the ground. */
-.privacy-checklist {
-  display: flex; align-items: baseline; gap: 0.75rem;
-  padding: 0.8rem 1.1rem 0.8rem 1.2rem; border-radius: var(--r-control); margin-bottom: 1.5rem;
-  background: var(--paper); border: 1px solid var(--line); box-shadow: inset 3px 0 var(--amber);
-  color: var(--ink); font-size: 0.86rem; line-height: 1.5;
+/* ===== SHARE =====
+   The page is the preview: the version picked in the head, drawn as its reader will get it. */
+#tab-sharing .page-head > .seg-control { margin: 0 auto 0 1.4rem; }
+#share-tier-seg button { display: inline-flex; align-items: baseline; justify-content: center; gap: 0.4rem; padding-inline: 0.95rem; }
+.seg-n { font-weight: 400; font-variant-numeric: tabular-nums; color: var(--muted); }
+.btn.off { opacity: 0.4; pointer-events: none; }
+.share-stage {
+  position: relative; height: calc(100vh - 292px); min-height: 440px; overflow: hidden;
+  border: 1px solid var(--line-strong); border-radius: var(--r-panel); background: #f5f2ea;
 }
-.privacy-checklist strong { color: var(--amber); }
-.handoff-grid {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 1px; margin-top: 0.85rem; overflow: hidden;
-  background: var(--line); border: 1px solid var(--line); border-radius: var(--r-control);
-}
-.handoff-card { background: var(--paper); padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: 0.45rem; }
-.handoff-card strong { font-size: 0.9rem; font-weight: 600; }
-.handoff-card p { margin: 0; font-size: 0.82rem; color: var(--muted); line-height: 1.45; flex: 1; }
-#share-view-export > .card { background: none; border: 0; border-top: 1px solid var(--line-strong); border-radius: 0; padding: 1.6rem 0 0; margin-bottom: 2.75rem; }
-#share-view-export > .card:last-child { margin-bottom: 0; }
-#tab-sharing .page-head > #share-subnav { margin: 0 auto 0 1.4rem; }
-@media (min-width: 900px) { #share-view-export .split-pane > p.meta { min-height: calc(2 * 1.55em); } }
-
-@media (max-width: 960px) {
-  .split-shell { grid-template-columns: 1fr; }
-  .split-pane { border-left: 0; border-top: 1px solid var(--line); }
-  .split-pane:first-child { border-top: 0; }
-}
+.share-stage iframe { display: block; width: 100%; height: 100%; border: 0; transition: opacity 160ms ease; }
+.share-stage.loading iframe { opacity: 0.35; }
+.share-stage.note { height: auto; min-height: 0; border-color: var(--line); background: var(--paper); }
+.share-stage.note iframe { display: none; }
+.share-note { max-width: 74ch; padding: clamp(1.5rem, 4vw, 3rem); }
+.share-note h3 { margin: 0 0 0.5rem; font: 500 clamp(1.45rem, 2.2vw, 1.9rem)/1.16 var(--display); letter-spacing: -0.02em; }
+.share-note p { margin: 0 0 1.3rem; color: var(--muted); }
+.share-note h3 + .btn { margin-top: 0.7rem; }
+.share-note ul { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
+.share-terms { margin-top: 1.5rem; border-bottom: 1px solid var(--line); }
+.share-terms .fold-body > .meta { margin: 0 0 1rem; max-width: 86ch; }
+.term-add input { flex: 2 1 190px; }
+.term-add select { flex: 1 1 125px; }
+#suggested-terms:not(:empty) { margin-top: 1rem; }
+#sensitive-list:not(:empty) { margin-top: 1.1rem; }
 
 @media (max-width: 920px) {
   .workbench { grid-template-columns: minmax(0, 1fr); }
@@ -912,6 +955,9 @@ body.dark .ch-chip:not(.active) { background: var(--surface); }
   .cm-cell-label.brk, .cm-cell-track.brk { margin-top: 0; }
   .gaps { grid-template-columns: minmax(0, 1fr); }
   .depth-bars { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem 1.5rem; }
+  /* Share: the version switch takes its own row, the width of the page it switches */
+  #tab-sharing .page-head > .seg-control { order: 3; display: grid; width: 100%; margin: 0; grid-auto-columns: auto; }
+  .share-stage { height: calc(100vh - 342px); }
 }
 
 /* Narrow: the tabs take their own row and scroll if they must */
@@ -922,24 +968,31 @@ body.dark .ch-chip:not(.active) { background: var(--surface); }
   nav button { min-height: 44px; font-size: 0.84rem; }
   .nav-glider { bottom: 0; }
   .owner-box { margin-left: auto; flex-shrink: 1; min-width: 0; }
-  .owner-meta { display: none; }
+  .owner-name { display: none; }
 
   .page-head { position: relative; margin-bottom: 1.3rem; }
   .page-head .seg-control { display: grid; width: 100%; }
-  #tab-sharing .page-head > #share-subnav { margin: 0; }
+  #share-tier-seg button { white-space: nowrap; }
+  .seg-n { display: none; }
+  #tab-stories .page-head .row:has(#story-filter-q:not(.hidden)) { flex: 1 1 100%; flex-wrap: nowrap; }
+  #tab-career .page-head { flex-wrap: nowrap; align-items: flex-start; }
+  #tab-career .page-head h2 { min-width: 0; padding-top: 0.2rem; overflow-wrap: anywhere; }
+  #tab-career .page-head .row { flex: none; }
+  .page-head input[type="search"] { flex: 1; width: auto; min-width: 0; }
   .seg-control button { white-space: normal; padding-inline: 0.4rem; min-height: 44px; }
   main { padding-top: 1.6rem; }
   .grid-2 { grid-template-columns: minmax(0, 1fr); }
-  .card, .split-pane { padding: 1.1rem 1.1rem; }
+  .card { padding: 1.1rem 1.1rem; }
   .more { position: static; }
   .more-list { left: 0; right: 0; top: calc(100% + 6px); }
   .more-list :is(button, a), .btn:not(.sm) { min-height: 44px; }
-  .export-item { flex-wrap: wrap; }
   .sheet-head > :first-child { flex-basis: 100% !important; }
   .note-list li { grid-template-columns: minmax(0, 1fr); }
-  .story-stack > .seg-control { display: grid; width: 100%; }
-  #story-tier-seg, #overview-tier-seg { display: grid; width: 100%; grid-auto-columns: auto; }
-  #story-tier-seg button, #overview-tier-seg button { padding-inline: 0.3rem; font-size: 0.78rem; white-space: nowrap; }
+  .sheet-tabs { gap: 0 0.85rem; overflow-x: auto; scrollbar-width: none; }
+  .sheet-tabs::-webkit-scrollbar { display: none; }
+  .sheet-tabs [data-stier] { font-size: 0.8rem; }
+  .share-stage { height: calc(100vh - 330px); }
+  .term-add .btn { flex: 1 1 auto; }
 
   .flow-heads { height: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
   .flow-head, .flow-head.gate { position: static; transform: none; text-align: left; }
@@ -972,18 +1025,20 @@ body.dark .ch-chip:not(.active) { background: var(--surface); }
     </h1>
     <nav id="main-nav" aria-label="Sections">
       <div class="nav-glider" id="nav-glider"></div>
-      <button class="active" data-tab="home">Home</button>
-      <button data-tab="sources">Sources</button>
+      <button class="active" data-tab="home" aria-current="page">Home</button>
       <button data-tab="career">Career</button>
+      <button data-tab="stories">Stories</button>
       <button data-tab="share">Share</button>
+      <button data-tab="sources">Sources</button>
     </nav>
     <div class="owner-box">
-      <button type="button" class="owner-meta" onclick="openProfile()" title="Open your profile">
-        <strong id="owner-name">Career Vault</strong>
-        <span id="owner-sub">Local SQLite · Live Save</span>
+      <span class="owner-name" id="owner-name"></span>
+      <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch to dark" title="Switch to dark">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path class="i-moon" d="M16.4 12.2A6.9 6.9 0 0 1 7.8 3.6a6.9 6.9 0 1 0 8.6 8.6z"/>
+          <g class="i-sun"><circle cx="10" cy="10" r="3.3"/><path d="M10 2.4v1.7M10 15.9v1.7M2.4 10h1.7M15.9 10h1.7M4.6 4.6l1.2 1.2M14.2 14.2l1.2 1.2M4.6 15.4l1.2-1.2M14.2 5.8l1.2-1.2"/></g>
+        </svg>
       </button>
-      <button class="btn secondary sm" type="button" onclick="switchTab('assistant')">Ask your vault</button>
-      <button class="theme-btn" id="theme-toggle" title="Switch between light and dark">Dark</button>
     </div>
   </div>
 </header>
@@ -1036,261 +1091,160 @@ body.dark .ch-chip:not(.active) { background: var(--surface); }
     </section>
   </section>
 
-  <!-- CAREER: a reader. The list on the left; beside it the overview, a story, a role or a thread. -->
-  <section id="tab-episodes" class="tab-view hidden">
+  <!-- CAREER: what the vault understands about the career as a whole. Each part of it opens in Stories. -->
+  <section id="tab-career" class="tab-view hidden">
     <div class="page-head">
-      <h2>Career</h2>
+      <h2 id="p-name-view">Career</h2>
       <div class="row">
         <details class="more">
-          <summary class="btn secondary">Add</summary>
+          <summary class="btn secondary">More</summary>
           <div class="more-list">
-            <button type="button" id="new-story-btn">New story</button>
+            <button type="button" id="toggle-profile-edit">Edit profile</button>
             <button type="button" id="toggle-role-form">New role</button>
           </div>
         </details>
       </div>
     </div>
 
-    <div id="role-form" class="card hidden sheet-animate" style="margin-bottom:1.5rem">
-      <div class="split" style="align-items:center;margin-bottom:0.5rem">
-        <h3 style="margin:0">New role</h3>
-        <button class="btn secondary sm" id="cancel-role-form">Cancel</button>
+    <div id="profile-read-view" class="profile">
+      <p class="profile-headline" id="p-headline-view"></p>
+      <div class="profile-overview" id="overview-wrap">
+        <p class="story-lead" id="p-l1-view"></p>
+        <button class="link-btn hidden" type="button" id="overview-more" aria-expanded="false">Read all</button>
       </div>
+      <p class="page-empty hidden" id="career-empty">Nothing here yet. <button class="link-btn" type="button" onclick="switchTab('home')">Start on Home <span aria-hidden="true">→</span></button></p>
+    </div>
+
+    <div id="profile-edit-view" class="sheet-panel form-panel hidden sheet-animate">
+      <div class="sheet-head"><h3>Edit profile</h3></div>
+      <label style="margin-top:0" for="p-name">Name</label><input id="p-name">
+      <label for="p-headline">Headline</label><textarea id="p-headline" style="min-height:2.6lh"></textarea>
+      <label for="p-l1">Private overview</label><textarea id="p-l1"></textarea>
+      <label for="p-l2">Confidential-safe overview</label><textarea id="p-l2"></textarea>
+      <p class="field-alert" id="overview-check-L2" aria-live="polite"></p>
+      <label for="p-l3">Public overview</label><textarea id="p-l3"></textarea>
+      <p class="field-alert" id="overview-check-L3" aria-live="polite"></p>
+      <div class="row" style="margin-top:1.25rem">
+        <button class="btn" type="button" id="save-person">Save profile</button>
+        <button class="btn secondary" type="button" id="cancel-profile-edit">Cancel</button>
+      </div>
+    </div>
+
+    <div id="role-form" class="sheet-panel form-panel hidden sheet-animate">
+      <div class="sheet-head"><h3>New role</h3></div>
       <div class="form-row">
-        <div><label style="margin-top:0">Role title</label><input id="r-title" placeholder="e.g. Staff Engineer or VP Product"></div>
-        <div><label style="margin-top:0">Organization</label><input id="r-org" placeholder="e.g. Acme Labs"></div>
-        <div><label style="margin-top:0">Start (YYYY-MM)</label><input id="r-start" placeholder="2023-01"></div>
-        <div><label style="margin-top:0">End (blank if current)</label><input id="r-end" placeholder="2026-01"></div>
+        <div><label style="margin-top:0" for="r-title">Title</label><input id="r-title" placeholder="Staff Engineer"></div>
+        <div><label style="margin-top:0" for="r-org">Organization</label><input id="r-org" placeholder="Acme Labs"></div>
+        <div><label style="margin-top:0" for="r-start">Start (YYYY-MM)</label><input id="r-start" placeholder="2023-01"></div>
+        <div><label style="margin-top:0" for="r-end">End (blank if current)</label><input id="r-end" placeholder="2026-01"></div>
       </div>
-      <label>Private role summary (optional)</label>
-      <textarea id="r-summary" placeholder="Scope, team size, mandate, or why you joined or moved on"></textarea>
-      <div class="row" style="margin-top:0.75rem;justify-content:space-between">
-        <label style="margin:0;display:flex;align-items:center;gap:0.4rem;color:var(--ink)"><input id="r-curr" type="checkbox" style="width:auto"> Current role</label>
-        <button class="btn" id="save-role">Save role</button>
-      </div>
-    </div>
-
-    <div class="workbench">
-      <aside class="index-panel">
-        <div class="index-front" id="index-front"></div>
-        <div class="index-controls">
-          <div class="seg-control full" id="career-group-seg" role="group" aria-label="List stories by">
-            <div class="seg-thumb"></div>
-            <button type="button" data-group="major">Stories</button>
-            <button type="button" data-group="theme">Themes</button>
-            <button type="button" data-group="skill">Skills</button>
-            <button type="button" data-group="role">Roles</button>
-          </div>
-          <input id="story-filter-q" placeholder="Filter stories" aria-label="Filter stories">
-        </div>
-        <div id="story-index-list" class="index-scroll"></div>
-      </aside>
-
-      <div class="story-stack">
-        <div class="seg-control hidden" id="story-tier-seg" role="group" aria-label="Version of this story">
-          <div class="seg-thumb"></div>
-          <button type="button" class="active" data-stier="L1">Private</button>
-          <button type="button" data-stier="L2">Confidential-safe <i class="tier-mk"></i></button>
-          <button type="button" data-stier="L3">Public <i class="tier-mk"></i></button>
-        </div>
-
-        <div id="overview-sheet" class="sheet-panel hidden">
-          <div class="sheet-head">
-            <div class="seg-control" id="overview-tier-seg" role="group" aria-label="Version of the overview">
-              <div class="seg-thumb"></div>
-              <button type="button" class="active" data-otier="L1">Private</button>
-              <button type="button" data-otier="L2">Confidential-safe <i class="tier-mk"></i></button>
-              <button type="button" data-otier="L3">Public <i class="tier-mk"></i></button>
-            </div>
-            <button class="btn secondary sm" type="button" id="toggle-profile-edit">Edit profile</button>
-          </div>
-          <div id="overview-l1">
-            <div id="profile-read-view">
-              <h3 class="profile-name" id="p-name-view">Career Vault</h3>
-              <p class="profile-headline" id="p-headline-view"></p>
-              <p class="story-lead" id="p-l1-view"></p>
-            </div>
-            <div id="profile-edit-view" class="hidden sheet-animate">
-              <label style="margin-top:0">Name</label><input id="p-name">
-              <label>Headline</label><textarea id="p-headline" style="min-height:2.6lh"></textarea>
-              <label>Private overview</label><textarea id="p-l1"></textarea>
-              <div class="row" style="margin-top:0.85rem">
-                <button class="btn" id="save-person">Save profile</button>
-                <button class="btn secondary" id="cancel-profile-edit">Cancel</button>
-              </div>
-            </div>
-            <section class="cmap" id="career-timeline" aria-label="Career over time"></section>
-            <div id="p-arcs"></div>
-          </div>
-          <div id="overview-tier" class="hidden sheet-animate">
-            <details class="l1-ref-details" id="overview-ref"></details>
-            <div id="overview-l2-wrap"><label style="margin-top:0" for="p-l2">Confidential-safe overview</label><textarea id="p-l2" placeholder="For hiring managers and their AI"></textarea></div>
-            <div id="overview-l3-wrap" class="hidden"><label style="margin-top:0" for="p-l3">Public overview</label><textarea id="p-l3" placeholder="A short bio for the open web"></textarea></div>
-            <div class="term-check" id="overview-check" aria-live="polite"></div>
-            <div class="row">
-              <button class="btn" type="button" id="save-overviews">Save</button>
-              <button class="btn secondary sm" type="button" onclick="previewExport(OVERVIEW_TIER)">Preview ↗</button>
-            </div>
-          </div>
-        </div>
-        <div id="role-sheet" class="sheet-panel hidden"></div>
-        <div id="thread-sheet" class="sheet-panel hidden"></div>
-        <div id="story-sheet" class="sheet-panel hidden"></div>
-        <div id="tier-sheet" class="sheet-panel hidden"></div>
+      <label for="r-summary">Private summary (optional)</label>
+      <textarea id="r-summary" placeholder="Scope, team size, mandate"></textarea>
+      <label class="check-label"><input id="r-curr" type="checkbox"> Current role</label>
+      <div class="row" style="margin-top:1.25rem">
+        <button class="btn" type="button" id="save-role">Save role</button>
+        <button class="btn secondary" type="button" id="cancel-role-form">Cancel</button>
       </div>
     </div>
+
+    <section class="cmap" id="career-timeline" aria-label="Career over time"></section>
+    <div class="lenses" id="career-lenses"></div>
+    <div id="p-arcs"></div>
   </section>
 
-  <!-- SHARE -->
-  <section id="tab-sharing" class="tab-view hidden">
+  <!-- STORIES: a reader. The stories in rank order; beside them one story in its three versions, or the role,
+       theme, skill or stretch of time that ties several together. -->
+  <section id="tab-stories" class="tab-view hidden">
     <div class="page-head">
-      <h2>Share</h2>
-      <div class="seg-control" id="share-subnav">
-        <div class="seg-thumb"></div>
-        <button class="active" data-sub="export">Export &amp; hand off</button>
-        <button data-sub="blocked">Blocked terms (<span id="share-blocked-count">0</span>)</button>
-      </div>
+      <h2>Stories</h2>
       <div class="row">
-        <button class="btn" type="button" onclick="previewExport('L2')">Preview confidential-safe ↗</button>
+        <input id="story-filter-q" type="search" placeholder="Filter stories" aria-label="Filter stories">
         <details class="more">
           <summary class="btn secondary">More</summary>
           <div class="more-list">
-            <button type="button" onclick="batchSanitize('L2')">Draft every missing safe version</button>
-            <button type="button" onclick="previewExport('L3')">Preview the public page</button>
+            <button type="button" id="new-story-btn">New story</button>
+            <button type="button" id="open-rank-btn">Stack rank</button>
           </div>
         </details>
       </div>
     </div>
 
-    <!-- SUB-VIEW 2: BLOCKED TERMS & PRIVACY RULES -->
-    <div id="share-view-blocked" class="hidden sheet-animate">
-      <div class="card">
-        <div class="split" style="align-items:center;margin-bottom:0.85rem">
-          <div>
-            <h3>Blocked terms &amp; safe replacements</h3>
-            <p class="meta" style="margin:0.2rem 0 0">Anything listed here is automatically blocked from every L2/L3 export and replaced when you click Auto-Sanitize. Emails, API keys, and Slack <code>#channels</code> are always blocked automatically.</p>
-          </div>
-          <button class="btn secondary" id="st-suggest-btn">Scan vault for terms</button>
-        </div>
+    <p class="page-empty hidden" id="stories-empty">No stories yet. <button class="link-btn" type="button" onclick="switchTab('home')">Start on Home <span aria-hidden="true">→</span></button></p>
 
-        <div class="row" style="margin-top:0.85rem">
-          <input id="st-term" placeholder="Confidential term (e.g. client or codename)" style="flex:2;min-width:190px">
-          <input id="st-repl" placeholder="Safe replacement (e.g. a Tier-1 enterprise client)" style="flex:2;min-width:190px">
-          <select id="st-cat" style="flex:1;min-width:125px"><option>customer</option><option>metric</option><option>proprietary</option><option>person</option><option>internal_id</option><option>other</option></select>
-          <button class="btn" id="st-add">Add rule</button>
-        </div>
+    <div class="workbench" id="stories-bench">
+      <aside class="index-panel">
+        <div id="story-index-scope"></div>
+        <div id="story-index-list" class="index-scroll" data-group="major"></div>
+      </aside>
 
-        <div id="suggested-terms" style="margin-top:0.85rem"></div>
-        <div id="sensitive-list" style="margin-top:1.1rem"></div>
-      </div>
-    </div>
-
-    <!-- SUB-VIEW 3: EXPORT & HAND OFF (HUMANS vs. SOMEONE ELSE'S AI) -->
-    <div id="share-view-export" class="hidden sheet-animate">
-      <div class="privacy-checklist">
-        <div>
-          <strong>10-second pre-share check:</strong> Every L2/L3 export automatically blocks your registered terms, emails, API keys, and Slack <code>#channels</code>. Before sending externally, scan once for unpublished revenue figures, indirect client clues, or NDA-restricted details.
-        </div>
-      </div>
-
-      <div class="split-shell" style="margin-bottom:2rem">
-        <div class="split-pane">
-          <h3>For humans</h3>
-          <div class="export-list">
-            <div class="export-item">
-              <div>
-                <strong>Confidential-safe visual brief</strong>
-                <span class="meta">Self-contained HTML page · leak-checked · zero scripts</span>
-              </div>
-              <div class="row">
-                <button class="btn secondary sm" onclick="previewExport('L2')">Preview</button>
-                <a class="btn sm" href="/api/export?tier=L2&format=html">HTML ↓</a>
-              </div>
-            </div>
-            <div class="export-item">
-              <div>
-                <strong>Public career page</strong>
-                <span class="meta">Short open-web summary plus approved links · zero scripts</span>
-              </div>
-              <div class="row">
-                <button class="btn secondary sm" onclick="previewExport('L3')">Preview</button>
-                <a class="btn secondary sm" href="/api/export?tier=L3&format=html">HTML ↓</a>
-              </div>
-            </div>
-            <div class="export-item">
-              <div>
-                <strong>1-Page Resume (Markdown)</strong>
-                <span class="meta">Confidential-safe roles, outcomes and flagship stories</span>
-              </div>
-              <div class="row">
-                <button class="btn secondary sm" onclick="copyResume('L2')">Copy</button>
-                <a class="btn secondary sm" href="/api/export?tier=L2&format=resume">MD ↓</a>
-              </div>
-            </div>
+      <div class="story-stack">
+        <div id="role-sheet" class="sheet-panel hidden"></div>
+        <div id="thread-sheet" class="sheet-panel hidden"></div>
+        <div id="story-panel" class="sheet-panel hidden">
+          <div class="sheet-tabs" id="story-tabs" role="group" aria-label="Version of this story">
+            <button type="button" class="active" data-stier="L1">Private</button>
+            <button type="button" data-stier="L2">Confidential-safe <i class="tier-mk"></i></button>
+            <button type="button" data-stier="L3">Public <i class="tier-mk"></i></button>
+            <button type="button" class="btn secondary sm" id="story-edit-btn">Edit</button>
           </div>
-        </div>
-
-        <div class="split-pane">
-          <h3>For someone else's AI</h3>
-          <div class="export-list">
-            <div class="export-item">
-              <div>
-                <strong>Confidential-safe AI Context Pack (Markdown)</strong>
-                <span class="meta">All L2 roles, capabilities, decisions, outcomes, and AI reading guide</span>
-              </div>
-              <div class="row">
-                <button class="btn secondary sm" onclick="copyAgentPack('L2')">Copy</button>
-                <a class="btn sm" href="/api/export?tier=L2&format=agent_pack">MD ↓</a>
-              </div>
-            </div>
-            <div class="export-item">
-              <div>
-                <strong>L2 Structured Context (JSON)</strong>
-                <span class="meta">Machine-readable schema for agent workflows and custom prompts</span>
-              </div>
-              <div class="row">
-                <a class="btn secondary sm" href="/api/export?tier=L2&format=agent_json">JSON ↓</a>
-              </div>
-            </div>
-            <div class="export-item">
-              <div>
-                <strong>Read-only MCP server config</strong>
-                <span class="meta">Let an external agent query your confidential-safe stories without touching raw sources or private versions</span>
-              </div>
-              <div class="row">
-                <button class="btn secondary sm" onclick="copyShareMcp()">Copy config</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="split" style="align-items:center">
-          <div>
-            <h3>Ready-to-copy handoff prompts</h3>
-            <p class="meta" style="margin:0.15rem 0 0">Attach or paste your <strong>Confidential-safe AI Context Pack</strong> into any AI along with one of these prompts.</p>
-          </div>
-        </div>
-        <div class="handoff-grid">
-          <div class="handoff-card">
-            <strong>Tailor resume for a specific job</strong>
-            <p>Uses the Five Rules: leads with exact numbers, tools, and results, cuts peripheral small-scale limits, and preserves shared credit.</p>
-            <div><button class="btn secondary sm" onclick="copyHandoffPrompt('resume')">Copy prompt</button></div>
-          </div>
-          <div class="handoff-card">
-            <strong>Realistic behavioral interview prep</strong>
-            <p>Generates 5-minute mechanism, trade-off, and ownership probes behind your deciding claims—not generic behavioral fluff.</p>
-            <div><button class="btn secondary sm" onclick="copyHandoffPrompt('interview')">Copy prompt</button></div>
-          </div>
-          <div class="handoff-card">
-            <strong>Share with a hiring manager's AI</strong>
-            <p>Instructs an external AI to quote deciding claims verbatim, generate verification probes, and avoid speculating beyond your L2 pack.</p>
-            <div><button class="btn secondary sm" onclick="copyHandoffPrompt('external')">Copy prompt</button></div>
-          </div>
+          <div id="story-sheet"></div>
+          <div id="tier-sheet" class="hidden"></div>
         </div>
       </div>
     </div>
+  </section>
+
+  <!-- SHARE: the page is the preview. The version picked in the head is drawn as its reader will get it. -->
+  <section id="tab-sharing" class="tab-view hidden">
+    <div class="page-head">
+      <h2>Share</h2>
+      <div class="seg-control" id="share-tier-seg" role="group" aria-label="Version">
+        <div class="seg-thumb"></div>
+        <button type="button" data-share-tier="L1">Private <span class="seg-n"></span></button>
+        <button type="button" class="active" data-share-tier="L2">Confidential-safe <span class="seg-n"></span></button>
+        <button type="button" data-share-tier="L3">Public <span class="seg-n"></span></button>
+      </div>
+      <div class="row">
+        <a class="btn" id="share-download" href="/api/export?tier=L2&amp;format=html">Download HTML</a>
+        <details class="more">
+          <summary class="btn secondary">More</summary>
+          <div class="more-list">
+            <a id="share-open" href="/api/export?tier=L2&amp;format=html&amp;inline=true" target="_blank" rel="noopener">Open in a new tab</a>
+            <button type="button" onclick="copyResume(SHARE_TIER)">Copy as a résumé (Markdown)</button>
+            <button type="button" onclick="copyAgentPack(SHARE_TIER)">Copy as an AI context pack</button>
+            <a id="share-json" href="/api/export?tier=L2&amp;format=agent_json">Download JSON</a>
+            <button type="button" onclick="copyShareMcp()">Copy read-only MCP config</button>
+            <hr>
+            <button type="button" onclick="copyHandoffPrompt('resume')">Copy prompt: tailor a résumé to a job</button>
+            <button type="button" onclick="copyHandoffPrompt('interview')">Copy prompt: interview practice</button>
+            <button type="button" onclick="copyHandoffPrompt('external')">Copy prompt: brief a reader's AI</button>
+            <hr id="share-draft-rule">
+            <button type="button" id="share-draft-missing" onclick="batchSanitize(SHARE_TIER)">Draft missing and out-of-date versions</button>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="share-stage" id="share-stage">
+      <iframe id="share-frame" title="Preview of the exported page" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
+      <div class="share-note hidden" id="share-note"></div>
+    </div>
+
+    <details class="sheet-fold share-terms" id="share-terms">
+      <summary>Blocked terms <span id="share-blocked-count">0</span></summary>
+      <div class="fold-body">
+        <p class="meta">Emails, API keys and Slack <code>#channels</code> are held back without a rule. Figures, client hints and NDA details that are not listed here are yours to check.</p>
+        <div class="row term-add">
+          <input id="st-term" placeholder="Term, such as a client or codename" aria-label="Term to block">
+          <input id="st-repl" placeholder="Replace with, such as “a Tier-1 bank”" aria-label="Replacement">
+          <select id="st-cat" aria-label="Kind of term"><option>customer</option><option>metric</option><option>proprietary</option><option>person</option><option>internal_id</option><option>other</option></select>
+          <button class="btn secondary" type="button" id="st-add">Add</button>
+          <button class="btn secondary" type="button" id="st-suggest-btn">Find terms in the vault</button>
+        </div>
+        <div id="suggested-terms"></div>
+        <div id="sensitive-list"></div>
+      </div>
+    </details>
   </section>
 
   <!-- SOURCES -->
@@ -1408,61 +1362,7 @@ body.dark .ch-chip:not(.active) { background: var(--surface); }
     </section>
   </section>
 
-  <!-- ASK YOUR VAULT -->
-  <section id="tab-assistant" class="tab-view hidden">
-    <div class="page-head">
-      <h2>Ask your vault</h2>
-    </div>
-    <div class="split-shell">
-      <div class="split-pane">
-        <h3>API connection</h3>
-        <p class="meta">Use a trusted provider with model training disabled. Keys stay in tab <code>sessionStorage</code> only.</p>
-        <div class="form-row">
-          <div>
-            <label>Provider</label>
-            <select id="llm-provider">
-              <option value="openai">OpenAI-compatible</option>
-              <option value="anthropic">Anthropic Claude</option>
-              <option value="gemini">Google Gemini</option>
-            </select>
-          </div>
-          <div><label>Model <span class="meta">(use a frontier reasoning model)</span></label><input id="llm-model" value="gpt-5"></div>
-        </div>
-        <label>Custom Base URL (optional)</label>
-        <input id="llm-url" placeholder="e.g. http://localhost:11434/v1/chat/completions">
-        <label>API Key</label>
-        <input id="llm-key" type="password" placeholder="sk-... / sk-ant-... / AIza...">
-        <div class="row" style="margin-top:0.85rem">
-          <button class="btn" id="llm-save-cfg">Save for tab</button>
-          <button class="btn danger" id="llm-clear-cfg">Clear key</button>
-        </div>
-      </div>
-      <div class="split-pane">
-        <h3>Ask your vault</h3>
-        <div class="row" style="margin:0.55rem 0 0.25rem">
-          <span class="pill ok clickable" onclick="loadDeepeningPrompt()">Deepen what I missed</span>
-          <span class="pill clickable" onclick="setAiPrompt('Summarize the recurring leadership and systems patterns across my career stories.')">Recurring patterns</span>
-          <span class="pill clickable" onclick="setAiPrompt('Draft a crisp 60-second executive intro grounded in my Flagship stories.')">60s Intro</span>
-          <span class="pill clickable" onclick="setAiPrompt('Spot contradictions or unverified claims between my resume and internal notes.')">Spot contradictions</span>
-        </div>
-        <label>Prompt</label>
-        <textarea id="llm-prompt" placeholder="Ask anything across your saved sources and career stories..."></textarea>
-        <div class="row" style="margin-top:0.8rem">
-          <button class="btn" id="llm-ask">Run with local context</button>
-        </div>
-        <div id="llm-output" style="margin-top:1rem"></div>
-      </div>
-    </div>
-  </section>
 </main>
-
-<dialog id="preview-dialog">
-  <div class="modal-head">
-    <strong id="preview-title">Static Export Preview</strong>
-    <button class="btn secondary sm" onclick="document.getElementById('preview-dialog').close()">Close</button>
-  </div>
-  <iframe id="preview-frame" class="modal-frame" sandbox=""></iframe>
-</dialog>
 
 <dialog id="lightbox-dialog">
   <div class="modal-head">
@@ -1482,18 +1382,17 @@ let STATE = null;
 let LAST_TRIAGE = null;
 let ACTIVE_STORY_ID = null;
 let ACTIVE_ROLE_ID = null;
-let STORY_MODE = "read"; // "read" | "edit" | "new" | "claim"
+let STORY_MODE = "read";    // "read" | "edit" | "new"
 let PENDING_NEW_ROLE_ID = "";
 let PENDING_NEW_PARENT_ID = "";
-let ACTIVE_TIER_ID = null;
 let STORY_TIER = "L1";      // which version of the open story is on screen: L1, L2 or L3
-let CAREER_FOCUS = "overview"; // what the Career page has open beside the list: the "overview", a "story", a "role" or a "thread"
-let CAREER_GROUP = "";         // how the story list is grouped: "major", "theme", "skill" or "role"
-let OVERVIEW_TIER = "L1";      // which version of the overview is on screen
-let CAREER_YEAR = null;     // the year picked on the timeline, or null
-let ACTIVE_THREAD = null;   // the narrative open beside the list: { kind: "theme" | "year" | "period" | "skill", id }
-let SHARE_SUBTAB = "export";
-let ACTIVE_SHARE_TIER = "L2";
+let TIER_EDIT = false;      // true while the confidential-safe or public version on screen is being written
+let TIER_DRAFT = null;      // a draft made from the private version, waiting in the editor to be saved
+let STORY_FOCUS = "story";  // what Stories has open beside the list: a "story", a "role" or a "thread"
+let STORY_SCOPE = null;     // what the list is narrowed to: { kind: "role" | "theme" | "skill" | "era" | "period" | "year", id }
+let ACTIVE_THREAD = null;   // the thread open beside the list: { kind: "rank" | "theme" | "skill" | "era" | "period" | "year", id }
+let SKILLS_ALL = false;     // whether Career lists every skill or only the most used
+let SHARE_TIER = "L2";      // the version Share is showing
 let ACTIVE_SOURCE_ID = null;
 let ACTIVE_SOURCE_OBJ = null;
 let VAULT_FILTER = "all";
@@ -1536,13 +1435,6 @@ function shortPeriod(p) {
   return (p || "Undated").split(/[·;]/)[0].trim();
 }
 
-function levelPill(imp) {
-  if (imp >= 3) return '<span class="pill ok">Flagship</span>';
-  if (imp === 2) return '<span class="pill">Core</span>';
-  if (imp === 1) return '<span class="pill" style="opacity:0.8">Proof</span>';
-  return '<span class="pill" style="opacity:0.65">Background</span>';
-}
-
 /* Sliding indicator helpers */
 function positionGlider(container, activeBtn, gliderEl) {
   if (!container || !activeBtn || !gliderEl) return;
@@ -1567,43 +1459,54 @@ function syncSegControl(segEl) {
 window.addEventListener("resize", () => {
   syncNavGlider();
   document.querySelectorAll(".seg-control").forEach(syncSegControl);
+  fitOverview();
 });
 
-/* Theme toggle */
-function applyTheme(dark) {
+/* Light or dark. The first visit follows the system; a choice made here is kept. */
+function applyTheme(dark, keep = true) {
   document.body.classList.toggle("dark", dark);
-  document.getElementById("theme-toggle").textContent = dark ? "Light" : "Dark";
-  localStorage.setItem("cc_theme", dark ? "dark" : "light");
+  const btn = document.getElementById("theme-toggle"), label = dark ? "Switch to light" : "Switch to dark";
+  btn.setAttribute("aria-label", label);
+  btn.title = label;
+  if (keep) localStorage.setItem("cc_theme", dark ? "dark" : "light");
 }
-applyTheme(localStorage.getItem("cc_theme") === "dark");
+{
+  const saved = localStorage.getItem("cc_theme");
+  applyTheme(saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches, false);
+}
 document.getElementById("theme-toggle").onclick = () => applyTheme(!document.body.classList.contains("dark"));
 
-/* Four places, in the order the work moves: Home, Sources, Career, Share. Older tab names still resolve. */
+/* Five places: Home, then what the vault understands (Career), what it can tell (Stories), what may leave it
+   (Share) and what it rests on (Sources). Older tab names still resolve. */
 const PLACE_OF = {
   home: "home", overview: "home", studio: "home",
-  career: "career", episodes: "career", experience: "career", timeline: "career",
-  sources: "sources", vault: "sources", share: "share", sharing: "share", assistant: "assistant",
+  career: "career", experience: "career", timeline: "career",
+  stories: "stories", episodes: "stories",
+  share: "share", sharing: "share", sources: "sources", vault: "sources",
 };
+const PLACE_VIEW = { home: "tab-home", career: "tab-career", stories: "tab-stories", share: "tab-sharing", sources: "tab-vault" };
 function switchTab(tab) {
   const place = PLACE_OF[tab] || "home";
-  const shown = {
-    home: "tab-home", career: "tab-episodes",
-    sources: "tab-vault", share: "tab-sharing", assistant: "tab-assistant",
-  }[place];
-  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === place));
-  document.querySelectorAll("main > section").forEach(sec => sec.classList.toggle("hidden", sec.id !== shown));
+  document.querySelectorAll("nav button").forEach(b => {
+    const on = b.dataset.tab === place;
+    b.classList.toggle("active", on);
+    if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+  document.querySelectorAll("main > section").forEach(sec => sec.classList.toggle("hidden", sec.id !== PLACE_VIEW[place]));
   if (place === "home") requestAnimationFrame(() => window.FLOW?.draw());
   window.scrollTo({ top: 0, behavior: "instant" });
   if (place === "sources" && !ACTIVE_SOURCE_ID && STATE?.sources?.length) {
     openSource(STATE.sources[0].id);
   }
+  if (place === "career") fitOverview();
+  if (place === "share") loadSharePreview();
   requestAnimationFrame(() => {
     syncNavGlider();
-    if (place === "assistant") document.getElementById("nav-glider").style.opacity = "0";
     document.querySelectorAll(".seg-control").forEach(syncSegControl);
   });
 }
 document.querySelectorAll("nav button").forEach(btn => { btn.onclick = () => switchTab(btn.dataset.tab); });
+const showStories = () => { if (document.getElementById("tab-stories").classList.contains("hidden")) switchTab("stories"); };
 
 function toggleUploadDrawer(forceOpen = null) {
   const el = document.getElementById("upload-drawer");
@@ -1613,43 +1516,33 @@ function toggleUploadDrawer(forceOpen = null) {
 }
 document.getElementById("toggle-upload-btn").onclick = () => toggleUploadDrawer();
 
-/* Share 3-mode sub-navigation */
-window.setShareSubtab = (sub) => {
-  SHARE_SUBTAB = sub;
-  document.querySelectorAll("#share-subnav button").forEach(b => b.classList.toggle("active", b.dataset.sub === sub));
-  ["blocked", "export"].forEach(k => {
-    document.getElementById("share-view-" + k).classList.toggle("hidden", k !== sub);
-  });
-  requestAnimationFrame(() => document.querySelectorAll("#tab-sharing .seg-control").forEach(syncSegControl));
-};
-document.querySelectorAll("#share-subnav button").forEach(b => {
-  b.onclick = () => setShareSubtab(b.dataset.sub);
-});
-setShareSubtab("export");
-
-/* Profile inline edit switch */
+/* Career: the profile form and the role form open one at a time, in place */
+function fillProfileForm() {
+  const p = STATE?.person || {}, set = (id, v) => { document.getElementById(id).value = v || ""; };
+  set("p-name", p.name); set("p-headline", p.headline);
+  set("p-l1", p.overview_l1); set("p-l2", p.overview_l2); set("p-l3", p.overview_l3);
+}
 function setProfileEditing(editing) {
-  document.getElementById("profile-read-view").classList.toggle("hidden", editing);
-  document.getElementById("profile-edit-view").classList.toggle("hidden", !editing);
-  document.getElementById("toggle-profile-edit").classList.toggle("hidden", editing);
-  if (editing) document.getElementById("p-name").focus();
+  const $ = (id) => document.getElementById(id);
+  $("profile-read-view").classList.toggle("hidden", editing);
+  $("profile-edit-view").classList.toggle("hidden", !editing);
+  if (editing) { setRoleFormOpen(false); $("p-name").focus(); } else requestAnimationFrame(fitOverview);
+}
+function setRoleFormOpen(open) {
+  document.getElementById("role-form").classList.toggle("hidden", !open);
+  if (open) { setProfileEditing(false); document.getElementById("r-title").focus(); }
 }
 document.getElementById("toggle-profile-edit").onclick = () => setProfileEditing(true);
-document.getElementById("cancel-profile-edit").onclick = () => setProfileEditing(false);
-// The name in the header opens the overview.
-window.openProfile = () => {
-  CAREER_FOCUS = "overview";
-  STORY_MODE = "read";
-  switchTab("career");
-  rerenderCareer();
-  revealSheet();
-};
+document.getElementById("cancel-profile-edit").onclick = () => { fillProfileForm(); setProfileEditing(false); };
+document.getElementById("toggle-role-form").onclick = () => setRoleFormOpen(true);
+document.getElementById("cancel-role-form").onclick = () => setRoleFormOpen(false);
+
 /* A new choice starts at the top of its sheet. That means scrolling when the reader is already part-way down
    the last one, or when the screen has one column and the sheet sits below the list. */
 function revealSheet() {
   requestAnimationFrame(() => {
-    const stack = document.querySelector("#tab-episodes .story-stack");
-    if (!stack || document.getElementById("tab-episodes").classList.contains("hidden")) return;
+    const stack = document.querySelector("#tab-stories .story-stack");
+    if (!stack || document.getElementById("tab-stories").classList.contains("hidden")) return;
     const bar = document.querySelector("header").offsetHeight, top = stack.getBoundingClientRect().top;
     const below = matchMedia("(max-width: 920px)").matches && top > innerHeight * 0.4;
     if (top >= bar && !below) return;
@@ -1658,70 +1551,41 @@ function revealSheet() {
   });
 }
 
-/* Role form toggle */
-function setRoleFormOpen(open) {
-  document.getElementById("role-form").classList.toggle("hidden", !open);
-}
-document.getElementById("toggle-role-form").onclick = () => setRoleFormOpen(document.getElementById("role-form").classList.contains("hidden"));
-document.getElementById("cancel-role-form").onclick = () => setRoleFormOpen(false);
-
-/* Segmented controls wiring */
 document.getElementById("story-filter-q").oninput = () => renderStoriesIndex();
 
 /* Load & render full state */
+// The story the reader opens on: the highest-ranked major story.
+function topStoryId() {
+  const eps = STATE?.episodes || [], byId = new Map(eps.map(e => [e.id, e]));
+  const major = (e) => !!e && (!e.parent_episode_id || !byId.has(e.parent_episode_id));
+  return ((STATE?.ranking?.stories || []).map(x => byId.get(x.id)).find(major) || eps.find(major) || eps[0])?.id || null;
+}
 async function refresh() {
   STATE = await api("/api/state");
-  const { person, status, roles, episodes, sources, sensitive_terms, timeline, knowledge } = STATE;
+  const { person, status, roles, episodes } = STATE;
+  const $ = (id) => document.getElementById(id);
 
-  if (!ACTIVE_STORY_ID && episodes.length) ACTIVE_STORY_ID = episodes[0].id;
-  if (ACTIVE_STORY_ID && !episodes.some(e => e.id === ACTIVE_STORY_ID)) ACTIVE_STORY_ID = episodes[0]?.id || null;
-  if (!ACTIVE_ROLE_ID && roles.length) ACTIVE_ROLE_ID = roles[0].id;
-  if (ACTIVE_ROLE_ID && !roles.some(r => r.id === ACTIVE_ROLE_ID)) ACTIVE_ROLE_ID = roles[0]?.id || null;
-  if (!ACTIVE_TIER_ID && episodes.length) ACTIVE_TIER_ID = episodes[0].id;
-  if (ACTIVE_TIER_ID && !episodes.some(e => e.id === ACTIVE_TIER_ID)) ACTIVE_TIER_ID = episodes[0]?.id || null;
+  if (ACTIVE_STORY_ID && !episodes.some(e => e.id === ACTIVE_STORY_ID)) ACTIVE_STORY_ID = null;
+  if (!ACTIVE_STORY_ID) ACTIVE_STORY_ID = topStoryId();
+  if (ACTIVE_ROLE_ID && !roles.some(r => r.id === ACTIVE_ROLE_ID)) ACTIVE_ROLE_ID = null;
 
-  // Header & Portrait
-  document.getElementById("owner-name").textContent = person.name || "Career Vault";
-  document.getElementById("owner-sub").textContent = `${status.counts.sources} sources · Local SQLite`;
-  document.getElementById("p-name").value = person.name || "";
-  document.getElementById("p-headline").value = person.headline || "";
-  document.getElementById("p-l1").value = person.overview_l1 || "";
-  document.getElementById("p-l2").value = person.overview_l2 || "";
-  document.getElementById("p-l3").value = person.overview_l3 || "";
-  document.getElementById("p-name-view").textContent = person.name || "Career Vault";
-  document.getElementById("p-headline-view").textContent = person.headline || "Add your headline...";
-  document.getElementById("p-l1-view").textContent = person.overview_l1 || "Add your private overview to anchor your career narrative.";
-
-  const c = status.counts, g = status.granularity;
+  $("owner-name").textContent = person.name || "";
 
   // Home: the next round, the flow figure and the gaps. Sources: the channel ledger.
   renderOverview();
+  renderCareerPage();
 
-  // Experience Tab: Master-Detail Roles Workbench
-  renderExperienceWorkbench();
-  syncCareerGroups();
-  renderCareerTimeline();
+  renderRoleSheet();
   renderThreadSheet();
-  renderCareerArcs();
-  renderOverviewSheet();
-
-  // Counts in Share and Sources
-  document.getElementById("share-blocked-count").textContent = sensitive_terms.length;
-  document.getElementById("vault-summary-pill").textContent = `${c.sources} sources · ${c.unlinked_sources} not in a story`;
-  document.getElementById("triage-btn").textContent = c.unlinked_sources ? `Inbox Triage (${c.unlinked_sources})` : "Inbox Triage";
-
-  // Sensitive terms (hover-reveal Remove)
-  document.getElementById("sensitive-list").innerHTML = sensitive_terms.map(t => `
-    <div class="hover-row">
-      <div style="min-width:0;flex:1"><code>${esc(t.term)}</code> → <strong>${esc(t.replacement)}</strong> <span class="pill" style="margin-left:0.35rem">${esc(t.category)}</span></div>
-      <button class="btn danger sm hover-action" onclick="delTerm(${t.id})">Remove</button>
-    </div>
-  `).join("") || '<p class="meta">No custom blocked terms yet. Click <strong>Scan vault for terms</strong> above to find client names or internal terms automatically.</p>';
-
-  renderVaultChannelBar();
   renderStoriesIndex();
   renderStorySheet();
-  renderTierWorkbench();
+
+  renderShare();
+
+  const c = status.counts;
+  $("vault-summary-pill").textContent = `${c.sources} sources · ${c.unlinked_sources} not in a story`;
+  $("triage-btn").textContent = c.unlinked_sources ? `Inbox Triage (${c.unlinked_sources})` : "Inbox Triage";
+  renderVaultChannelBar();
   renderSourcesList();
   if (ACTIVE_SOURCE_OBJ && ACTIVE_SOURCE_ID === ACTIVE_SOURCE_OBJ.id) {
     renderSourceReader(ACTIVE_SOURCE_OBJ);
@@ -1923,7 +1787,7 @@ window.copyAgentPack = async (tier) => {
     if (!res.ok) throw new Error((await res.json()).error || "Export failed");
     const text = await res.text();
     await navigator.clipboard.writeText(text);
-    toast(`Copied exhaustive leak-checked ${tier} AI Context Pack (${text.length} chars)`);
+    toast(`Copied the ${TIER_NAME[tier].toLowerCase()} AI context pack`);
   } catch (err) { toast("Copy failed: " + err.message); }
 };
 
@@ -1935,11 +1799,11 @@ document.addEventListener("keydown", (e) => {
   if (d) { d.open = false; d.querySelector("summary").focus(); }
 });
 
-/* A role, opened from the time map or the Roles list: what the job was, then the stories told from it. */
-function renderExperienceWorkbench() {
+/* A role, opened from Career: what the job was, then the stories told from it. */
+function renderRoleSheet() {
   const host = document.getElementById("role-sheet");
   const r = (STATE?.roles || []).find(x => x.id === ACTIVE_ROLE_ID);
-  if (!r) { host.innerHTML = ""; if (CAREER_FOCUS === "role") CAREER_FOCUS = "overview"; return; }
+  if (!r) { host.innerHTML = ""; if (STORY_FOCUS === "role") STORY_FOCUS = "story"; return; }
   const told = STATE.episodes.filter(e => e.role_id === r.id), ids = new Set(told.map(e => e.id));
   const tops = told.filter(e => !e.parent_episode_id || !ids.has(e.parent_episode_id))
     .sort((a, b) => (a.start_date || "9999").localeCompare(b.start_date || "9999"));
@@ -1948,12 +1812,12 @@ function renderExperienceWorkbench() {
     <div class="sheet-animate">
       <div class="sheet-head">
         <div style="min-width:0;flex:1">
-          <div class="meta" style="margin-bottom:0.35rem">${esc(meta)}</div>
+          <div class="sheet-meta">${esc(meta)}</div>
           <h3>${esc(r.title)}${r.organization ? ` · ${esc(r.organization)}` : ""}</h3>
         </div>
         <div class="row">
-          <button class="btn sm" onclick="startStoryForRole('${esc(r.id)}')">+ New story</button>
-          <button class="btn danger sm" onclick="delRole('${esc(r.id)}')">Remove role</button>
+          <button class="btn secondary sm" type="button" onclick="startStoryForRole('${esc(r.id)}')">New story</button>
+          <button class="btn danger sm" type="button" onclick="delRole('${esc(r.id)}')">Remove role</button>
         </div>
       </div>
       ${r.summary_l1 ? `<p class="story-lead">${esc(r.summary_l1)}</p>` : ""}
@@ -1964,39 +1828,21 @@ function renderExperienceWorkbench() {
     </div>`;
 }
 
-window.selectRole = (id) => {
-  ACTIVE_ROLE_ID = id;
-  CAREER_FOCUS = "role";
-  if (STORY_MODE !== "read") STORY_MODE = "read";
-  renderExperienceWorkbench();
-  renderStoriesIndex();
-  renderStorySheet();
-  renderCareerTimeline();
-  revealSheet();
-};
-
-window.startStoryForRole = (roleId) => {
+/* A new story starts as a blank sheet in Stories: on its own, under a role, or under a larger story. */
+function startNewStory(roleId = "", parentId = "", sources = []) {
   PENDING_NEW_ROLE_ID = roleId;
-  PENDING_NEW_PARENT_ID = "";
-  STORY_MODE = "new";
-  CAREER_FOCUS = "story";
-  window.PENDING_CLUSTER_SOURCES = [];
-  switchTab("episodes");
-  renderStoriesIndex();
-  renderStorySheet();
-};
-
-window.startSubStory = (parentId) => {
-  const parentEp = (STATE?.episodes || []).find(e => e.id === parentId);
   PENDING_NEW_PARENT_ID = parentId;
-  PENDING_NEW_ROLE_ID = parentEp?.role_id || "";
+  window.PENDING_CLUSTER_SOURCES = sources;
   STORY_MODE = "new";
-  CAREER_FOCUS = "story";
-  window.PENDING_CLUSTER_SOURCES = [];
-  switchTab("episodes");
+  STORY_FOCUS = "story";
+  showStories();
   renderStoriesIndex();
   renderStorySheet();
-};
+  revealSheet();
+}
+window.startStoryForRole = (roleId) => startNewStory(roleId);
+window.startSubStory = (parentId) => startNewStory((STATE?.episodes || []).find(e => e.id === parentId)?.role_id || "", parentId);
+document.getElementById("new-story-btn").onclick = () => startNewStory();
 
 /* ===== CAREER: TIMELINE, THEMES, YEARS AND SKILLS ===== */
 const NOW_M = new Date().getFullYear() * 12 + new Date().getMonth();
@@ -2016,7 +1862,6 @@ function careerSpan(item) {
   }
   return [a, Math.max(a, b) + 1];
 }
-const inYear = (span, y) => !!span && span[0] < (+y + 1) * 12 && span[1] > +y * 12;
 const careerThemes = () => (STATE?.narratives || []).filter(n => n.kind === "theme");
 const careerOf = (kind) => (STATE?.narratives || []).filter(n => n.kind === kind);
 const careerEras = () => careerOf("era").sort((a, b) => (a.start_date || "9999").localeCompare(b.start_date || "9999"));
@@ -2037,53 +1882,73 @@ function careerSkills() {
   return [...map.values()].sort((a, b) => b.uses.length - a.uses.length || a.name.localeCompare(b.name));
 }
 
-function syncCareerGroups() {
-  const seg = document.getElementById("career-group-seg");
-  const has = { major: true, theme: careerThemes().length > 0, skill: careerSkills().length > 0, role: (STATE?.roles || []).length > 0 };
-  if (!has[CAREER_GROUP]) CAREER_GROUP = "major";
-  // One way to group is no choice, and an empty list has nothing to filter.
-  seg.classList.toggle("hidden", Object.values(has).filter(Boolean).length < 2);
-  document.getElementById("story-filter-q").classList.toggle("hidden", !(STATE?.episodes || []).length);
-  seg.querySelectorAll("button").forEach(b => {
-    b.classList.toggle("hidden", !has[b.dataset.group]);
-    b.classList.toggle("active", b.dataset.group === CAREER_GROUP);
-    b.setAttribute("aria-pressed", b.dataset.group === CAREER_GROUP ? "true" : "false");
-  });
-  requestAnimationFrame(() => syncSegControl(seg));
+// The stories a role, theme, skill, era, chapter or year takes in.
+function scopeStories(kind, id) {
+  const eps = STATE?.episodes || [];
+  const within = (span) => !span ? [] : eps.filter(ep => { const sp = careerSpan(ep); return !!sp && sp[0] < span[1] && sp[1] > span[0]; });
+  if (kind === "role") return eps.filter(ep => ep.role_id === id);
+  if (kind === "theme") { const n = careerThemes().find(x => x.id === id); return n ? eps.filter(ep => n.episode_ids.includes(ep.id)) : []; }
+  if (kind === "skill") { const sk = careerSkills().find(x => x.name === id); return sk ? [...new Set(sk.uses.map(u => u.ep))] : []; }
+  if (kind === "era") { const n = careerEras().find(x => x.id === id); return n ? within(careerSpan(n)) : []; }
+  if (kind === "period") {
+    const n = careerChapters().find(x => x.id === id);
+    const own = n ? eps.filter(ep => n.episode_ids.includes(ep.id)) : [];
+    return own.length || !n ? own : within(careerSpan(n));
+  }
+  if (kind === "year") return within([+id * 12, (+id + 1) * 12]);
+  return [];
 }
-document.querySelectorAll("#career-group-seg button").forEach(b => {
-  b.onclick = () => { CAREER_GROUP = b.dataset.group; syncCareerGroups(); renderStoriesIndex(); };
-});
+// What the list is narrowed to, in words: ["Theme", its title]. Null when it no longer exists.
+function scopeLabel(sc) {
+  if (!sc || !STATE) return null;
+  const { kind, id } = sc, named = (word, n) => n ? [word, n.title] : null;
+  if (kind === "role") { const r = (STATE.roles || []).find(x => x.id === id); return r ? ["Role", [r.title, r.organization].filter(Boolean).join(" · ")] : null; }
+  if (kind === "theme") return named("Theme", careerThemes().find(x => x.id === id));
+  if (kind === "skill") { const sk = careerSkills().find(x => x.name === id); return sk ? ["Skill", sk.name] : null; }
+  if (kind === "era") return named("Era", careerEras().find(x => x.id === id));
+  if (kind === "period") return named("Chapter", careerChapters().find(x => x.id === id));
+  if (kind === "year") return ["Year", String(id)];
+  return null;
+}
 
-function rerenderCareer() {
-  renderStoriesIndex();
+function rerenderStories() {
+  renderRoleSheet();
   renderThreadSheet();
+  renderStoriesIndex();
   renderStorySheet();
-  renderCareerTimeline();
 }
-window.selectThread = (kind, id) => {
-  if (kind === "year") return selectYear(id);
-  ACTIVE_THREAD = { kind, id };
-  CAREER_FOCUS = "thread";
+/* A role, theme, skill, era, chapter or year: its sheet opens in Stories and the list narrows to its stories. */
+window.selectRole = (id) => {
+  ACTIVE_ROLE_ID = id;
+  STORY_SCOPE = { kind: "role", id };
+  STORY_FOCUS = "role";
   STORY_MODE = "read";
-  rerenderCareer();
+  showStories();
+  rerenderStories();
   revealSheet();
 };
-// Picking a year narrows the list to it and opens its chapters; picking it again clears it.
-window.selectYear = (y) => {
-  if (y == null || String(CAREER_YEAR) === String(y)) {
-    CAREER_YEAR = null;
-    if (ACTIVE_THREAD?.kind === "year") { ACTIVE_THREAD = null; CAREER_FOCUS = "story"; }
-  } else {
-    CAREER_YEAR = +y;
-    ACTIVE_THREAD = { kind: "year", id: +y };
-    CAREER_FOCUS = "thread";
-    STORY_MODE = "read";
-  }
-  rerenderCareer();
-  if (CAREER_YEAR != null) revealSheet();
+window.selectThread = (kind, id) => {
+  if (kind === "year") id = +id;
+  ACTIVE_THREAD = { kind, id };
+  STORY_SCOPE = kind === "rank" ? null : { kind, id };  // the rank is every story, so the whole list comes back beside it
+  STORY_FOCUS = "thread";
+  STORY_MODE = "read";
+  showStories();
+  rerenderStories();
+  revealSheet();
 };
-document.getElementById("tab-episodes").addEventListener("click", (e) => {
+window.selectYear = (y) => selectThread("year", y);
+window.openScope = () => {
+  const sc = STORY_SCOPE;
+  if (sc) sc.kind === "role" ? selectRole(sc.id) : selectThread(sc.kind, sc.id);
+};
+window.clearScope = () => {
+  STORY_SCOPE = null;
+  if (STORY_FOCUS === "role" || (STORY_FOCUS === "thread" && ACTIVE_THREAD?.kind !== "rank")) STORY_FOCUS = "story";
+  rerenderStories();
+};
+document.getElementById("open-rank-btn").onclick = () => selectThread("rank", "all");
+document.querySelector("main").addEventListener("click", (e) => {
   const el = e.target.closest("[data-thread-kind]");
   if (el) selectThread(el.dataset.threadKind, el.dataset.threadId);
 });
@@ -2184,7 +2049,7 @@ function renderCareerTimeline() {
         ${ln.kids.length ? "" : `<i class="cm-bar own" style="${place(ln.band, 14)};top:5px;margin-left:6px;pointer-events:none"></i>`}
       </div>`, i === 0]);
   });
-  if (lanes.length > LANES) rows.push([`<span class="cm-label">${lanes.length - LANES} more in the list</span>`, '<div class="cm-track"></div>']);
+  if (lanes.length > LANES) rows.push([`<button type="button" class="cm-label" onclick="switchTab('stories')">${lanes.length - LANES} more in Stories</button>`, '<div class="cm-track"></div>']);
 
   // Sources by quarter, one layer per channel, the largest at the bottom.
   if (dated.length) {
@@ -2308,7 +2173,7 @@ function renderThreadSheet() {
   }
   if (kind === "theme") {
     const t = careerThemes().find(x => x.id === id);
-    if (!t) { ACTIVE_THREAD = null; CAREER_FOCUS = "story"; host.innerHTML = ""; return; }
+    if (!t) { ACTIVE_THREAD = null; STORY_FOCUS = "story"; host.innerHTML = ""; return; }
     const eps = t.episode_ids.map(e => epsById.get(e)).filter(Boolean).sort(byStart);
     const yrs = eps.flatMap(ep => { const sp = careerSpan(ep); return sp ? [Math.floor(sp[0] / 12), Math.floor((sp[1] - 1) / 12)] : []; });
     const range = yrs.length ? [...new Set([Math.min(...yrs), Math.max(...yrs)])].join("–") : "";
@@ -2327,7 +2192,7 @@ function renderThreadSheet() {
   }
   if (kind === "skill") {
     const sk = careerSkills().find(x => x.name === id);
-    if (!sk) { ACTIVE_THREAD = null; CAREER_FOCUS = "story"; host.innerHTML = ""; return; }
+    if (!sk) { ACTIVE_THREAD = null; STORY_FOCUS = "story"; host.innerHTML = ""; return; }
     const uses = [...sk.uses].sort((a, b) => byStart(a.ep, b.ep));
     const notes = uses.flatMap(u => [u.cap.assistance, ...(u.cap.limits || [])].filter(Boolean).map(text => ({ ep: u.ep, text })));
     sheet(["Skill", plural(uses.length, "story", "stories")].join(" · "), sk.name, `
@@ -2338,13 +2203,13 @@ function renderThreadSheet() {
   }
   if (kind === "period") {
     const n = careerChapters().find(x => x.id === id);
-    if (!n) { ACTIVE_THREAD = null; CAREER_FOCUS = "story"; host.innerHTML = ""; return; }
+    if (!n) { ACTIVE_THREAD = null; STORY_FOCUS = "story"; host.innerHTML = ""; return; }
     sheet(["Chapter", n.period_label].filter(Boolean).join(" · "), n.title, `<section class="chapter">${chapterBody(n)}</section>`);
     return;
   }
   // A year or an era: what it was about, its chapters in order, then the stories that ran through it.
   const era = kind === "era" ? careerEras().find(x => x.id === id) : null;
-  if (kind === "era" && !era) { ACTIVE_THREAD = null; CAREER_FOCUS = "story"; host.innerHTML = ""; return; }
+  if (kind === "era" && !era) { ACTIVE_THREAD = null; STORY_FOCUS = "story"; host.innerHTML = ""; return; }
   const span = era ? careerSpan(era) : [id * 12, (+id + 1) * 12];
   const within = (sp) => !!sp && !!span && sp[0] < span[1] && sp[1] > span[0];
   const leads = era ? [era] : careerEras().filter(n => within(careerSpan(n)));
@@ -2387,141 +2252,151 @@ function renderCareerArcs() {
   const items = [...careerOf("arc"), ...careerOf("telling").filter(n => !n.episode_ids.length)];
   if (!items.length) { host.innerHTML = ""; return; }
   const groups = [...new Set(items.map(n => n.audience || "Other"))];
-  host.innerHTML = `<details class="thread-more"><summary>Other ways to tell it (${items.length})</summary>${groups.map(g => `
+  const wasOpen = !!host.querySelector("details[open]");
+  host.innerHTML = `<details class="sheet-fold"${wasOpen ? " open" : ""}><summary>Other ways to tell it <span>${items.length}</span></summary><div class="fold-body">${groups.map(g => `
     <div class="arc-group"><div class="meta field-label">${esc(g)}</div>${items.filter(n => (n.audience || "Other") === g).map(n => `
       <div class="arc"><strong>${esc(n.title)}</strong>${n.period_label ? `<span class="meta">${esc(n.period_label)}</span>` : ""}
-        ${n.summary_l1 ? `<p>${esc(n.summary_l1)}</p>` : ""}${n.points.map(x => `<p>${esc(x)}</p>`).join("")}</div>`).join("")}</div>`).join("")}</details>`;
+        ${n.summary_l1 ? `<p>${esc(n.summary_l1)}</p>` : ""}${n.points.map(x => `<p>${esc(x)}</p>`).join("")}</div>`).join("")}</div>`).join("")}</div></details>`;
 }
 
-/* ===== TAB 2: MY STORIES (L1) MASTER-DETAIL WORKBENCH ===== */
-window.openStory = (id, mode = "read") => {
-  ACTIVE_STORY_ID = id;
-  CAREER_FOCUS = "story";
-  STORY_MODE = mode;
-  STORY_TIER = "L1";
-  switchTab("episodes");
-  renderStoriesIndex();
-  renderStorySheet();
-  renderCareerTimeline();
-  revealSheet();
-};
-
-document.getElementById("new-story-btn").onclick = () => {
-  PENDING_NEW_ROLE_ID = "";
-  PENDING_NEW_PARENT_ID = "";
-  STORY_MODE = "new";
-  CAREER_FOCUS = "story";
-  window.PENDING_CLUSTER_SOURCES = [];
-  renderStoriesIndex();
-  renderStorySheet();
-  revealSheet();
-};
-
-function getFilteredStories() {
-  if (!STATE) return [];
-  const q = (document.getElementById("story-filter-q").value || "").trim().toLowerCase();
-  return STATE.episodes.filter(ep => {
-    if (q && !(ep.title + " " + ep.summary_l1 + " " + (ep.parent_title || "") + " " + (ep.tags || []).join(" ")).toLowerCase().includes(q)) return false;
-    if (CAREER_YEAR != null && !inYear(careerSpan(ep), CAREER_YEAR)) return false;
-    return true;
+/* ===== CAREER: WHAT THE VAULT UNDERSTANDS =====
+   Who this is, the long view of the work, and the ways the work has been grouped. */
+function renderCareerPage() {
+  if (!STATE) return;
+  const $ = (id) => document.getElementById(id), person = STATE.person || {};
+  $("p-name-view").textContent = person.name || "Career";
+  $("p-headline-view").textContent = person.headline || "";
+  $("p-l1-view").textContent = person.overview_l1 || "";
+  if ($("profile-edit-view").classList.contains("hidden")) fillProfileForm();
+  ["L2", "L3"].forEach(t => {
+    const found = [...new Set((STATE.audit?.[t]?.overview_leaks || []).map(f => f.matched || f.term))];
+    $("overview-check-" + t).textContent = found.length ? `Blocked ${found.length === 1 ? "term" : "terms"} in the saved text: ${found.join(", ")}` : "";
   });
+  renderCareerTimeline();
+  renderCareerLenses();
+  renderCareerArcs();
+  const bare = !(person.headline || person.overview_l1 || (STATE.roles || []).length || (STATE.episodes || []).length || (STATE.narratives || []).length);
+  $("career-empty").classList.toggle("hidden", !bare);
+  requestAnimationFrame(fitOverview);
 }
 
+/* A long overview shows its opening lines until it is asked for in full. */
+function fitOverview() {
+  const wrap = document.getElementById("overview-wrap"), p = document.getElementById("p-l1-view"), more = document.getElementById("overview-more");
+  if (!p.offsetParent) return;   // not on screen: measured when it next is
+  wrap.classList.remove("clamp");
+  const long = p.scrollHeight > parseFloat(getComputedStyle(p).lineHeight) * 9.5;
+  more.classList.toggle("hidden", !long);
+  wrap.classList.toggle("clamp", long && more.getAttribute("aria-expanded") !== "true");
+}
+document.getElementById("overview-more").onclick = (e) => {
+  const btn = e.currentTarget, open = btn.getAttribute("aria-expanded") !== "true";
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+  btn.textContent = open ? "Show less" : "Read all";
+  fitOverview();
+};
+
+/* The ways the work has been grouped: by role, era, theme and skill. Each one opens in Stories. */
+function renderCareerLenses() {
+  const host = document.getElementById("career-lenses");
+  const stories = (kind, id) => { const n = scopeStories(kind, id).length; return n ? `${n} ${n === 1 ? "story" : "stories"}` : ""; };
+  const row = (attrs, title, ...sub) => `<li><button type="button" class="lens-row" ${attrs}>
+      <strong>${esc(title)}</strong><span>${esc(sub.filter(Boolean).join(" · "))}</span></button></li>`;
+  const col = (title, rows) => rows.length ? `<section class="lens"><h3>${title} <span>${rows.length}</span></h3><ul>${rows.join("")}</ul></section>` : "";
+  const thread = (kind, n) => `data-thread-kind="${kind}" data-thread-id="${esc(n.id)}"`;
+
+  const roles = [...(STATE.roles || [])].sort((a, b) => (b.start_date || "").localeCompare(a.start_date || ""))
+    .map(r => row(`onclick="selectRole('${esc(r.id)}')"`, r.title, r.organization, r.period_label ? shortPeriod(r.period_label) : "", stories("role", r.id)));
+  const eras = careerEras().map(n => row(thread("era", n), n.title, n.period_label, stories("era", n.id)));
+  const themes = careerThemes().map(n => row(thread("theme", n), n.title, stories("theme", n.id)));
+
+  const skills = careerSkills(), SHOWN = 14;
+  const chip = (sk, i) => `<button type="button" class="ch-chip${i >= SHOWN ? " extra" : ""}" data-thread-kind="skill" data-thread-id="${esc(sk.name)}">${esc(sk.name)}${sk.uses.length > 1 ? `<span class="cnt">${sk.uses.length}</span>` : ""}</button>`;
+  const cloud = skills.length ? `<section class="lens wide"><h3>Skills <span>${skills.length}</span></h3>
+      <div class="skill-cloud${SKILLS_ALL ? " all" : ""}">${skills.map(chip).join("")}${skills.length > SHOWN
+        ? `<button type="button" class="link-btn" id="skills-toggle" aria-expanded="${SKILLS_ALL}">${SKILLS_ALL ? "Show fewer" : `${skills.length - SHOWN} more`}</button>` : ""}</div></section>` : "";
+
+  const cols = col("Roles", roles) + col("Eras", eras) + col("Themes", themes);
+  host.innerHTML = (cols ? `<div class="lens-cols">${cols}</div>` : "") + cloud;
+  const toggle = document.getElementById("skills-toggle");
+  if (toggle) toggle.onclick = () => { SKILLS_ALL = !SKILLS_ALL; renderCareerLenses(); };
+}
+
+/* ===== STORIES: THE LIST AND THE STORY BESIDE IT ===== */
+function showStory(id, tier = "", mode = "read") {
+  ACTIVE_STORY_ID = id;
+  STORY_FOCUS = "story";
+  STORY_MODE = mode;
+  TIER_EDIT = false;
+  TIER_DRAFT = null;
+  if (tier) STORY_TIER = tier;
+  // The list stays narrowed only while reading within it: a story opened from another page, or one from
+  // outside what the list is narrowed to, brings the whole list back.
+  const arriving = document.getElementById("tab-stories").classList.contains("hidden");
+  if (STORY_SCOPE && (arriving || !scopeStories(STORY_SCOPE.kind, STORY_SCOPE.id).some(ep => ep.id === id))) STORY_SCOPE = null;
+  showStories();
+  renderStoriesIndex();
+  renderStorySheet();
+  revealSheet();
+}
+window.selectStory = (id) => showStory(id);
+window.openStory = (id, mode = "read") => showStory(id, "L1", mode);
+window.openStoryTier = (id, tier) => showStory(id, tier);
+
+/* The list: major stories in rank order. The open story's family shows its sub-stories; a filter shows every
+   match; a role, theme, skill or stretch of time narrows the list to its stories in the order they happened. */
 function renderStoriesIndex() {
   if (!STATE) return;
-  const list = getFilteredStories();
+  const $ = (id) => document.getElementById(id);
+  const eps = STATE.episodes || [], byId = new Map(eps.map(e => [e.id, e]));
   const rankAt = new Map((STATE.ranking?.stories || []).map(x => [x.id, x.rank]));
   const byRank = (a, b) => (rankAt.get(a.id) ?? 999) - (rankAt.get(b.id) ?? 999);
-  const isThread = (kind, id) => CAREER_FOCUS === "thread" && ACTIVE_THREAD?.kind === kind && String(ACTIVE_THREAD.id) === String(id);
-  const count = (n) => `${n} ${n === 1 ? "story" : "stories"}`;
+  const byStart = (a, b) => (a.start_date || "9999").localeCompare(b.start_date || "9999");
 
-  // The front matter: the overview, then the stack rank.
-  const front = (on, onclick, title, sub) => `
-    <button type="button" class="index-item ${on ? "active" : ""}" onclick="${onclick}">
-      <span class="index-title">${title}</span><span class="index-sub">${esc(sub)}</span>
-    </button>`;
-  document.getElementById("index-front").innerHTML =
-    front(CAREER_FOCUS === "overview", "openProfile()", "Overview", STATE.person?.name || "")
-    + (STATE.episodes.length > 1 ? front(isThread("rank", "all"), "selectThread('rank','all')", "Stack rank", STATE.ranking?.saved ? "Your order" : "Suggested") : "");
+  // With nothing to read and nothing being written, the page says so instead of showing an empty reader.
+  const none = !eps.length && STORY_MODE !== "new";
+  $("stories-empty").classList.toggle("hidden", !none);
+  $("stories-bench").classList.toggle("hidden", none);
+  $("story-filter-q").classList.toggle("hidden", eps.length < 6);
+  $("open-rank-btn").classList.toggle("hidden", eps.length < 2);
 
-  const item = (ep, sub = false) => {
-    const active = STORY_MODE !== "new" && CAREER_FOCUS === "story" && ep.id === ACTIVE_STORY_ID;
-    const kids = !sub && CAREER_GROUP === "major" ? (ep.sub_stories || []).length : 0;
-    const parent = !sub && CAREER_GROUP !== "major" && ep.parent_episode_id ? `<span class="index-parent-tag">↳ ${esc(ep.parent_title || "")}</span>` : "";
+  const label = scopeLabel(STORY_SCOPE);
+  if (!label) STORY_SCOPE = null;
+  const inScope = STORY_SCOPE ? new Set(scopeStories(STORY_SCOPE.kind, STORY_SCOPE.id).map(ep => ep.id)) : null;
+  const q = ($("story-filter-q").value || "").trim().toLowerCase();
+  const list = eps.filter(ep => (!inScope || inScope.has(ep.id))
+    && (!q || (ep.title + " " + ep.summary_l1 + " " + (ep.parent_title || "") + " " + (ep.tags || []).join(" ")).toLowerCase().includes(q)));
+
+  $("story-index-scope").innerHTML = label ? `<div class="index-clear">
+      <button type="button" class="index-scope" onclick="openScope()"><i>${label[0]}</i>${esc(label[1])}</button>
+      <button class="link-btn" type="button" onclick="clearScope()">All stories</button></div>` : "";
+
+  const item = (ep, sub, flat) => {
+    const active = STORY_MODE !== "new" && STORY_FOCUS === "story" && ep.id === ACTIVE_STORY_ID;
+    const kids = !sub && !flat ? (ep.sub_stories || []).length : 0;
+    const parent = flat && ep.parent_episode_id ? `<span class="index-parent-tag">↳ ${esc(ep.parent_title || "")}</span>` : "";
     return `
-    <button type="button" class="index-item ${sub ? "sub-item" : ""} ${active ? "active" : ""}" onclick="selectStory('${esc(ep.id)}')">
+    <button type="button" class="index-item ${sub ? "sub-item" : ""} ${active ? "active" : ""}"${active ? ' aria-current="true"' : ""} onclick="selectStory('${esc(ep.id)}')">
       ${parent}<span class="index-title">${esc(ep.title)}</span>
       <span class="index-sub"><span>${esc(shortPeriod(ep.period_label))}${kids ? ` · ${kids} sub-stor${kids === 1 ? "y" : "ies"}` : ""}</span>${tierMarks(ep)}</span>
     </button>`;
   };
-  const head = (kind, id, title, sub) => `
-    <button type="button" class="index-role ${isThread(kind, id) ? "active" : ""}" data-thread-kind="${esc(kind)}" data-thread-id="${esc(id)}">
-      <strong>${esc(title)}</strong>${sub ? `<span>${esc(sub)}</span>` : ""}
-    </button>`;
-  const plain = (label) => `<div class="index-group">${esc(label)}</div>`;
-  const total = STATE.episodes.length, filtering = list.length !== total;
-  const clear = CAREER_YEAR != null
-    ? `<div class="index-clear"><span>Stories in <b>${CAREER_YEAR}</b></span><button class="link-btn" type="button" onclick="selectYear(null)">All years</button></div>` : "";
-  const none = `<p class="meta" style="padding:1rem 0">${filtering ? "No matching stories." : "No stories yet."}</p>`;
-  const host = document.getElementById("story-index-list");
-
-  if (CAREER_GROUP === "major") {
-    // Major stories in rank order. The open story's family shows its sub-stories; a filter shows every match.
-    const byId = new Map(STATE.episodes.map(e => [e.id, e]));
-    const open = byId.get(ACTIVE_STORY_ID);
-    const openFamily = CAREER_FOCUS === "story" && open ? (open.parent_episode_id || open.id) : "";
-    const listIds = new Set(list.map(e => e.id)), searching = !!document.getElementById("story-filter-q").value.trim();
-    const majors = STATE.episodes.filter(ep => !ep.parent_episode_id || !byId.has(ep.parent_episode_id)).sort(byRank);
-    const blocks = majors.map(m => {
-      const kids = list.filter(ep => ep.parent_episode_id === m.id).sort(byRank);
-      if (!listIds.has(m.id) && !kids.length) return "";
-      const shown = searching || CAREER_YEAR != null || m.id === openFamily ? kids : [];
-      return item(m) + shown.map(k => item(k, true)).join("");
-    }).join("");
-    host.innerHTML = clear + (blocks || none);
+  const host = $("story-index-list");
+  const empty = (text) => `<p class="meta" style="padding:1rem 0;margin:0">${text}</p>`;
+  if (inScope) {
+    host.innerHTML = [...list].sort(byStart).map(ep => item(ep, false, true)).join("") || empty(q ? "No matching stories." : "No stories here yet.");
     return;
   }
-
-  let groups = [];
-  if (CAREER_GROUP === "theme") {
-    const themes = careerThemes();
-    groups = themes.map(t => ({ eps: list.filter(ep => t.episode_ids.includes(ep.id)), t }))
-      .filter(gr => gr.eps.length || !filtering)
-      .map(gr => ({ head: head("theme", gr.t.id, gr.t.title, count(gr.eps.length)), eps: gr.eps }));
-    const loose = list.filter(ep => !themes.some(t => t.episode_ids.includes(ep.id)));
-    if (loose.length) groups.push({ head: plain("No theme yet"), eps: loose });
-  } else if (CAREER_GROUP === "skill") {
-    groups = careerSkills().map(sk => ({ eps: list.filter(ep => sk.uses.some(u => u.ep.id === ep.id)), sk }))
-      .filter(gr => gr.eps.length)
-      .map(gr => ({ head: head("skill", gr.sk.name, gr.sk.name, count(gr.eps.length)), eps: gr.eps }));
-    const loose = list.filter(ep => !(ep.capabilities || []).length);
-    if (loose.length) groups.push({ head: plain("No skills recorded"), eps: loose });
-  } else {
-    const roles = STATE.roles || [];
-    const roleHead = (r) => `
-      <button type="button" class="index-role ${CAREER_FOCUS === "role" && r.id === ACTIVE_ROLE_ID ? "active" : ""}" onclick="selectRole('${esc(r.id)}')">
-        <strong>${esc(r.title)}</strong><span>${esc([r.organization, shortPeriod(r.period_label)].filter(Boolean).join(" · "))}</span>
-      </button>`;
-    groups = roles.map(r => ({ id: r.id, head: roleHead(r), eps: list.filter(ep => ep.role_id === r.id) })).filter(gr => gr.eps.length || !filtering);
-    const loose = list.filter(ep => !roles.some(r => r.id === ep.role_id));
-    if (loose.length) groups.push({ head: plain("No role yet"), eps: loose });
-  }
-  // Inside a theme, skill or role the stories read in the order they happened.
-  const byStart = (a, b) => (a.start_date || "9999").localeCompare(b.start_date || "9999");
-  host.innerHTML = clear + (groups.map(gr => gr.head + ([...gr.eps].sort(byStart).map(e => item(e)).join("")
-      || (gr.id ? `<button type="button" class="index-item index-add" onclick="startStoryForRole('${esc(gr.id)}')">+ Add a story</button>` : ""))).join("")
-    || none);
+  const open = byId.get(ACTIVE_STORY_ID);
+  const openFamily = STORY_FOCUS === "story" && STORY_MODE !== "new" && open ? (open.parent_episode_id || open.id) : "";
+  const listIds = new Set(list.map(e => e.id));
+  const majors = eps.filter(ep => !ep.parent_episode_id || !byId.has(ep.parent_episode_id)).sort(byRank);
+  host.innerHTML = majors.map(m => {
+    const kids = list.filter(ep => ep.parent_episode_id === m.id).sort(byRank);
+    if (!listIds.has(m.id) && !kids.length) return "";
+    return item(m, false, false) + (q || m.id === openFamily ? kids : []).map(k => item(k, true, false)).join("");
+  }).join("") || empty(q ? "No matching stories." : "No stories yet.");
 }
-
-window.selectStory = (id) => {
-  ACTIVE_STORY_ID = id;
-  CAREER_FOCUS = "story";
-  if (STORY_MODE === "new") STORY_MODE = "read";
-  renderStoriesIndex();
-  renderStorySheet();
-  renderCareerTimeline();
-  revealSheet();
-};
 
 window.setStoryMode = (mode) => {
   STORY_MODE = mode;
@@ -2555,17 +2430,11 @@ function renderStorySheet() {
         <div class="sheet-meta">${meta}</div>
         <h3>${esc(ep.title)}</h3>
       </div>
-      <div class="seg-control" id="sheet-mode-seg" role="group" aria-label="Read or edit">
-        <div class="seg-thumb"></div>
-        <button type="button" class="${!isEdit ? "active" : ""}" onclick="setStoryMode('read')">Read</button>
-        <button type="button" class="${isEdit ? "active" : ""}" onclick="setStoryMode('edit')">Edit</button>
-      </div>
     </div>`;
 
   if (isEdit) {
-    host.innerHTML = `<div class="sheet-animate">${headerHtml}${buildStoryFormHTML(ep)}</div>`;
+    host.innerHTML = `<div class="sheet-animate"><div class="sheet-head"><h3>Edit story</h3></div>${buildStoryFormHTML(ep)}</div>`;
     wireStoryForm(ep);
-    requestAnimationFrame(() => document.querySelectorAll("#story-sheet .seg-control").forEach(syncSegControl));
     return;
   }
 
@@ -2690,7 +2559,6 @@ function renderStorySheet() {
       } catch (err) { toast("Error: " + err.message); }
     };
   }
-  requestAnimationFrame(() => syncSegControl(document.getElementById("sheet-mode-seg")));
 }
 
 function buildStoryFormHTML(ep) {
@@ -2818,192 +2686,199 @@ window.cancelNewStory = () => {
   renderStorySheet();
 };
 
-/* ===== TAB 3: SHARE & TIERS WORKBENCH (FOCUSED 1-TIER-AT-A-TIME) ===== */
-window.openStoryTier = (id, tier) => {
-  ACTIVE_STORY_ID = id;
-  CAREER_FOCUS = "story";
-  STORY_MODE = "read";
-  STORY_TIER = tier;
-  switchTab("episodes");
-  renderStoriesIndex();
-  renderStorySheet();
-  revealSheet();
-};
-
-function getFilteredTierStories() {
-  return STATE ? STATE.episodes : [];
-}
-
-function renderTierWorkbench() {
-  if (!STATE) return;
-  const list = getFilteredTierStories();
-  if (list.length && !list.some(e => e.id === ACTIVE_TIER_ID)) ACTIVE_TIER_ID = list[0].id;
-
-  const idx = list.findIndex(e => e.id === ACTIVE_TIER_ID);
-  const ep = list[idx] || STATE.episodes.find(e => e.id === ACTIVE_TIER_ID);
+/* ===== A STORY'S CONFIDENTIAL-SAFE AND PUBLIC VERSIONS =====
+   Read first. Edit opens the fields. A version that is not written yet starts from the private one with the
+   blocked terms replaced. */
+function renderTierSheet() {
   const host = document.getElementById("tier-sheet");
-  if (!ep) {
-    host.innerHTML = '<div class="meta" style="text-align:center;padding:3rem 1rem">Select a story to write its confidential-safe and public versions.</div>';
+  const ep = STATE?.episodes.find(e => e.id === ACTIVE_STORY_ID), tier = STORY_TIER;
+  if (!ep || tier === "L1") { host.innerHTML = ""; return; }
+  const saved = ep.tiers?.[tier], name = TIER_NAME[tier], L2 = tier === "L2";
+  const level = LEVEL_WORD[ep.importance] || "";
+  const meta = [ep.importance >= 3 ? `<b>${level}</b>` : esc(level), esc(shortPeriod(ep.period_label)), esc(ep.status || "")].filter(Boolean).join(" · ");
+  const head = (title) => `<div class="sheet-head"><div style="min-width:0;flex:1"><div class="sheet-meta">${meta}</div><h3>${esc(title)}</h3></div></div>`;
+
+  if (!TIER_EDIT) {
+    if (!saved) {
+      host.innerHTML = `<div class="sheet-animate">${head(ep.title)}
+        <p class="tier-note">No ${name.toLowerCase()} version yet.</p>
+        <button type="button" class="btn" onclick="draftTier()">Draft from the private version</button></div>`;
+      return;
+    }
+    const leaks = [...new Set((saved.leaks || []).map(f => f.matched))];
+    const note = leaks.length ? `<p class="tier-note danger">Held back: ${esc(leaks.join(", "))} ${leaks.length === 1 ? "is a blocked term" : "are blocked terms"}.</p>`
+      : saved.stale ? '<p class="tier-note warn">The private version has changed since this was written.</p>' : "";
+    const links = (saved.public_links || []).filter(l => String(l.url || "").startsWith("https://"));
+    host.innerHTML = `<div class="sheet-animate">${head(saved.title || ep.title)}
+      ${note}
+      ${saved.summary ? `<p class="story-lead">${esc(saved.summary)}</p>` : ""}
+      ${saved.outcome ? `<div class="story-outcome"><div class="field-label">Outcome</div><p>${esc(saved.outcome)}</p></div>` : ""}
+      ${L2 && (saved.decisions || []).length ? `<div class="field-label">Key decisions</div><ul class="decisions-list">${saved.decisions.map(d => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}
+      ${L2 && saved.shared_credit ? `<div class="story-credit"><div class="field-label">Shared credit</div><p>${esc(saved.shared_credit)}</p></div>` : ""}
+      ${links.length ? `<div class="thread-links">${links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label || l.url)}</a>`).join("")}</div>` : ""}
+    </div>`;
     return;
   }
 
-  const tier = ACTIVE_SHARE_TIER === "L3" ? "L3" : "L2";
-  const p = tier.toLowerCase();
-  const saved = ep.tiers?.[tier];
-  const cur = saved || { title: "", summary: "", leaks: [], stale: false };
-
-  const statusPill = cur.leaks?.length
-    ? `<span class="pill danger">Blocked: ${cur.leaks.length} sensitive match${cur.leaks.length === 1 ? '' : 'es'}</span>`
-    : (!saved
-      ? `<span class="pill">Not drafted yet</span>`
-      : (cur.stale ? `<span class="pill warn">Needs update (private version edited)</span>` : `<span class="pill ok">✓ Ready to share</span>`));
-
-  host.innerHTML = `
-    <div class="sheet-animate">
-      <div class="sheet-head">
-        <div style="min-width:0;flex:1">
-          <div class="row" style="margin-bottom:0.35rem">${levelPill(ep.importance)} <span class="meta">${esc(shortPeriod(ep.period_label))}</span>${ep.parent_episode_id ? `<button type="button" class="relay-parent-btn" style="font-size:0.76rem;padding:0.12rem 0.45rem" onclick="openStoryTier('${esc(ep.parent_episode_id)}','${tier}')">← ${esc(ep.parent_title || ep.parent_episode_id)}</button>` : ''}</div>
-          <h3>${esc(ep.title)}</h3>
-        </div>
+  // Writing: the saved version, or a draft made from the private one.
+  const cur = TIER_DRAFT || saved || {};
+  host.innerHTML = `<div class="sheet-animate tier-canvas">
+    <div class="sheet-head"><div style="min-width:0;flex:1"><div class="sheet-meta">${esc(ep.title)}</div><h3>${name} version</h3></div></div>
+    <details class="l1-ref-details">
+      <summary><span class="ref-label">Private version</span><span class="ref-preview">${esc(cleanSnippet(ep.summary_l1, 95))}</span></summary>
+      <p>${esc(ep.summary_l1)}</p>
+      ${ep.outcome_l1 ? `<p><strong>Outcome:</strong> ${esc(ep.outcome_l1)}</p>` : ""}
+    </details>
+    <label style="margin-top:0" for="tier-title">Title</label>
+    <input id="tier-title" class="title-input" data-tier-field value="${esc(cur.title || "")}">
+    <label for="tier-summary">Story</label>
+    <textarea id="tier-summary" data-tier-field style="min-height:8lh">${esc(cur.summary || "")}</textarea>
+    <label for="tier-outcome">Outcome</label>
+    <textarea id="tier-outcome" data-tier-field style="min-height:2.6lh">${esc(cur.outcome || "")}</textarea>
+    ${L2 ? `<label for="tier-decisions">Key decisions, one per line</label>
+    <textarea id="tier-decisions" data-tier-field>${esc((cur.decisions || []).join("\n"))}</textarea>
+    <label for="tier-credit">Shared credit</label>
+    <textarea id="tier-credit" data-tier-field style="min-height:2.6lh">${esc(cur.shared_credit || "")}</textarea>` : ""}
+    <div class="term-check" id="term-check" aria-live="polite"></div>
+    <div class="split" style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--line);align-items:center">
+      <div class="row">
+        <button class="btn" type="button" onclick="saveTier()">Save</button>
+        <button class="btn secondary" type="button" onclick="cancelTierEdit()">Cancel</button>
       </div>
-
-      <div style="margin-bottom:1.1rem">${statusPill}</div>
-
-      <!-- The private version, for reference while writing -->
-      <details class="l1-ref-details">
-        <summary>
-          <span class="ref-label">Private version ▾</span>
-          <span class="meta ref-preview">${esc(cleanSnippet(ep.summary_l1, 95))}</span>
-        </summary>
-        <p>${esc(ep.summary_l1)}</p>
-        ${ep.outcome_l1 ? `<p><strong>Outcome:</strong> ${esc(ep.outcome_l1)}</p>` : ''}
-      </details>
-
-      <!-- Focused Single-Tier Editor Canvas -->
-      <div class="tier-canvas">
-        <div class="split" style="align-items:center;justify-content:flex-end;margin-bottom:0.85rem">
-          <div class="row" style="flex-shrink:0">
-            <button class="btn secondary sm" onclick="autoDraft('${esc(ep.id)}','${tier}')">Auto-sanitize</button>
-            <button class="btn secondary sm" onclick="aiDraftTier('${esc(ep.id)}','${tier}')">AI polish</button>
-          </div>
-        </div>
-
-        <label style="margin-top:0">${tier === 'L2' ? 'Confidential-safe' : 'Public'} title</label>
-        <input id="${p}-t-${esc(ep.id)}" class="title-input" value="${esc(cur.title)}" placeholder="A clean headline...">
-
-        <label>${tier === 'L2' ? 'Confidential-safe story' : 'Public highlight'}</label>
-        <textarea id="${p}-s-${esc(ep.id)}" style="min-height:205px" placeholder="${tier === 'L2' ? 'Click Auto-sanitize to draft from the private version with blocked terms replaced, then polish in your own voice...' : 'Write a crisp 2-sentence public highlight...'}">${esc(cur.summary)}</textarea>
-
-        <div class="term-check" id="term-check" aria-live="polite"></div>
-
-        <div class="split" style="margin-top:1.05rem;align-items:center">
-          <div class="row">
-            <button class="btn" onclick="saveTier('${esc(ep.id)}','${tier}')">Save</button>
-            <button class="btn secondary sm" onclick="previewExport('${tier}')">Preview ↗</button>
-          </div>
-        </div>
-      </div>
-    </div>`;
-
-  mountTermCheck(ep, tier);
+      <button class="btn secondary sm" type="button" onclick="draftTier()">Redraft from the private version</button>
+    </div>
+  </div>`;
+  mountTermCheck(ep);
 }
 
-/* Private terms in the draft. Each one is listed with a one-click replacement; the count is the draft's readiness. */
+window.draftTier = async () => {
+  try {
+    TIER_DRAFT = await api("/api/tier/draft", { episode_id: ACTIVE_STORY_ID, tier: STORY_TIER });
+    TIER_EDIT = true;
+    syncStoryPanel();
+  } catch (err) { toast(err.message || "Could not draft this version"); }
+};
+window.cancelTierEdit = () => {
+  TIER_EDIT = false;
+  TIER_DRAFT = null;
+  syncStoryPanel();
+};
+// Everything the version holds is sent back, so a save from here never drops a field it does not show.
+window.saveTier = async () => {
+  const ep = STATE.episodes.find(e => e.id === ACTIVE_STORY_ID), tier = STORY_TIER;
+  if (!ep) return;
+  const val = (id) => document.getElementById(id)?.value ?? "", kept = TIER_DRAFT || ep.tiers?.[tier] || {};
+  try {
+    await api("/api/tier", {
+      episode_id: ep.id, tier,
+      title: val("tier-title"), summary: val("tier-summary"), outcome: val("tier-outcome"),
+      decisions: tier === "L2" ? val("tier-decisions").split("\n").map(x => x.trim()).filter(Boolean) : (kept.decisions || []),
+      shared_credit: tier === "L2" ? val("tier-credit") : (kept.shared_credit || ""),
+      public_links: kept.public_links || [],
+      approved: true,
+    });
+    TIER_EDIT = false;
+    TIER_DRAFT = null;
+    toast(`Saved the ${TIER_NAME[tier].toLowerCase()} version`);
+    await refresh();
+  } catch (err) {
+    const found = /leaks: \[(.*)\]\s*$/.exec(err.message || "");
+    toast(found ? `Not saved. Blocked terms are still in the text: ${found[1].replace(/'/g, "")}` : (err.message || "Could not save this version"));
+  }
+};
+
+/* Blocked terms in the version being written. Each one is listed with a one-click replacement. */
 let TERM_SUGGESTIONS = { forId: null, items: [] };
 const termPattern = (term) => new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
-function termFindings(ep, tier) {
-  const p = tier.toLowerCase();
-  const title = document.getElementById(`${p}-t-${ep.id}`), body = document.getElementById(`${p}-s-${ep.id}`);
-  if (!title || !body) return null;
-  const text = title.value + "\n" + body.value;
+function termFindings() {
+  const fields = [...document.querySelectorAll("#tier-sheet [data-tier-field]")];
+  if (!fields.length) return null;
+  const text = fields.map(f => f.value).join("\n");
   const has = (term) => !!term && termPattern(term).test(text);
   const rules = STATE.sensitive_terms || [];
   const blocked = rules.filter(r => has(r.term)).map(r => ({ term: r.term, replacement: r.replacement, known: true }));
   const taken = new Set(rules.map(r => r.term.toLowerCase()));
   const maybe = TERM_SUGGESTIONS.items.filter(sg => !taken.has(sg.term.toLowerCase()) && has(sg.term))
     .map(sg => ({ term: sg.term, replacement: sg.suggested_replacement, category: sg.category, known: false }));
-  return { title, body, blocked, maybe };
+  return { fields, blocked, maybe };
 }
-function renderTermCheck(ep, tier) {
+function renderTermCheck() {
   const host = document.getElementById("term-check");
-  const found = host && termFindings(ep, tier);
+  const found = host && termFindings();
   if (!found) return;
-  if (!(found.title.value.trim() || found.body.value.trim())) { host.innerHTML = ""; return; }
   const items = [...found.blocked, ...found.maybe], n = found.blocked.length;
+  if (!items.length) { host.innerHTML = ""; return; }
   const row = (it, i) => `
       <div class="term-row">
         <span><strong>${esc(it.term)}</strong></span>
         <button type="button" class="btn secondary sm" data-term-fix="${i}">Replace with “${esc(it.replacement)}”${it.known ? "" : " and remember"}</button>
       </div>`;
   host.innerHTML = `
-    <p class="term-count ${n ? "private" : "safe"}"><b>${n}</b> blocked ${n === 1 ? "term" : "terms"} in this draft</p>
+    ${n ? `<p class="term-count private"><b>${n}</b> blocked ${n === 1 ? "term" : "terms"} in this text</p>` : ""}
     ${found.blocked.map((it, i) => row(it, i)).join("")}
     ${found.maybe.length ? `<p class="term-group">May also be private</p>` + found.maybe.map((it, i) => row(it, n + i)).join("") : ""}`;
-  host.querySelectorAll("[data-term-fix]").forEach(btn => { btn.onclick = () => applyTermFix(ep, tier, items[Number(btn.dataset.termFix)]); });
+  host.querySelectorAll("[data-term-fix]").forEach(btn => { btn.onclick = () => applyTermFix(items[Number(btn.dataset.termFix)]); });
 }
-async function applyTermFix(ep, tier, item) {
-  const found = termFindings(ep, tier);
+async function applyTermFix(item) {
+  const found = termFindings();
   if (!found || !item) return;
   try {
     if (!item.known) {
       await api("/api/sensitive", { term: item.term, replacement: item.replacement, category: item.category || "custom" });
       STATE.sensitive_terms = [...(STATE.sensitive_terms || []), { term: item.term, replacement: item.replacement, category: item.category || "custom" }];
     }
-    found.title.value = found.title.value.replace(termPattern(item.term), item.replacement);
-    found.body.value = found.body.value.replace(termPattern(item.term), item.replacement);
-    renderTermCheck(ep, tier);
+    found.fields.forEach(f => { f.value = f.value.replace(termPattern(item.term), item.replacement); });
+    renderTermCheck();
     toast(item.known ? `Replaced “${item.term}”` : `Replaced “${item.term}” and added it to your blocked terms`);
   } catch (err) { toast("Error: " + err.message); }
 }
-function mountTermCheck(ep, tier) {
-  const p = tier.toLowerCase();
-  [`${p}-t-${ep.id}`, `${p}-s-${ep.id}`].forEach(id => {
-    const field = document.getElementById(id);
-    if (field) field.addEventListener("input", () => renderTermCheck(ep, tier));
-  });
-  renderTermCheck(ep, tier);
+function mountTermCheck(ep) {
+  document.querySelectorAll("#tier-sheet [data-tier-field]").forEach(f => f.addEventListener("input", renderTermCheck));
+  renderTermCheck();
   if (TERM_SUGGESTIONS.forId === ep.id) return;
   TERM_SUGGESTIONS = { forId: ep.id, items: [] };
   api("/api/sensitive/suggest?limit=40").then(res => {
     if (TERM_SUGGESTIONS.forId !== ep.id) return;
     TERM_SUGGESTIONS.items = (res.suggestions || []).filter(sg => (sg.episodes || []).includes(ep.id));
-    renderTermCheck(ep, tier);
+    renderTermCheck();
   }).catch(() => {});
 }
 
-/* One story, three versions. The Private sheet and the Confidential-safe / Public editor share the story page. */
-function applyStoryTier() {
-  const seg = document.getElementById("story-tier-seg");
-  const privateSheet = document.getElementById("story-sheet"), tierSheet = document.getElementById("tier-sheet");
-  const show = (id, on) => document.getElementById(id).classList.toggle("hidden", !on);
-  show("overview-sheet", CAREER_FOCUS === "overview");
-  show("role-sheet", CAREER_FOCUS === "role");
-  show("thread-sheet", CAREER_FOCUS === "thread");
-  if (CAREER_FOCUS === "overview") requestAnimationFrame(() => syncSegControl(document.getElementById("overview-tier-seg")));
-  if (CAREER_FOCUS !== "story") { [seg, privateSheet, tierSheet].forEach(el => el.classList.add("hidden")); return; }
+/* One story, three versions on one sheet. The tabs choose the version; Edit opens whichever is on screen. */
+function syncStoryPanel() {
+  const $ = (id) => document.getElementById(id);
+  $("role-sheet").classList.toggle("hidden", STORY_FOCUS !== "role");
+  $("thread-sheet").classList.toggle("hidden", STORY_FOCUS !== "thread");
+  $("story-panel").classList.toggle("hidden", STORY_FOCUS !== "story");
+  if (STORY_FOCUS !== "story") return;
   const ep = STATE?.episodes.find(e => e.id === ACTIVE_STORY_ID);
   const reading = STORY_MODE === "read" && !!ep;
   if (!reading) STORY_TIER = "L1";
-  seg.classList.toggle("hidden", !reading);
-  seg.querySelectorAll("button").forEach(b => {
+  const isPrivate = STORY_TIER === "L1";
+  if (isPrivate) { TIER_EDIT = false; TIER_DRAFT = null; }
+  $("story-tabs").classList.toggle("hidden", !reading || TIER_EDIT);
+  $("story-tabs").querySelectorAll("[data-stier]").forEach(b => {
     const t = b.dataset.stier, on = t === STORY_TIER, mk = b.querySelector(".tier-mk");
     b.classList.toggle("active", on);
     b.setAttribute("aria-pressed", on ? "true" : "false");
     if (mk && ep) { const st = tierState(ep, t); mk.className = "tier-mk " + st; b.setAttribute("aria-label", `${TIER_NAME[t]}, ${TIER_WORD[st]}`); }
   });
-  const isPrivate = STORY_TIER === "L1";
-  privateSheet.classList.toggle("hidden", !isPrivate);
-  tierSheet.classList.toggle("hidden", isPrivate);
-  if (!isPrivate) {
-    ACTIVE_TIER_ID = ACTIVE_STORY_ID;
-    ACTIVE_SHARE_TIER = STORY_TIER;
-    renderTierWorkbench();
-  }
-  requestAnimationFrame(() => syncSegControl(seg));
+  // A version that is not written has nothing to edit yet; its sheet offers the draft instead.
+  $("story-edit-btn").classList.toggle("hidden", !isPrivate && !ep?.tiers?.[STORY_TIER]);
+  $("story-sheet").classList.toggle("hidden", !isPrivate);
+  $("tier-sheet").classList.toggle("hidden", isPrivate);
+  if (!isPrivate) renderTierSheet();
 }
 const renderPrivateStorySheet = renderStorySheet;
-renderStorySheet = function () { renderPrivateStorySheet(); applyStoryTier(); };
-document.querySelectorAll("#story-tier-seg button").forEach(b => { b.onclick = () => { STORY_TIER = b.dataset.stier; applyStoryTier(); }; });
+renderStorySheet = function () { renderPrivateStorySheet(); syncStoryPanel(); };
+document.querySelectorAll("#story-tabs [data-stier]").forEach(b => {
+  b.onclick = () => { STORY_TIER = b.dataset.stier; TIER_EDIT = false; TIER_DRAFT = null; syncStoryPanel(); };
+});
+document.getElementById("story-edit-btn").onclick = () => {
+  if (STORY_TIER === "L1") return setStoryMode("edit");
+  TIER_EDIT = true;
+  syncStoryPanel();
+};
 
 /* ===== CHANNELS: ONE NAME AND ONE COLOUR EACH =====
    A source's channel is whatever its importer wrote ("gdocs", "voice_note", "email"). These fold the spellings
@@ -3050,7 +2925,7 @@ const tierMarks = (ep) => `<span class="index-marks">${["L2", "L3"].map(t => {
    The page leads with the round the vault is in and the prompt that runs it. Everything else that copies a
    prompt or a setup command sits in the one menu beside it. */
 const PHASES = [["collect", "Collect"], ["synthesize", "Synthesize"], ["structure", "Structure"], ["polish", "Polish"], ["ready", "Ready"]];
-const PLACE_NAME = { vault: "Sources", sources: "Sources", episodes: "Career", experience: "Career", career: "Career", timeline: "Career", sharing: "Share", share: "Share" };
+const PLACE_NAME = { vault: "Sources", sources: "Sources", episodes: "Stories", stories: "Stories", experience: "Career", career: "Career", timeline: "Career", sharing: "Share", share: "Share" };
 function renderHome() {
   if (!STATE) return;
   const $ = (id) => document.getElementById(id);
@@ -3090,9 +2965,12 @@ function renderHome() {
   const fit = (t) => { const one = parseInt(t, 10) === 1; return String(t || "").replace(/story\/stories/g, one ? "story" : "stories").replace(/\(s\)/g, one ? "" : "s"); };
   $("gap-actions-list").innerHTML = acts.length ? acts.map(a => {
     const sev = a.severity === "high" ? "danger" : a.severity === "medium" ? "warn" : "";
-    const where = PLACE_NAME[a.target_tab];
+    // A gap about one story leads to that story, in the version it names; any other leads to its page.
+    const story = !!a.episode_id && (STATE.episodes || []).some(e => e.id === a.episode_id);
+    const where = story ? "the story" : PLACE_NAME[a.target_tab];
+    const go = story ? `openStoryTier('${esc(a.episode_id)}','${a.tier === "L2" || a.tier === "L3" ? a.tier : "L1"}')` : `switchTab('${esc(a.target_tab)}')`;
     return `<details class="gap"><summary><span class="dot ${sev}" aria-hidden="true"></span><span>${esc(fit(a.title))}</span><span class="sev ${sev}">${esc(a.severity)}</span></summary>
-      <div><p>${esc(a.detail)}</p>${where ? `<button type="button" class="link-btn" onclick="switchTab('${esc(a.target_tab)}')">Open ${where} <span aria-hidden="true">→</span></button>` : ""}</div></details>`;
+      <div><p>${esc(a.detail)}</p>${where ? `<button type="button" class="link-btn" onclick="${go}">Open ${where} <span aria-hidden="true">→</span></button>` : ""}</div></details>`;
   }).join("") : '<p class="gaps-none">No open gaps.</p>';
 }
 
@@ -3235,7 +3113,7 @@ window.FLOW = (() => {
     const of = M.n.stories ? `<small>/${nf(M.n.stories)}</small>` : "";
     $("flow-heads").innerHTML = [
       head("", 0, "sources", nf(M.n.sources), M.n.sources === 1 ? "source" : "sources"),
-      head("", g.sx, "career", nf(M.n.stories), M.n.stories === 1 ? "story" : "stories"),
+      head("", g.sx, "stories", nf(M.n.stories), M.n.stories === 1 ? "story" : "stories"),
       head("gate", g.g1, "share", nf(M.n.L2) + of, "confidential-safe"),
       head("gate", g.g2, "share", nf(M.n.L3) + of, "public"),
     ].join("");
@@ -3327,7 +3205,7 @@ window.FLOW = (() => {
       const r = M.rows[+row];
       if (r.kind === "story") return tier ? openStoryTier(r.id, tier) : openStory(r.id, "read");
       if (r.kind === "loose") { switchTab("sources"); return setVaultFilter("unlinked"); }
-      switchTab("career");
+      switchTab("stories");
     });
     new ResizeObserver(() => draw(false)).observe($("flow-body"));
   }
@@ -3337,40 +3215,102 @@ window.FLOW = (() => {
   return { update() { if (!STATE) return; M = build(); drawnW = 0; draw(false); }, draw };
 })();
 
-/* ===== CAREER: THE OVERVIEW =====
-   The first page of Career: who this is, then the long view of the work. The confidential-safe and public
-   overviews are written on the same sheet. */
-const overviewState = (t) => {
-  const text = (STATE?.person || {})[t === "L2" ? "overview_l2" : "overview_l3"] || "";
-  return !text.trim() ? "missing" : (STATE.audit?.[t]?.overview_leaks || []).length ? "blocked" : "ready";
-};
-function renderOverviewSheet() {
+/* ===== SHARE: THE PAGE IS THE PREVIEW =====
+   The version picked in the head is drawn as its reader will get it. Download hands over that same file. */
+let SHARE_SEQ = 0;
+// How many stories a version carries.
+function shareCount(tier) {
+  const n = (STATE?.episodes || []).length;
+  return tier === "L1" ? n : n - (STATE?.audit?.[tier]?.missing_projections || []).length;
+}
+function renderShare() {
   if (!STATE) return;
-  const $ = (id) => document.getElementById(id);
-  const seg = $("overview-tier-seg"), person = STATE.person || {};
-  seg.querySelectorAll("button").forEach(b => {
-    const t = b.dataset.otier, on = t === OVERVIEW_TIER, mk = b.querySelector(".tier-mk");
+  const $ = (id) => document.getElementById(id), tier = SHARE_TIER, terms = STATE.sensitive_terms || [];
+  $("share-tier-seg").querySelectorAll("button").forEach(b => {
+    const t = b.dataset.shareTier, on = t === tier;
     b.classList.toggle("active", on);
     b.setAttribute("aria-pressed", on ? "true" : "false");
-    if (mk) { const st = overviewState(t); mk.className = "tier-mk " + st; b.setAttribute("aria-label", `${TIER_NAME[t]}, ${TIER_WORD[st]}`); }
+    b.querySelector(".seg-n").textContent = shareCount(t);
   });
-  const isPrivate = OVERVIEW_TIER === "L1", editing = !$("profile-edit-view").classList.contains("hidden");
-  $("overview-l1").classList.toggle("hidden", !isPrivate);
-  $("overview-tier").classList.toggle("hidden", isPrivate);
-  $("toggle-profile-edit").classList.toggle("hidden", !isPrivate || editing);
-  if (!isPrivate) {
-    $("overview-l2-wrap").classList.toggle("hidden", OVERVIEW_TIER !== "L2");
-    $("overview-l3-wrap").classList.toggle("hidden", OVERVIEW_TIER !== "L3");
-    $("overview-ref").innerHTML = person.overview_l1 ? `<summary><span class="ref-label">Private overview</span><span class="ref-preview">${esc(cleanSnippet(person.overview_l1, 95))}</span></summary><p>${esc(person.overview_l1)}</p>` : "";
-    $("overview-ref").classList.toggle("hidden", !person.overview_l1);
-    const saved = person[OVERVIEW_TIER === "L2" ? "overview_l2" : "overview_l3"] || "";
-    const leaks = STATE.audit?.[OVERVIEW_TIER]?.overview_leaks || [];
-    $("overview-check").innerHTML = saved.trim() ? `<p class="term-count ${leaks.length ? "private" : "safe"}"><b>${leaks.length}</b> blocked ${leaks.length === 1 ? "term" : "terms"} in the saved overview</p>`
-      + [...new Set(leaks.map(f => f.matched || f.term || String(f)))].map(m => `<div class="term-row"><span><strong>${esc(m)}</strong></span></div>`).join("") : "";
-  }
-  requestAnimationFrame(() => syncSegControl(seg));
+  const url = `/api/export?tier=${tier}&format=`;
+  $("share-download").href = url + "html";
+  $("share-open").href = url + "html&inline=true";
+  $("share-json").href = url + "agent_json";
+  const audit = tier === "L1" ? null : STATE.audit?.[tier];
+  const todo = (audit?.missing_projections || []).length + (audit?.stale_projections || []).length;
+  $("share-draft-missing").classList.toggle("hidden", !todo);
+  $("share-draft-rule").classList.toggle("hidden", !todo);
+
+  $("share-blocked-count").textContent = terms.length;
+  $("sensitive-list").innerHTML = terms.map(t => `
+    <div class="hover-row">
+      <div style="min-width:0;flex:1"><code>${esc(t.term)}</code> → <strong>${esc(t.replacement)}</strong> <span class="meta" style="margin-left:0.4rem">${esc(t.category)}</span></div>
+      <button class="btn danger sm" type="button" onclick="delTerm(${t.id})">Remove</button>
+    </div>`).join("");
+
+  if (!$("tab-sharing").classList.contains("hidden")) loadSharePreview();
+  requestAnimationFrame(() => syncSegControl($("share-tier-seg")));
 }
-document.querySelectorAll("#overview-tier-seg button").forEach(b => { b.onclick = () => { OVERVIEW_TIER = b.dataset.otier; renderOverviewSheet(); }; });
+document.querySelectorAll("#share-tier-seg button").forEach(b => { b.onclick = () => { SHARE_TIER = b.dataset.shareTier; renderShare(); }; });
+
+// A version with a blocked term in it is not exported. What holds it back, each with the way to it.
+function shareHeldNote(tier) {
+  const audit = tier === "L1" ? null : STATE.audit?.[tier];
+  if (!audit || audit.clean) return "";
+  const byId = new Map(STATE.episodes.map(e => [e.id, e])), words = (leaks) => esc([...new Set(leaks.map(f => f.matched))].join(", "));
+  const rows = (audit.overview_leaks.length
+    ? [`<li><button type="button" class="lens-row" onclick="switchTab('career');setProfileEditing(true)"><strong>Overview</strong><span>${words(audit.overview_leaks)}</span></button></li>`] : [])
+    .concat(audit.episode_leaks.map(x => {
+      const ep = byId.get(x.episode_id);
+      return `<li><button type="button" class="lens-row" onclick="openStoryTier('${esc(x.episode_id)}','${tier}')"><strong>${esc(ep?.tiers?.[tier]?.title || ep?.title || x.episode_id)}</strong><span>${words(x.leaks)}</span></button></li>`;
+    }));
+  return `<h3>Held back</h3><p>The ${TIER_NAME[tier].toLowerCase()} version is not exported while a blocked term is in it.</p><ul>${rows.join("")}</ul>`;
+}
+
+async function loadSharePreview() {
+  if (!STATE) return;
+  const $ = (id) => document.getElementById(id), tier = SHARE_TIER, seq = ++SHARE_SEQ;
+  const stage = $("share-stage"), frame = $("share-frame"), name = TIER_NAME[tier].toLowerCase();
+  // The stage holds the page, or a note in its place when there is no page to show.
+  const show = (note) => {
+    $("share-note").innerHTML = note;
+    $("share-note").classList.toggle("hidden", !note);
+    stage.classList.toggle("note", !!note);
+    stage.classList.remove("loading");
+    ["share-download", "share-open", "share-json"].forEach(id => {
+      $(id).classList.toggle(id === "share-download" ? "off" : "hidden", !!note);
+      if (note) $(id).setAttribute("aria-disabled", "true"); else $(id).removeAttribute("aria-disabled");
+    });
+  };
+  const held = shareHeldNote(tier);
+  if (held) return show(held);
+  const overview = (STATE.person || {})[tier === "L1" ? "overview_l1" : tier === "L2" ? "overview_l2" : "overview_l3"] || "";
+  if (!shareCount(tier) && !overview.trim()) {
+    // With no stories at all there is nothing to draft a version from either.
+    return show(tier === "L1" || !(STATE.episodes || []).length
+      ? `<h3>Nothing to share yet</h3><button type="button" class="btn" onclick="switchTab('home')">Start on Home</button>`
+      : `<h3>No ${name} versions yet</h3><button type="button" class="btn" onclick="batchSanitize('${tier}')">Draft them from the private versions</button>`);
+  }
+  stage.classList.add("loading");
+  try {
+    const res = await fetch(`/api/export?tier=${tier}&format=html&inline=true`);
+    const body = await res.text();
+    if (seq !== SHARE_SEQ) return;
+    if (!res.ok) {
+      let why = body;
+      try { why = JSON.parse(body).error || body; } catch (_) { /* not JSON: show it as it came */ }
+      return show(`<h3>Held back</h3><p>${esc(why)}</p>`);
+    }
+    show("");
+    // Links in the page open beside the Studio instead of inside the frame.
+    frame.onload = () => {
+      try { frame.contentDocument.querySelectorAll("a[href]").forEach(a => { a.target = "_blank"; a.rel = "noopener noreferrer"; }); } catch (_) { /* the page stays as it is */ }
+    };
+    frame.srcdoc = body;
+  } catch (err) {
+    if (seq === SHARE_SEQ) show(`<h3>The preview did not load</h3><p>${esc(err.message)}</p>`);
+  }
+}
 
 /* ===== TAB 4: VAULT CHANNEL BAR, SOURCES LIST & READABLE DOCUMENT VIEWER ===== */
 function renderVaultChannelBar() {
@@ -3544,24 +3484,6 @@ window.openLightbox = (src, title) => {
   document.getElementById("lightbox-dialog").showModal();
 };
 
-window.previewExport = (tier) => {
-  document.getElementById("preview-title").textContent = `${tier} Clean Static Export Preview (Zero JS, Leak-Checked)`;
-  document.getElementById("preview-frame").src = `/api/export?tier=${encodeURIComponent(tier)}&format=html&inline=true&ts=${Date.now()}`;
-  document.getElementById("preview-dialog").showModal();
-};
-
-window.setAiPrompt = (txt) => {
-  document.getElementById("llm-prompt").value = txt;
-  document.getElementById("llm-prompt").focus();
-};
-
-window.loadDeepeningPrompt = () => {
-  const txt = STATE?.gaps?.deepening_prompt || "Audit my career vault and tell me what roles, unlinked evidence, or thin stories I should deepen next.";
-  switchTab("assistant");
-  setAiPrompt(txt);
-};
-
-
 window.linkSource = async (episode_id, source_id) => {
   await api("/api/episodes/link", { episode_id, source_ids: [source_id] });
   toast(`Linked source to ${episode_id}`);
@@ -3578,10 +3500,16 @@ window.batchLinkTop = async () => {
   document.getElementById("triage-btn").click();
 };
 
+// Drafts every version that is missing or out of date from its private story. A draft replaces what was there,
+// so out-of-date versions are only replaced after a yes.
 window.batchSanitize = async (tier) => {
-  const res = await api("/api/tier/batch-sanitize", { tier });
-  toast(`${tier === "L3" ? "Public" : "Confidential-safe"} versions: ${res.saved.length} drafted, ${res.skipped.length} already up to date, ${res.blocked.length} held back`);
-  await refresh();
+  const stale = (STATE?.audit?.[tier]?.stale_projections || []).length;
+  if (stale && !confirm(`Replace ${stale} out-of-date ${stale === 1 ? "version" : "versions"} with a fresh draft?`)) return;
+  try {
+    const res = await api("/api/tier/batch-sanitize", { tier });
+    toast(`${TIER_NAME[tier]} versions: ${res.saved.length} drafted, ${res.skipped.length} already up to date, ${res.blocked.length} held back`);
+    await refresh();
+  } catch (err) { toast(err.message || "Could not draft the versions"); }
 };
 
 window.delRole = async (id) => {
@@ -3622,19 +3550,14 @@ window.copyResume = async (tier) => {
     if (!res.ok) throw new Error((await res.json()).error || "Export failed");
     const text = await res.text();
     await navigator.clipboard.writeText(text);
-    toast(`Copied leak-checked ${tier} Resume Markdown (${text.length} chars)`);
+    toast(`Copied the ${TIER_NAME[tier].toLowerCase()} résumé`);
   } catch (err) { toast("Copy failed: " + err.message); }
 };
 
 window.draftFromCluster = (clusterIdx) => {
   const c = (LAST_TRIAGE?.potential_new_clusters || [])[clusterIdx];
   if (!c) return;
-  STORY_MODE = "new";
-  CAREER_FOCUS = "story";
-  window.PENDING_CLUSTER_SOURCES = c.sources.map(s => s.source_id);
-  switchTab("episodes");
-  renderStoriesIndex();
-  renderStorySheet();
+  startNewStory("", "", c.sources.map(s => s.source_id));
   document.getElementById("ep-title").value = `Work cluster: ${c.cluster}`;
   document.getElementById("ep-period").value = c.cluster.split("·")[1]?.trim() || "";
   document.getElementById("ep-summary").value = c.sources.map(s => `- ${s.title}: ${cleanSnippet(s.preview, 120)}`).join("\n");
@@ -3646,70 +3569,16 @@ window.toggleArt = async (id, l2, l3) => {
   if (l2 !== null) body.share_l2 = l2;
   if (l3 !== null) body.share_l3 = l3;
   await api("/api/artifact/share", body);
-  toast("Updated visual sharing tier in SQLite");
+  toast("Saved");
 };
 
-window.delTerm = async (id) => { await api("/api/sensitive/delete", { id }); toast("Removed sensitive term"); await refresh(); };
+window.delTerm = async (id) => { await api("/api/sensitive/delete", { id }); toast("Removed"); await refresh(); };
 
 window.registerSuggestion = async (term, replacement, category) => {
   await api("/api/sensitive", { term, replacement, category });
-  toast(`Registered sensitive term: ${term}`);
+  toast(`Blocked “${term}”`);
   await refresh();
   document.getElementById("st-suggest-btn").click();
-};
-
-window.autoDraft = async (episode_id, tier) => {
-  const d = await api("/api/tier/draft", { episode_id, tier });
-  const p = tier.toLowerCase();
-  document.getElementById(`${p}-t-${episode_id}`).value = d.title;
-  const body = document.getElementById(`${p}-s-${episode_id}`);
-  body.value = d.summary;
-  body.dispatchEvent(new Event("input"));
-  toast(`Drafted the ${tier === "L3" ? "public" : "confidential-safe"} version (${d.remaining_leaks.length} remaining findings)`);
-};
-
-window.saveTier = async (episode_id, tier) => {
-  const p = tier.toLowerCase();
-  try {
-    await api("/api/tier", {
-      episode_id, tier,
-      title: document.getElementById(`${p}-t-${episode_id}`).value,
-      summary: document.getElementById(`${p}-s-${episode_id}`).value,
-      approved: true,
-    });
-    toast(`Saved the leak-checked ${tier === "L3" ? "public" : "confidential-safe"} version`);
-    await refresh();
-  } catch (err) { toast("BLOCKED: " + err.message); }
-};
-
-async function callUserLLM(system_prompt, user_prompt) {
-  const provider = sessionStorage.getItem("cc_llm_provider") || document.getElementById("llm-provider").value;
-  const base_url = sessionStorage.getItem("cc_llm_url") || document.getElementById("llm-url").value.trim();
-  const model = sessionStorage.getItem("cc_llm_model") || document.getElementById("llm-model").value.trim();
-  const key = sessionStorage.getItem("cc_llm_key") || document.getElementById("llm-key").value.trim();
-  if (!key && !base_url.includes("localhost") && !base_url.includes("127.0.0.1")) {
-    throw new Error("Add your API key in the Browser AI tab first.");
-  }
-  const res = await api("/api/llm/proxy", { provider, model, base_url, system_prompt, user_prompt }, { "X-LLM-Key": key });
-  return res.text || "";
-}
-
-window.aiDraftTier = async (episode_id, tier) => {
-  try {
-    const ep = STATE.episodes.find(e => e.id === episode_id);
-    const terms = STATE.sensitive_terms.map(t => `${t.term} -> ${t.replacement}`).join("; ");
-    toast(`Calling your browser API to polish ${tier}...`);
-    const style = tier === "L3"
-      ? "Write a crisp, compelling 2-sentence public highlight. Lead with stakes, action, and concrete proof. Sound like a confident human operator, NOT a legal disclaimer. Never invent metrics or overclaim."
-      : "Write a sharp, high-signal confidential-safe narrative for a hiring manager using Stakes -> Key Decision -> Concrete Result. Keep scope honest and preserve shared credit, WITHOUT robotic courtroom caveats. Replace all sensitive terms.";
-    const text = await callUserLLM(
-      `${style} Never invent metrics. Replace all sensitive terms.`,
-      `Sensitive replacements: ${terms || 'none'}\nTitle: ${ep.title}\nSummary: ${ep.summary_l1}\nDecisions: ${ep.decisions.join(' | ')}\nOutcome: ${ep.outcome_l1}\n\nReturn ONLY the rewritten summary paragraph.`
-    );
-    document.getElementById(`${tier.toLowerCase()}-t-${episode_id}`).value = ep.title;
-    document.getElementById(`${tier.toLowerCase()}-s-${episode_id}`).value = text.trim();
-    toast(`AI ${tier} draft ready — review and click Save`);
-  } catch (err) { toast(err.message); }
 };
 
 /* Upload Dropzone */
@@ -3793,9 +3662,9 @@ document.getElementById("sync-emb-btn").onclick = async () => {
 document.getElementById("st-suggest-btn").onclick = async () => {
   const res = await api("/api/sensitive/suggest?limit=15");
   document.getElementById("suggested-terms").innerHTML = res.suggestions.length
-    ? '<div class="meta" style="margin-bottom:0.35rem">Suggested private terms found in your stories:</div>' +
-      res.suggestions.map(s => `<button type="button" class="pill warn clickable" style="margin:0.2rem" data-term="${esc(s.term)}" data-replacement="${esc(s.suggested_replacement)}" data-category="${esc(s.category)}">+ ${esc(s.term)} (${s.episode_count} ep)</button>`).join("")
-    : '<p class="meta">No unregistered candidates found.</p>';
+    ? '<div class="meta" style="margin-bottom:0.35rem">Found in your stories</div>' +
+      res.suggestions.map(s => `<button type="button" class="pill warn clickable" style="margin:0.2rem" data-term="${esc(s.term)}" data-replacement="${esc(s.suggested_replacement)}" data-category="${esc(s.category)}" title="In ${s.episode_count} ${s.episode_count === 1 ? 'story' : 'stories'}">+ ${esc(s.term)}</button>`).join("")
+    : '<p class="meta" style="margin:0">Nothing new found.</p>';
 };
 // Values travel as data attributes, so a term with a quote or line break cannot break the handler.
 document.getElementById("suggested-terms").addEventListener("click", (e) => {
@@ -3823,9 +3692,13 @@ document.getElementById("save-ch-btn").onclick = async () => {
 };
 
 document.getElementById("save-person").onclick = async () => {
-  await api("/api/person", { name: document.getElementById("p-name").value, headline: document.getElementById("p-headline").value, overview_l1: document.getElementById("p-l1").value });
-  setProfileEditing(false);
-  toast("Saved profile to SQLite"); await refresh();
+  const val = (id) => document.getElementById(id).value;
+  try {
+    await api("/api/person", { name: val("p-name"), headline: val("p-headline"), overview_l1: val("p-l1"), overview_l2: val("p-l2"), overview_l3: val("p-l3") });
+    setProfileEditing(false);
+    toast("Saved profile");
+    await refresh();
+  } catch (err) { toast("Error: " + err.message); }
 };
 document.getElementById("save-role").onclick = async () => {
   const title = document.getElementById("r-title").value.trim();
@@ -3845,13 +3718,6 @@ document.getElementById("save-role").onclick = async () => {
   setRoleFormOpen(false);
   toast("Saved role"); await refresh();
 };
-document.getElementById("save-overviews").onclick = async () => {
-  try {
-    await api("/api/person", { overview_l2: document.getElementById("p-l2").value, overview_l3: document.getElementById("p-l3").value });
-    toast("Saved the overview");
-    await refresh();
-  } catch (err) { toast("Error: " + err.message); }
-};
 document.getElementById("cap-save").onclick = async () => {
   try {
     await api("/api/sources", { title: document.getElementById("cap-title").value || "Untitled capture", channel: document.getElementById("cap-channel").value, event_date: document.getElementById("cap-date").value, sensitivity: document.getElementById("cap-sens").value, raw_text: document.getElementById("cap-text").value });
@@ -3863,7 +3729,7 @@ document.getElementById("st-add").onclick = async () => {
   try {
     await api("/api/sensitive", { term: document.getElementById("st-term").value, replacement: document.getElementById("st-repl").value || "[redacted]", category: document.getElementById("st-cat").value });
     document.getElementById("st-term").value = ""; document.getElementById("st-repl").value = "";
-    toast("Registered sensitive term"); await refresh();
+    toast("Added"); await refresh();
   } catch (err) { toast("Error: " + err.message); }
 };
 document.getElementById("search-btn").onclick = async () => {
@@ -3888,44 +3754,6 @@ document.getElementById("search-clear").onclick = () => {
   document.getElementById("search-status-bar").classList.add("hidden");
   renderSourcesList();
 };
-const FRONTIER_MODEL_DEFAULTS = { openai: "gpt-5", anthropic: "claude-opus-4-6", gemini: "gemini-2.5-pro" };
-document.getElementById("llm-provider").addEventListener("change", (e) => {
-  const m = document.getElementById("llm-model");
-  if (!m.value.trim() || Object.values(FRONTIER_MODEL_DEFAULTS).includes(m.value.trim())) {
-    m.value = FRONTIER_MODEL_DEFAULTS[e.target.value] || "gpt-5";
-  }
-});
-document.getElementById("llm-save-cfg").onclick = () => {
-  sessionStorage.setItem("cc_llm_provider", document.getElementById("llm-provider").value);
-  sessionStorage.setItem("cc_llm_url", document.getElementById("llm-url").value.trim());
-  sessionStorage.setItem("cc_llm_model", document.getElementById("llm-model").value.trim());
-  sessionStorage.setItem("cc_llm_key", document.getElementById("llm-key").value.trim());
-  toast("Saved API config in tab sessionStorage");
-};
-document.getElementById("llm-clear-cfg").onclick = () => {
-  sessionStorage.removeItem("cc_llm_key"); document.getElementById("llm-key").value = "";
-  toast("Cleared API key");
-};
-document.getElementById("llm-ask").onclick = async () => {
-  try {
-    const q = document.getElementById("llm-prompt").value.trim();
-    if (!q) return;
-    const hits = await api(`/api/search?q=${encodeURIComponent(q)}&mode=auto`);
-    const ctx = [
-      ...hits.episodes.slice(0, 5).map(e => `[Story: ${e.title}] ${e.snippet}`),
-      ...hits.sources.slice(0, 6).map(s => `[Source ${s.channel}: ${s.title}] ${s.snippet}`),
-    ].join("\n\n");
-    document.getElementById("llm-output").innerHTML = '<p class="meta">Calling your API via stateless local proxy...</p>';
-    const ans = await callUserLLM(
-      "You are the user's private career context assistant. Ground every statement in the retrieved local career evidence below; preserve shared credit, honesty, and a confident human tone without courtroom legalese.",
-      `Question: ${q}\n\nRetrieved local career evidence:\n${ctx}`
-    );
-    document.getElementById("llm-output").innerHTML = `<pre class="sheet-animate">${esc(ans)}</pre>`;
-  } catch (err) {
-    document.getElementById("llm-output").innerHTML = `<p class="pill danger">${esc(err.message)}</p>`;
-  }
-};
-
 refresh().catch(() => { document.getElementById("offline-note").hidden = false; });
 </script>
 </body>

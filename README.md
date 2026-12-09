@@ -60,10 +60,12 @@ This vault acts as your stateful compass between rounds so you never repeat your
 Runs at **`http://127.0.0.1:8765/`** directly over your local SQLite file (always open the URL the launcher prints rather than opening `v2/ui.html` directly):
 
 - **Home:** the next round to run (**Go wider** or **Go deeper**, one click to copy), the five rounds, a flow figure tracing every source channel into the stories it became and on to what can be shared, and the open gaps with the depth score.
+- **Career:** what the vault understands about the career as a whole: your profile, a time map of roles, eras, chapters, every major story with its sub-stories and the source stream beneath them, then the roles, eras, themes and skills the work has been grouped into. Each one opens its stories.
+- **Stories:** the ranked list of major stories and their sub-stories beside the story you are reading, with its Private / Confidential-safe / Public versions as tabs, direct parent and sub-story links, sources, verified quotes and the stack rank.
+- **Share:** a live preview of the page a reader gets, for each of the three versions, with one-click download. Under **More**: the résumé, **AI Context Packs**, nested `major_stories` JSON, the read-only `L2` MCP config and prompts to hand to an AI. Blocked terms and their safe replacements sit below the preview, and a version that still contains one is held back with a link to each place it appears.
 - **Sources:** instant SQLite FTS5 search (~20 ms across 1,500+ sources), unlinked inbox triage, drag-and-drop file uploads (`.pdf`, `.docx`, `.md`, exports), and the work-channel ledger.
-- **Career:** an overview with your profile and a time map of roles, eras, chapters, every major story with its sub-stories, and the source stream beneath them; then each story's Private / Confidential-safe / Public versions, grouped by major story, theme, skill or role, with direct parent and sub-story links, verified quotes and the stack rank.
-- **Share:** exports for humans (`HTML` brief, resume) or for websites and external AIs (**AI Context Packs**, nested `major_stories` JSON, read-only `L2` MCP command), plus blocked terms and safe replacements.
-- **Ask your vault:** optional bring-your-own-key helper in the header defaulting to frontier models (`gpt-5`, `claude-opus-4-6`, `gemini-2.5-pro`; keys stay in tab `sessionStorage`, never written to disk).
+
+The Studio is the visual record of what your AI builds over MCP: it shows the state of the vault and hands you the next prompt to run, and the drafting itself happens in the AI tool you already use.
 
 ---
 

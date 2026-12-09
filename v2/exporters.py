@@ -6,6 +6,9 @@ from __future__ import annotations
 
 import html
 import json
+import re
+import unicodedata
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -13,47 +16,80 @@ from .db import CareerVault
 
 STATIC_CSS = """
 :root {
-  --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, "Times New Roman", serif;
-  --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --bg: #f6f3ec; --paper: #fffdf9; --ink: #1b221e; --muted: #5c635d;
-  --line: #dfd9cb; --line-strong: #c4bba6; --accent: #1d5c48;
+  --serif: "Iowan Old Style", "Sitka Heading", "Palatino Linotype", "Book Antiqua", Georgia, "Times New Roman", serif;
+  --sans: "Segoe UI Variable Text", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bg: #f5f2ea; --ink: #1c1a16; --muted: #686357;
+  --line: #dfd9ca; --line-strong: #c6bfad; --accent: #a84a26; --accent-fill: #cb6a45; --danger: #a8372b;
 }
 * { box-sizing: border-box; }
-body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--ink); line-height: 1.62; overflow-x: hidden; overflow-wrap: anywhere; }
-main { max-width: 860px; margin: 0 auto; padding: 3rem 1.5rem 4.5rem; }
-.hero { margin-bottom: 3rem; }
-.badge { display: inline-block; font-size: 0.8rem; font-weight: 500; color: var(--muted); }
-.badge.flagship { padding: 0.06rem 0.45rem; border-radius: 6px; background: #dceee5; color: #16543f; font-weight: 600; }
-h1 { margin: 0.6rem 0 0.3rem; font-family: var(--serif); font-size: clamp(2rem, 4.2vw, 3rem); font-weight: 600; letter-spacing: -0.025em; line-height: 1.06; }
-.headline { margin: 0 0 1.1rem; color: var(--accent); font-size: 1.06rem; font-weight: 600; }
-.overview { margin: 0; font-size: 1.08rem; line-height: 1.62; max-width: 62ch; }
-h2 { margin: 3rem 0 1rem; font-family: var(--serif); font-size: 1.3rem; font-weight: 600; letter-spacing: -0.015em; }
-.card { background: var(--paper); border-radius: 12px; padding: 1.4rem 1.6rem; margin-bottom: 0.75rem; }
-.card h3 { margin: 0 0 0.25rem; font-family: var(--serif); font-size: 1.2rem; font-weight: 600; letter-spacing: -0.015em; line-height: 1.3; display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
-.meta { font-size: 0.86rem; color: var(--muted); margin-bottom: 0.7rem; font-variant-numeric: tabular-nums; }
-.card p { margin: 0.55rem 0; font-size: 0.98rem; max-width: 72ch; }
-.sub-stories { margin-top: 1.05rem; padding-top: 0.85rem; border-top: 1px solid var(--line); }
-.sub-stories-label { font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 0.65rem; }
-.sub-card { border-left: 2px solid var(--accent); padding: 0.45rem 0 0.45rem 0.95rem; margin-bottom: 0.75rem; }
-.sub-card:last-child { margin-bottom: 0; }
-.sub-card h4 { margin: 0 0 0.2rem; font-family: var(--serif); font-size: 1.02rem; font-weight: 600; line-height: 1.3; }
-.tags { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; margin-top: 0.9rem; }
-.tag { font-size: 0.8rem; color: var(--muted); }
-ul { margin: 0.65rem 0; padding: 0; list-style: none; }
-li { padding-left: 0.9rem; margin-bottom: 0.5rem; font-size: 0.95rem; border-left: 2px solid var(--line-strong); }
+body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--ink); line-height: 1.62; overflow-x: hidden; overflow-wrap: anywhere; -webkit-text-size-adjust: 100%; }
+main { max-width: 800px; margin: 0 auto; padding: clamp(2.4rem, 7vw, 4.4rem) 1.5rem 4rem; }
+.mark { margin: 0 0 1.1rem; font-size: 0.82rem; font-weight: 600; color: var(--danger); }
+h1 { margin: 0 0 0.5rem; font: 500 clamp(2.1rem, 5.2vw, 3.1rem)/1.06 var(--serif); letter-spacing: -0.028em; text-wrap: balance; }
+.headline { margin: 0 0 1.25rem; max-width: 60ch; color: var(--accent); font-size: 1.08rem; font-weight: 600; line-height: 1.4; }
+.overview { margin: 0; max-width: 66ch; font-size: 1.08rem; line-height: 1.66; white-space: pre-line; }
+h2 { margin: 3.4rem 0 0; padding-bottom: 0.65rem; border-bottom: 1px solid var(--line-strong); font: 600 0.84rem/1.4 var(--sans); color: var(--muted); }
+.meta { font-size: 0.84rem; line-height: 1.4; color: var(--muted); font-variant-numeric: tabular-nums; }
+.label, .sub-stories-label { margin: 1.5rem 0 0.4rem; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.card { padding: 1.9rem 0 2rem; border-bottom: 1px solid var(--line); }
+section .card:last-child { border-bottom: 0; padding-bottom: 0; }
+.card h3 { margin: 0.3rem 0 0; font: 500 clamp(1.3rem, 2.6vw, 1.6rem)/1.2 var(--serif); letter-spacing: -0.018em; text-wrap: balance; }
+.card p { margin: 0.9rem 0 0; max-width: 68ch; }
+.card .label + p { margin-top: 0; }
+.outcome { max-width: 68ch; margin: 1.5rem 0 0; padding: 0.1rem 0 0.15rem 1.1rem; border-left: 2px solid var(--accent-fill); }
+.outcome .label { margin: 0; }
+.card .outcome p { margin: 0.2rem 0 0; font: 500 1.1rem/1.5 var(--serif); letter-spacing: -0.005em; }
+ul { max-width: 70ch; margin: 0; padding: 0; list-style: none; }
+li { margin-bottom: 0.55rem; padding-left: 0.95rem; border-left: 1px solid var(--line-strong); font-size: 0.96rem; line-height: 1.5; }
+li:last-child { margin-bottom: 0; }
+figure { margin: 1.3rem 0 0; }
+figure img { max-width: 100%; border: 1px solid var(--line); border-radius: 10px; }
+figcaption { margin-top: 0.35rem; }
+.links { font-size: 0.96rem; }
 a { color: var(--accent); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; font-weight: 600; }
 a:hover { text-decoration-color: currentColor; }
-.role-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.8rem 0; border-top: 1px solid var(--line); }
-.role-row:last-child { border-bottom: 1px solid var(--line); }
-.role-row strong { font-weight: 600; }
-.role-row span { color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-footer { margin-top: 3rem; padding-top: 1.1rem; border-top: 1px solid var(--line); font-size: 0.82rem; color: var(--muted); }
+.tags { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; margin-top: 1.2rem; }
+.tag { font-size: 0.8rem; color: var(--muted); }
+.sub-stories { margin-top: 1.9rem; }
+.sub-stories-label { margin: 0 0 0.2rem; }
+.sub-card { margin-top: 1rem; padding: 0.05rem 0 0.2rem 1.1rem; border-left: 1px solid var(--line-strong); }
+.sub-card h4 { margin: 0.15rem 0 0; font: 500 1.1rem/1.3 var(--serif); letter-spacing: -0.01em; }
+.sub-card p { margin-top: 0.5rem; font-size: 0.96rem; }
+.sub-card ul { margin-top: 0.7rem; }
+.role-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1.2rem; padding: 0.8rem 0; border-bottom: 1px solid var(--line); }
+.role-row strong { font: 500 1.05rem/1.3 var(--serif); letter-spacing: -0.01em; }
+.role-row .org { margin-left: 0.35rem; font-size: 0.9rem; color: var(--muted); }
+.role-row .meta { flex: none; white-space: nowrap; }
+footer { margin-top: 3.2rem; padding-top: 1.1rem; border-top: 1px solid var(--line); font-size: 0.82rem; color: var(--muted); }
 @media print {
   body { background: #fff; color: #000; }
-  .card { break-inside: avoid; padding-inline: 0; }
-  .role-row { break-inside: avoid; }
+  main { max-width: none; padding: 0; }
+  h2, h3, h4, .label { break-after: avoid; }
+  .sub-card, .role-row, .outcome, figure { break-inside: avoid; }
 }
 """
+
+# How each version names itself to its reader, in place of the tier code.
+VERSION_WORD = {"L1": "Private", "L2": "Confidential-safe", "L3": "Public"}
+
+
+def _long_date(stamp: str) -> str:
+    """'2026-12-09T15:02:11Z' -> '9 December 2026'. Anything else is returned as it came."""
+    try:
+        day = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
+    except ValueError:
+        return str(stamp or "")
+    return f"{day.day} {day:%B %Y}"
+
+
+def export_filename(person_name: str, tier: str, fmt: str) -> str:
+    """The name a downloaded export is saved under, such as 'maya-lin-career-public.html'."""
+    plain = unicodedata.normalize("NFKD", person_name or "").encode("ascii", "ignore").decode("ascii")
+    slug = re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")[:60].strip("-")
+    version = re.sub(r"[^a-z0-9-]", "", VERSION_WORD.get(tier, tier).lower())
+    kind = "-ai-pack" if fmt in ("agent_pack", "agent_json") else ("-resume" if fmt == "resume" else "")
+    ext = "json" if fmt in ("json", "agent_json") else ("md" if fmt in ("markdown", "md", "resume", "agent_pack") else re.sub(r"[^a-z0-9]", "", fmt.lower()))
+    return f"{slug + '-' if slug else ''}career-{version}{kind}.{ext}"
 
 
 def _esc(val: Any) -> str:
@@ -171,15 +207,19 @@ def render_resume_markdown(snapshot: dict[str, Any]) -> str:
 def render_static_html(snapshot: dict[str, Any]) -> str:
     tier = snapshot["tier"]
     person = snapshot["person"]
-    name = person.get("name") or "Career Overview"
+    name = person.get("name") or "Career overview"
     overview = person.get("overview_l1") if tier == "L1" else person.get("overview", "")
+
+    def meta_line(item: dict[str, Any]) -> str:
+        parts = [item.get("period_label") or item.get("period") or "", item.get("status") or ""]
+        return " · ".join(_esc(p) for p in parts if p)
 
     role_blocks = []
     for r in snapshot.get("roles", []):
-        org = f" · {_esc(r['organization'])}" if r.get("organization") else ""
+        org = f'<span class="org">{_esc(r["organization"])}</span>' if r.get("organization") else ""
         period = _esc(r.get("period_label") or r.get("period") or "")
         role_blocks.append(
-            f'<div class="role-row"><strong>{_esc(r["title"])}{org}</strong><span class="meta" style="margin:0">{period}</span></div>'
+            f'<div class="role-row"><div><strong>{_esc(r["title"])}</strong>{org}</div><span class="meta">{period}</span></div>'
         )
     roles_html = (
         f'<section><h2>Experience</h2><div class="roles">{"".join(role_blocks)}</div></section>'
@@ -189,40 +229,36 @@ def render_static_html(snapshot: dict[str, Any]) -> str:
     all_eps = snapshot.get("episodes", [])
     top_level, children_by_parent = _group_episode_hierarchy(all_eps)
 
+    def told(item: dict[str, Any], field: str) -> str:
+        """A story's text for this version: the private wording for L1, the projected wording otherwise."""
+        return _esc(item.get(f"{field}_l1") if tier == "L1" else item.get(field, ""))
+
     def render_sub_card(child: dict[str, Any]) -> str:
-        c_period = _esc(child.get("period_label") or child.get("period") or "")
-        c_status = _esc(child.get("status") or "")
-        c_summary = _esc(child.get("summary_l1") if tier == "L1" else child.get("summary", ""))
-        c_outcome = _esc(child.get("outcome_l1") if tier == "L1" else child.get("outcome", ""))
-        c_credit = _esc(child.get("shared_credit_l1") if tier == "L1" else child.get("shared_credit", ""))
+        c_summary, c_outcome, c_credit = told(child, "summary"), told(child, "outcome"), told(child, "shared_credit")
         c_decisions = child.get("decisions") or []
+        c_sum = f"<p>{c_summary}</p>" if c_summary else ""
         c_dec = "<ul>" + "".join(f"<li>{_esc(d)}</li>" for d in c_decisions) + "</ul>" if c_decisions else ""
-        c_out = f"<p><strong>Impact &amp; scope:</strong> {c_outcome}</p>" if c_outcome else ""
-        c_cr = f"<p><strong>Collaboration:</strong> {c_credit}</p>" if c_credit else ""
+        c_out = f"<p><strong>Outcome:</strong> {c_outcome}</p>" if c_outcome else ""
+        c_cr = f"<p><strong>Shared credit:</strong> {c_credit}</p>" if c_credit else ""
         return (
-            f'<div class="sub-card"><h4>{_esc(child["title"])}</h4>'
-            f'<div class="meta">{c_period} · {c_status}</div>'
-            f"<p>{c_summary}</p>{c_dec}{c_out}{c_cr}</div>"
+            f'<div class="sub-card"><div class="meta">{meta_line(child)}</div>'
+            f'<h4>{_esc(child["title"])}</h4>{c_sum}{c_dec}{c_out}{c_cr}</div>'
         )
 
     def render_ep_card(ep: dict[str, Any]) -> str:
-        period = _esc(ep.get("period_label") or ep.get("period") or "")
-        status = _esc(ep.get("status") or "")
-        imp = int(ep.get("importance") or 0)
-        imp_badge = '<span class="badge flagship">Flagship</span>' if imp >= 3 else ""
-        summary = _esc(ep.get("summary_l1") if tier == "L1" else ep.get("summary", ""))
-        outcome = _esc(ep.get("outcome_l1") if tier == "L1" else ep.get("outcome", ""))
-        credit = _esc(ep.get("shared_credit_l1") if tier == "L1" else ep.get("shared_credit", ""))
+        summary, outcome, credit = told(ep, "summary"), told(ep, "outcome"), told(ep, "shared_credit")
+        summary_html = f"<p>{summary}</p>" if summary else ""
+        outcome_html = f'<div class="outcome"><div class="label">Outcome</div><p>{outcome}</p></div>' if outcome else ""
         decisions = ep.get("decisions") or []
         dec_html = (
-            "<ul>" + "".join(f"<li>{_esc(d)}</li>" for d in decisions) + "</ul>"
+            '<div class="label">Key decisions</div><ul>' + "".join(f"<li>{_esc(d)}</li>" for d in decisions) + "</ul>"
             if decisions else ""
         )
-        links = ep.get("public_links") or []
+        credit_html = f'<div class="label">Shared credit</div><p>{credit}</p>' if credit else ""
+        links = [l for l in (ep.get("public_links") or []) if str(l.get("url", "")).startswith("https://")]
         links_html = (
-            "<p>" + " · ".join(
-                f'<a href="{_esc(l["url"])}" rel="noopener noreferrer">{_esc(l["label"])}</a>'
-                for l in links if str(l.get("url", "")).startswith("https://")
+            '<p class="links">' + " · ".join(
+                f'<a href="{_esc(l["url"])}" rel="noopener noreferrer">{_esc(l.get("label") or l["url"])}</a>' for l in links
             ) + "</p>"
             if links else ""
         )
@@ -232,16 +268,11 @@ def render_static_html(snapshot: dict[str, Any]) -> str:
             if tags else ""
         )
         arts = [a for a in (ep.get("artifacts") or []) if a.get("data_url")]
-        arts_html = (
-            '<div style="display:grid;gap:0.85rem;margin:0.9rem 0">' + "".join(
-                f'<figure style="margin:0"><img src="{_esc(a["data_url"])}" alt="{_esc(a.get("title") or a.get("caption") or "Work artifact")}" style="max-width:100%;border-radius:10px;border:1px solid var(--line)">'
-                f'<figcaption class="meta" style="margin-top:0.35rem">{_esc(a.get("title") or "")}{" — " + _esc(a["caption"]) if a.get("caption") else ""}</figcaption></figure>'
-                for a in arts
-            ) + "</div>"
-            if arts else ""
+        arts_html = "".join(
+            f'<figure><img src="{_esc(a["data_url"])}" alt="{_esc(a.get("title") or a.get("caption") or "Work artifact")}">'
+            f'<figcaption class="meta">{_esc(a.get("title") or "")}{" — " + _esc(a["caption"]) if a.get("caption") else ""}</figcaption></figure>'
+            for a in arts
         )
-        outcome_html = f"<p><strong>Impact &amp; scope:</strong> {outcome}</p>" if outcome else ""
-        credit_html = f"<p><strong>Collaboration:</strong> {credit}</p>" if credit else ""
         kids = children_by_parent.get(ep.get("id", ""), [])
         subs_html = (
             f'<div class="sub-stories"><div class="sub-stories-label">Supporting workstreams ({len(kids)})</div>'
@@ -250,9 +281,8 @@ def render_static_html(snapshot: dict[str, Any]) -> str:
             if kids else ""
         )
         return (
-            f'<article class="card"><h3>{_esc(ep["title"])}{imp_badge}</h3>'
-            f'<div class="meta">{period} · {status}</div>'
-            f"<p>{summary}</p>{dec_html}{arts_html}{outcome_html}{credit_html}{links_html}{tags_html}{subs_html}</article>"
+            f'<article class="card"><div class="meta">{meta_line(ep)}</div><h3>{_esc(ep["title"])}</h3>'
+            f"{summary_html}{outcome_html}{dec_html}{arts_html}{credit_html}{links_html}{tags_html}{subs_html}</article>"
         )
 
     flagships = [e for e in top_level if int(e.get("importance") or 0) >= 3]
@@ -261,13 +291,24 @@ def render_static_html(snapshot: dict[str, Any]) -> str:
 
     sections_html = []
     if flagships:
-        sections_html.append(f'<section><h2>Flagship Stories</h2>{"".join(render_ep_card(e) for e in flagships)}</section>')
+        sections_html.append(f'<section><h2>Flagship stories</h2>{"".join(render_ep_card(e) for e in flagships)}</section>')
     if supporting:
-        sections_html.append(f'<section><h2>Core Delivery &amp; Leadership</h2>{"".join(render_ep_card(e) for e in supporting)}</section>')
+        sections_html.append(f'<section><h2>Core delivery &amp; leadership</h2>{"".join(render_ep_card(e) for e in supporting)}</section>')
     if others:
-        heading = "Experiments, Prototypes &amp; Context" if (flagships or supporting) else "Selected Work"
+        heading = "Experiments, prototypes &amp; context" if (flagships or supporting) else "Selected work"
         sections_html.append(f'<section><h2>{heading}</h2>{"".join(render_ep_card(e) for e in others)}</section>')
-    episodes_html = "".join(sections_html) or '<section><p class="meta">No episodes projected for this tier yet.</p></section>'
+    episodes_html = "".join(sections_html) or '<section><h2>Stories</h2><p class="meta" style="margin-top:1rem">No stories in this version yet.</p></section>'
+
+    # The reader is told which version this is in words. Only the private one carries a warning.
+    private = tier == "L1"
+    version = VERSION_WORD.get(tier, tier)
+    title = f"{name} · Career" if person.get("name") else name
+    headline = person.get("headline") or ""
+    headline_html = f'<p class="headline">{_esc(headline)}</p>' if headline else ""
+    overview_html = f'<p class="overview">{_esc(overview)}</p>' if overview else ""
+    footer = " · ".join(
+        part for part in (f"{version} version", "not for sharing" if private else "", _long_date(snapshot["generated_at"])) if part
+    )
 
     return f"""<!doctype html>
 <html lang="en">
@@ -275,20 +316,20 @@ def render_static_html(snapshot: dict[str, Any]) -> str:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
-<title>{_esc(name)} — Career Overview ({_esc(tier)})</title>
+<title>{_esc(title)}{" (private)" if private else ""}</title>
 <style>{STATIC_CSS}</style>
 </head>
 <body>
 <main>
   <header class="hero">
-    <span class="badge">{_esc(tier)} · {_esc(snapshot['schema'])}</span>
+    {'<p class="mark">Private · not for sharing</p>' if private else ""}
     <h1>{_esc(name)}</h1>
-    <p class="headline">{_esc(person.get('headline', ''))}</p>
-    <p class="overview">{_esc(overview)}</p>
+    {headline_html}
+    {overview_html}
   </header>
   {roles_html}
   {episodes_html}
-  <footer>{_esc(snapshot['privacy_notice'])} · Generated {_esc(snapshot['generated_at'])}</footer>
+  <footer>{_esc(footer)}</footer>
 </main>
 </body>
 </html>

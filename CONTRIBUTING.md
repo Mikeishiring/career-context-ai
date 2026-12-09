@@ -24,7 +24,8 @@ Open the address the launcher prints. Opening `v2/ui.html` as a file shows the p
 
 ## The Studio
 
-- Four places: Home, Career, Sources and Share. Add to one of them before adding a fifth.
+- Five places: Home, Career, Stories, Share and Sources. Add to one of them before adding a sixth.
+- The Studio shows what the assistant built over MCP and hands over the next prompt to run. Give a page one main action and put occasional ones under More.
 - Labels use plain words (Private, Confidential-safe, Public). The tier codes `L0` to `L3` appear only where the tiers are explained and in technical output.
 - Surfaces are flat, lists are ruled rows, and the accent colour marks the primary action, the current item and focus.
 - Check a change at 1440, 768, 375 and 320 pixels wide, in light and dark, and on both a sample vault (`--demo`) and a new empty one.
