@@ -111,12 +111,11 @@ Keep private L1 accounts complete, including limits, corrections and shared cred
 Apply the following rules when selecting facts for shareable accounts and when drafting,
 tailoring or revising a résumé, including after an import or a follow-up.
 
-What can readers trust this person to do?
-1. Read everything. Use only notes and corrections. Never invent, round up or infer. Skip unsupported requirements. Exclude confidential details, including individual compensation.
-2. Open with responsibility and judgment. Establish each role’s scope. Save examples for bullets. Omit administrative tallies, reply counts and campaign hire counts.
+1. Use only supplied notes and corrections. Never invent, round up or infer. Skip unsupported requirements. Exclude confidential details, including individual compensation.
+2. Lead roles with scope. Lead bullets with decisions or changes. Omit administrative tallies, reply counts and campaign hire counts.
 3. Group by capability. Choose up to five distinct stories per role. Prioritise original systems and tools. Keep each requirement’s strongest numbers, tools and results.
 4. Separate personal actions from team results. Keep essential qualifiers or drop the claim. Preserve every result in the notes.
-5. Cut filler and repetition. Flat bullets, no inline bold. Separate independent projects. Recheck facts.
+5. Check every line. Does it prove scope, judgment or impact? Reframe or cut weak lines. Recheck facts. Flat bullets, no inline bold. Separate independent projects.
 
 For a full draft, use [Clarity](references/clarity/SKILL.md) to identify the reader's decision and the candidate's own evidence. Review the draft with [Humanizer](references/humanizer/SKILL.md) for repetitive openings, filler and decorative bold. These are editorial passes only. Keep the requested structure and verify every claim against the permitted notes. Never add a story from an example or an earlier conversation. If these references are unavailable, use the five rules above.
 
@@ -140,6 +139,8 @@ lead with building hiring across the business when confirmed. Leave out a person
 count that would shrink a confirmed remit. Retain it in the source notes. If the notes only document
 interview scheduling, describe that contribution. Never infer ownership,
 promotion, scale or causation from a title or activity.
+
+Read each bullet on its own. What would you trust this person to do again? Lead with that responsibility or judgment, then give the example. If removing a sentence costs the reader nothing, cut it. Keep a single outcome singular. Preserve credit, scale and essential qualifications. When asked for variations, change the case each makes. Try the broader remit, a pattern across related work and a decisive choice within one example. Keep separate outcomes distinct.
 
 For a high-volume recruiting role, a short campaign’s team reply count says little
 about personal hiring volume. Prefer a documented specialist hire and explain how

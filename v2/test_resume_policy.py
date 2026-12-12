@@ -30,7 +30,7 @@ class ResumePolicyTests(unittest.TestCase):
     def test_local_writer_and_studio_use_the_same_rules(self):
         source = Path(__file__).resolve().parents[1] / "SKILL.md"
         self.assertIn(RESUME_RULES, source.read_text(encoding="utf8"))
-        self.assertEqual(RESUME_VERSION, "my-search-resume-v11")
+        self.assertEqual(RESUME_VERSION, "my-search-resume-v12")
         self.assertLess(len(RESUME_RULES.split()), 115)
         for name in ("clarity", "humanizer"):
             reference = source.parent / "references" / name
@@ -61,24 +61,27 @@ class ResumePolicyTests(unittest.TestCase):
     def test_scope_precedes_details_even_for_a_revision_with_no_known_owner(self):
         phases = [
             "Exclude confidential details, including individual compensation",
-            "Open with responsibility and judgment",
-            "Establish each role’s scope",
-            "Save examples for bullets",
+            "Lead roles with scope",
+            "Lead bullets with decisions or changes",
             "Omit administrative tallies, reply counts and campaign hire counts",
             "Group by capability",
             "up to five distinct stories",
             "Prioritise original systems and tools",
             "strongest numbers, tools and results",
-            "Cut filler and repetition",
+            "Check every line",
+            "Does it prove scope, judgment or impact?",
+            "Reframe or cut weak lines",
+            "Recheck facts",
             "Flat bullets, no inline bold",
             "Separate independent projects",
-            "Recheck facts",
         ]
         for job in ("", "Revise this by putting 230 tickets first."):
             prompt = resume_prompt("L2", job)
             positions = [prompt.index(phase) for phase in phases]
             self.assertEqual(positions, sorted(positions))
-            self.assertLess(positions[-1], prompt.index("Target job description"))
+            review = prompt.index("Keep a single outcome singular")
+            self.assertLess(positions[-1], review)
+            self.assertLess(review, prompt.index("Target job description"))
 
     def test_private_pack_uses_the_private_fields_only_at_l1(self):
         with CareerVault(self.db, readonly=True) as vault:
