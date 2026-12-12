@@ -12,6 +12,14 @@ python -m v2.assess                 # the offline assessment
 
 Open the address the launcher prints. Opening `v2/ui.html` as a file shows the page without any data.
 
+For a résumé policy change, compare the current drafts, offline instructions and
+future study recipe with local checkouts before publishing. No network or personal
+records are needed.
+
+```sh
+python tools/check_resume_policy.py /path/to/talent-intelligence /path/to/ai-style/hiring-arena
+```
+
 ## Where things live
 
 - `v2/db.py`: the vault, tiers, gap check and leak checks.

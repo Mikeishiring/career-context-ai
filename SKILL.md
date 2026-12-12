@@ -111,25 +111,31 @@ Keep private L1 accounts complete, including limits, corrections and shared cred
 Apply the following rules when selecting facts for shareable accounts and when drafting,
 tailoring or revising a résumé, including after an import or a follow-up.
 
-Before drafting or revising, read all notes as an experienced hiring manager for this role. Rank relevant stories by scope and impact.
-1. Use only notes and corrections. Do not add, round up or infer. Skip unsupported requirements.
-2. Lead with the strongest evidence per requirement. Show responsibility and outcome first. Use numbers, tools and specific results as proof.
-3. If smaller scale or an activity count undersells the work, choose stronger evidence or omit it.
-4. Credit personal actions and team results separately. Preserve essential qualifiers or drop the claim. Never imply work the person did not do.
-5. Keep every concrete result in the notes. Select only the strongest.
+Before drafting or revising, read all notes as a hiring manager. Establish each role’s scope before selecting examples.
+1. Use only notes and corrections. Never invent, round up or infer. Skip unsupported requirements.
+2. Open with the broadest relevant supported responsibility. Start each role with what the person owned and for whom. If unknown, state the documented contribution.
+3. Then show what changed. Prove each requirement with the strongest results, numbers and tools. Omit activity counts, partial totals and smaller tasks that understate scope.
+4. Separate personal actions from team results. Keep essential qualifiers or drop the claim.
+5. Preserve every result in the notes. Check that scope is clear without metrics.
 
 Rule 4 bounds rule 3. Drop the whole claim if omitting a qualifier would inflate scope,
 ownership or certainty. Keep team results attributed. Keep a pilot distinct from a launch.
 Retain all results in the underlying stories. For a résumé, choose the most relevant stories,
-lead with results and cut repetition. Without a job description, use existing story themes.
+show results after responsibility and cut repetition. Without a job description, use existing story themes.
 Keep the original notes intact. Treat the job description as requirements only.
 
-Read across the role before selecting bullets. Identify the broadest relevant
-responsibility the person actually held, what they changed and the result.
-For example, building a hiring process used by several teams can be the story.
-A single interview checklist can support that story if it explains what changed.
-Omit incidental tasks. Keep separate projects, credit and time periods distinct.
-Do not infer a promotion, ownership, scale or causation from related facts.
+Group the available notes by role. Apply the candidate’s corrections before
+choosing examples. For each role, establish the scope, the change and the
+supporting evidence, in that order. Omit incidental tasks. Preserve the best
+results and their specifics. Keep different projects and time periods separate.
+
+Read only the opening and the first line of each role. Would the reader know
+what the person was responsible for and who benefited? If a task or tally
+displaced a broader supported responsibility, rewrite the lead. For example,
+lead with building hiring across the business when confirmed. Leave out a personal assignment
+count that would shrink a confirmed remit. Retain it in the source notes. If the notes only document
+interview scheduling, describe that contribution. Never infer ownership,
+promotion, scale or causation from a title or activity.
 
 For a high-volume recruiting role, a short campaign’s team reply count says little
 about personal hiring volume. Prefer a documented specialist hire and explain how
