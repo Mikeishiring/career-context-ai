@@ -205,7 +205,7 @@ def render_resume_markdown(snapshot: dict[str, Any]) -> str:
     def append_work(item: dict[str, Any], indent: str = "") -> None:
         suffix = "_l1" if tier == "L1" else ""
         date = item.get("period_label") or item.get("period")
-        heading = f"{indent}- **{item['title']}**" + (f" ({date})" if date else "")
+        heading = f"{indent}- {item['title']}" + (f" ({date})" if date else "")
         parts = []
         for key in ("summary", "outcome", "shared_credit"):
             fact = " ".join((item.get(key + suffix) or "").split())

@@ -111,12 +111,16 @@ Keep private L1 accounts complete, including limits, corrections and shared cred
 Apply the following rules when selecting facts for shareable accounts and when drafting,
 tailoring or revising a résumé, including after an import or a follow-up.
 
-Before drafting or revising, read all notes as a hiring manager. Establish each role’s scope before selecting examples.
-1. Use only notes and corrections. Never invent, round up or infer. Skip unsupported requirements.
-2. Open with the broadest relevant supported responsibility. Start each role with what the person owned and for whom. If unknown, state the documented contribution.
-3. Then show what changed. Prove each requirement with the strongest results, numbers and tools. Omit activity counts, partial totals and smaller tasks that understate scope.
-4. Separate personal actions from team results. Keep essential qualifiers or drop the claim.
-5. Preserve every result in the notes. Check that scope is clear without metrics.
+What can readers trust this person to do?
+1. Read everything. Use only notes and corrections. Never invent, round up or infer. Skip unsupported requirements. Exclude confidential details, including individual compensation.
+2. Open with responsibility and judgment. Establish each role’s scope. Save examples for bullets. Omit administrative tallies, reply counts and campaign hire counts.
+3. Group by capability. Choose up to five distinct stories per role. Prioritise original systems and tools. Keep each requirement’s strongest numbers, tools and results.
+4. Separate personal actions from team results. Keep essential qualifiers or drop the claim. Preserve every result in the notes.
+5. Cut filler and repetition. Flat bullets, no inline bold. Separate independent projects. Recheck facts.
+
+For a full draft, use [Clarity](references/clarity/SKILL.md) to identify the reader's decision and the candidate's own evidence. Review the draft with [Humanizer](references/humanizer/SKILL.md) for repetitive openings, filler and decorative bold. These are editorial passes only. Keep the requested structure and verify every claim against the permitted notes. Never add a story from an example or an earlier conversation. If these references are unavailable, use the five rules above.
+
+Bundled under MIT with the original licenses, [Clarity 0.2.1](https://github.com/addyosmani/clarity/tree/e27ceeff60368cf6966b4ea00a5b9b36418ee9a0) and [Humanizer 4.0.0](https://github.com/blader/humanizer/tree/a32f24407364c74c812b43c15926d638bee1e072) stay local. The API, MCP and export prompts use the compact rules and need no external downloads.
 
 Rule 4 bounds rule 3. Drop the whole claim if omitting a qualifier would inflate scope,
 ownership or certainty. Keep team results attributed. Keep a pilot distinct from a launch.
