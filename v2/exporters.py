@@ -192,8 +192,12 @@ def render_resume_markdown(snapshot: dict[str, Any]) -> str:
     for r in snapshot.get("roles", []):
         org = f", {r['organization']}" if r.get("organization") else ""
         period = r.get("period_label") or r.get("period") or ""
-        lines.append(f"### {r['title']}{org} ({period})")
-        lines.append("")
+        dates = f" ({period})" if period else ""
+        lines.extend([f"### {r['title']}{org}{dates}", ""])
+        # Only the private tier contains role summaries. Never reconstruct one from tasks.
+        scope = (r.get("summary_l1") or "").strip() if tier == "L1" else ""
+        if scope and scope != overview:
+            lines.extend([scope, ""])
     lines += ["## Selected Work", ""]
     top_level, children_by_parent = _group_episode_hierarchy(snapshot.get("episodes", []))
     # This is a verbatim outline, not an AI rewrite. Keep each result and

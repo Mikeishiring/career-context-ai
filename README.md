@@ -132,7 +132,7 @@ python -m v2.career mcp ~/.career-context/career.sqlite --tier L1 --rw
 python -m v2.career mcp ~/.career-context/career.sqlite --tier L2
 ```
 
-Studio’s résumé prompt, the AI context packs and the MCP prompt named `career_resume` use the same five writing rules. Pass the optional `job` argument to tailor a draft. The prompt alone contains no vault data. Supply the selected evidence at the appropriate privacy tier. The writer considers what an experienced hiring manager for that role would learn from each detail. It keeps the full record intact and selects the strongest examples for the draft. It must keep any context that affects the meaning of a claim or omit the claim.
+Studio’s résumé prompt, the AI context packs and the MCP prompt named `career_resume` use the same five writing rules. Pass the optional `job` argument to tailor a draft. The prompt alone contains no vault data. Supply the selected evidence at the appropriate privacy tier. The writer establishes the scope of each role before selecting examples. The opening and first line of each role should make the responsibility clear even without the metrics. When ownership is unknown, the draft describes the documented contribution. It must keep any context that affects the meaning of a claim or omit the claim.
 
 The Markdown résumé export formats the selected evidence directly. It keeps results and shared credit together without embedding AI instructions. Use the writing prompt when you want an assistant to tailor the wording.
 

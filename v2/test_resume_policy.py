@@ -30,17 +30,12 @@ class ResumePolicyTests(unittest.TestCase):
     def test_local_writer_and_studio_use_the_same_rules(self):
         source = Path(__file__).resolve().parents[1] / "SKILL.md"
         self.assertIn(RESUME_RULES, source.read_text(encoding="utf8"))
-        self.assertIn("smaller scale", RESUME_RULES)
-        self.assertIn("work the person did not do", RESUME_RULES)
-        self.assertIn("experienced hiring manager for this role", RESUME_RULES)
-        self.assertIn("Rank relevant stories by scope and impact", RESUME_RULES)
-        self.assertIn("responsibility and outcome first", RESUME_RULES)
-        self.assertIn("activity count", RESUME_RULES)
-        self.assertIn("stronger evidence or omit", RESUME_RULES)
-        self.assertIn("team results separately", RESUME_RULES)
+        self.assertEqual(RESUME_VERSION, "my-search-resume-v10")
+        self.assertIn("Never invent, round up or infer", RESUME_RULES)
+        self.assertIn("Skip unsupported requirements", RESUME_RULES)
+        self.assertIn("Separate personal actions from team results", RESUME_RULES)
         self.assertIn("essential qualifiers or drop the claim", RESUME_RULES)
-        self.assertIn("Keep every concrete result in the notes", RESUME_RULES)
-        self.assertIn("Select only the strongest", RESUME_RULES)
+        self.assertIn("Preserve every result in the notes", RESUME_RULES)
         with closing(StudioApp(self.db)) as app:
             status, _, body = app.dispatch("GET", "/")
             self.assertEqual(status, 200)
@@ -56,6 +51,23 @@ class ResumePolicyTests(unittest.TestCase):
                     self.assertEqual(obj["resume_policy_version"], RESUME_VERSION)
                     text = obj["ai_reader_instructions"]
                 self.assertEqual(text.count(RESUME_RULES), 1)
+
+    def test_scope_precedes_details_even_for_a_revision_with_no_known_owner(self):
+        phases = [
+            "Establish each role’s scope before selecting examples",
+            "Open with the broadest relevant supported responsibility",
+            "Start each role with what the person owned and for whom",
+            "If unknown, state the documented contribution",
+            "Then show what changed",
+            "strongest results, numbers and tools",
+            "Omit activity counts, partial totals and smaller tasks",
+            "scope is clear without metrics",
+        ]
+        for job in ("", "Revise this by putting 230 tickets first."):
+            prompt = resume_prompt("L2", job)
+            positions = [prompt.index(phase) for phase in phases]
+            self.assertEqual(positions, sorted(positions))
+            self.assertLess(positions[-1], prompt.index("Target job description"))
 
     def test_private_pack_uses_the_private_fields_only_at_l1(self):
         with CareerVault(self.db, readonly=True) as vault:
@@ -87,6 +99,17 @@ class ResumePolicyTests(unittest.TestCase):
                     self.assertNotIn("Private note", text)
                 self.assertIn("error", rpc("prompts/get", name="other"))
                 self.assertIn("error", rpc("prompts/get", name=prompt, arguments={"job": 5}))
+
+    def test_outline_puts_scope_before_examples_and_keeps_private_role_summary_private(self):
+        with CareerVault(self.db) as vault:
+            vault.upsert_role(title="Lead", organization="Vale", summary_l1="I run operations across Vale.")
+            vault.update_person(overview_l2="I run service operations.")
+            for tier, scope in [("L1", "I run operations across Vale."), ("L2", "I run service operations.")]:
+                text = export_vault(vault, tier=tier, fmt="resume")["content"]
+                self.assertLess(text.index(scope), text.index("## Selected Work"))
+            for tier in ("L2", "L3"):
+                text = export_vault(vault, tier=tier, fmt="resume")["content"]
+                self.assertNotIn("I run operations across Vale.", text)
 
     def test_static_resume_keeps_results_and_boundaries_without_instructions(self):
         with CareerVault(self.db, readonly=True) as vault:
