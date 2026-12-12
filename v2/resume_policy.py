@@ -1,13 +1,13 @@
 """Trusted writing guidance for résumé handoffs, independent of imported data."""
 from __future__ import annotations
 
-RESUME_VERSION = "my-search-resume-v8"
-RESUME_RULES = """Before drafting or revising, judge each fact as an experienced hiring manager for this role would.
-1. Use only the person's notes and corrections. Do not add, round up or infer. Skip unsupported requirements.
-2. Lead with the strongest evidence for each requirement, including meaningful numbers, tools and results.
-3. If a smaller scale, activity count or peripheral detail undersells relevant work, choose stronger evidence or omit that detail.
-4. Credit personal actions directly and team results separately. Preserve scope and essential qualifiers or drop the claim. Never imply work the person did not do.
-5. Keep every concrete result in the notes. Select only the strongest for the résumé."""
+RESUME_VERSION = "my-search-resume-v9"
+RESUME_RULES = """Before drafting or revising, read all notes as an experienced hiring manager for this role. Rank relevant stories by scope and impact.
+1. Use only notes and corrections. Do not add, round up or infer. Skip unsupported requirements.
+2. Lead with the strongest evidence per requirement. Show responsibility and outcome first. Use numbers, tools and specific results as proof.
+3. If smaller scale or an activity count undersells the work, choose stronger evidence or omit it.
+4. Credit personal actions and team results separately. Preserve essential qualifiers or drop the claim. Never imply work the person did not do.
+5. Keep every concrete result in the notes. Select only the strongest."""
 
 RESUME_GUIDANCE = (
     "When drafting or revising a résumé, use only the permitted evidence. "
@@ -17,8 +17,9 @@ RESUME_GUIDANCE = (
     + "\nDrop a claim if it cannot stand without a necessary qualification. "
     "Never turn team results into personal ones, a pilot into a launch or an estimate into a measurement. "
     "Without a job description, use the existing story themes. "
-    "For each fact, ask what it proves about the work. A small team total cannot establish personal throughput. "
-    "Prefer a specific decision and its outcome when they better demonstrate the skill. Cut repetition first. Prefer one page."
+    "Read across related episodes within each role. Start with the largest relevant responsibility the notes support, "
+    "what the person changed and the outcome. Use a task only to explain that larger story. "
+    "Keep unrelated outcomes separate and never infer causation. Cut repetition first. Prefer one page."
 )
 
 
