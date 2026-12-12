@@ -33,6 +33,8 @@ class ResumePolicyTests(unittest.TestCase):
         self.assertIn("smaller scale", RESUME_RULES)
         self.assertIn("work the person did not do", RESUME_RULES)
         self.assertIn("experienced hiring manager for this role", RESUME_RULES)
+        self.assertIn("Rank relevant stories by scope and impact", RESUME_RULES)
+        self.assertIn("responsibility and outcome first", RESUME_RULES)
         self.assertIn("activity count", RESUME_RULES)
         self.assertIn("stronger evidence or omit", RESUME_RULES)
         self.assertIn("team results separately", RESUME_RULES)
