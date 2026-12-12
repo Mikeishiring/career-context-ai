@@ -15,6 +15,7 @@ from v2 import career
 from v2.db import CareerVault
 from v2.exporters import export_vault
 from v2.importers import (
+    import_uploaded_file,
     import_v1,
     parse_period,
     import_folder,
@@ -669,6 +670,84 @@ class TestCareerVaultV2(unittest.TestCase):
         self.assertEqual(gaps_after["summary"]["legalese_hits_count"], 0)
         self.assertGreater(gaps_after["depth_score"], initial_score)
 
+    def test_v1_html_recovers_private_reading_after_long_rendered_page(self) -> None:
+        packet = {
+            "schema": "career-context/v1",
+            "person": {"name": "Sam", "overview": "Original overview"},
+            "sources": [
+                {"id": "mail", "label": "Email · Slack rollout", "content": "Approved.",
+                 "locator": "Gmail message 123", "scope": "Check Slack and GitHub."},
+                {"id": "reply", "label": "Email · résumé follow-up", "content": "Reply."},
+                {"id": "note", "label": "Slack · email policy", "content": "Policy."},
+            ],
+            "collection": [{"platform": "Gmail + Slack", "status": "partial", "nextStep": "Check replies."}],
+            "accounts": [
+                {"id": "policy", "title": "Policy", "sourceRefs": ["note"]},
+                {"id": "launch", "title": "Launch", "summary": "Long account.", "outcome": "Original result.",
+                 "sharedCredit": "A teammate shipped it.", "sourceRefs": ["mail", "reply"]},
+            ],
+            "presentation": {"briefs": {"contextSha256": "a" * 64, "accounts": {"launch": ["Brief."]}}},
+        }
+        reading = {
+            "schema": "career-reading/v1", "audience": "private", "contextSha256": "a" * 64,
+            "overview": "Edited overview", "stories": [
+                {"accountId": "launch", "title": "Launching the rollout", "lead": "Edited lead.",
+                 "editorialOutcome": "Edited result."},
+                {"accountId": "missing", "title": "Removed story"},
+                {"accountId": "policy", "lead": "New policy."},
+            ],
+        }
+        raw = (f'<!doctype html>{"rendered page " * 500}'
+               f'<script id="career-context-data">{json.dumps(packet)}</script>'
+               f'<script id="career-reading-data">{json.dumps(reading)}</script>').encode()
+        v = self.vault
+        result = import_uploaded_file(v, "career.html", raw)
+        self.assertEqual(result["episodes_imported"], 2)
+        self.assertEqual(v.get_person()["overview_l1"], "Edited overview")
+        self.assertEqual(v.list_narratives("arc")[0]["summary_l1"], "Original overview")
+        self.assertEqual([row["id"] for row in v.rank_stories()["stories"]], ["launch", "policy"])
+        launch = v.get_episode("launch")
+        self.assertEqual((launch["title"], launch["summary_l1"], launch["outcome_l1"]),
+                         ("Launching the rollout", "Edited lead.", "Edited result."))
+        self.assertEqual(launch["shared_credit_l1"], "A teammate shipped it.")
+        self.assertEqual(launch["source_refs"], ["mail", "reply"])
+        self.assertFalse(launch["tiers"])
+        other = {n["id"]: n for n in v.list_narratives("telling")}
+        self.assertEqual(other["telling-account-launch"]["summary_l1"], "Long account.")
+        self.assertEqual(other["telling-account-launch"]["points"], ["Original result."])
+        self.assertEqual(other["telling-brief-launch"]["points"], ["Brief."])
+        self.assertEqual({s["id"]: s["channel"] for s in v.list_sources()},
+                         {"mail": "gmail", "reply": "email", "note": "slack"})
+        self.assertEqual(v.list_channel_scans()[0]["remaining_notes"], "Check replies.")
+        self.assertEqual(v.list_channel_scans()[0]["channel"], "gmail")
+        v.set_story_rank(["policy", "launch"])
+        before = [(s["id"], s["importance"]) for s in v.rank_stories()["stories"]]
+        import_uploaded_file(v, "career.html", raw)
+        self.assertEqual([(s["id"], s["importance"]) for s in v.rank_stories()["stories"]], before)
+
+    def test_v1_stale_reading_falls_back_to_packet_without_guessing_roles(self) -> None:
+        packet = {
+            "schema": "career-context/v1", "person": {"overview": "Current."},
+            "accounts": [{"id": "first", "title": "One", "summary": "Notes."},
+                         {"id": "both", "title": "Two", "summary": "More notes."}],
+            "presentation": {"briefs": {"contextSha256": "a" * 64, "accounts": {"first": ["Current brief."]}}},
+            "timeline": [
+                {"id": "role-a", "title": "Analyst · First", "period": "2021", "accountIds": ["first", "both"]},
+                {"id": "role-b", "title": "Manager · Second", "period": "2022", "accountIds": ["both"]},
+            ],
+        }
+        stale = {"schema": "career-reading/v1", "audience": "private", "contextSha256": "b" * 64,
+                 "overview": "Stale.", "stories": [{"accountId": "first", "lead": "Outdated."}]}
+        raw = (f'<script id="career-context-data">{json.dumps(packet)}</script>'
+               f'<script id="career-reading-data">{json.dumps(stale)}</script>').encode()
+        import_uploaded_file(self.vault, "archive.html", raw)
+        self.assertEqual(self.vault.get_person()["overview_l1"], "Current.")
+        self.assertFalse(self.vault.rank_stories()["saved"])
+        self.assertEqual(self.vault.get_episode("first")["summary_l1"], "Current brief.")
+        self.assertEqual(self.vault.get_episode("first")["role_id"], "role-a")
+        self.assertFalse(self.vault.get_episode("both")["role_id"])
+        self.assertEqual(self.vault.get_episode("both")["summary_l1"], "More notes.")
+
     def test_narratives_period_parsing_and_v1_packet_carryover(self) -> None:
         # Loose period labels read into month ranges; a note after "·" or ";" is ignored.
         self.assertEqual(parse_period("July 2022–2026 · archive"), ("2022-07", "2026-12"))
@@ -975,10 +1054,7 @@ class TestCareerVaultV2(unittest.TestCase):
             self.assertIn("meta_commentary", action_ids)
             self.assertIn("overlapping_stories", action_ids)
 
-        # Verify Studio UI ships the Five Rules resume prompt & Verification Screening framing
         ui_html = Path(__file__).with_name("ui.html").read_text(encoding="utf-8")
-        self.assertIn("Leave out a detail that describes a smaller scale", ui_html)
-        self.assertIn("Never leave something out if the resume would then claim work I did not do", ui_html)
         self.assertIn("5-minute verification question", ui_html)
 
     def test_story_parenting_migration_relay_and_exports(self) -> None:
@@ -1600,6 +1676,16 @@ class TestCareerVaultV2(unittest.TestCase):
         self.assertIn("copyWiderPrompt()", ui_html)
         self.assertIn("copyDeeperPrompt()", ui_html)
         self.assertIn("copyClaudeCodeCmd()", ui_html)
+
+
+def load_tests(loader, tests, pattern):
+    """The single-module CI entry point needs the sibling suites only outside discovery."""
+    if pattern is None:
+        from v2 import test_resume_policy, test_rounds
+
+        tests.addTests(loader.loadTestsFromModule(test_resume_policy))
+        tests.addTests(loader.loadTestsFromModule(test_rounds))
+    return tests
 
 
 if __name__ == "__main__":

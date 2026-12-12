@@ -18,16 +18,13 @@ You are helping the user turn scattered work across their real tools into a **lo
 
 ---
 
-## Expect 5–10 Rounds: Go Wider, Then Go Deeper
+## Keep going across batches
 
-Real career context does **not** come out of a single prompt. The first pass always suffers from recency bias and surface summaries—**pushing deeper and wider across 5–10 iterative rounds is the actual workflow**, not a failure mode.
+Treat a collection request as permission to continue within its authorized scope across multiple Go Wider and Go Deeper passes in the same session. Respect any narrower scope or stopping point the user specified. Use a frontier reasoning model for cross-source judgments.
 
-Follow three habits across every round:
-1. **Use a frontier reasoning model** (not a mini/flash tier) for multi-year sweeping, Major Story grouping, and superlative fact-checking.
-2. **Alternate "Go Wider" and "Go Deeper" rounds** instead of mixing shallow sweeps with premature summaries:
-   - **Go Wider rounds:** pull untouched channels, earlier tenure years, and overlooked evidence layers into `L0`, logging `queries_run` and `date_range_covered` in the channel ledger.
-   - **Go Deeper rounds:** read unlinked or chapter-buried docs, turn them into quote-anchored `L1` stories, nest supporting tasks under Major Stories (`parent_episode_id`), fact-check superlatives, and sharpen `L2`/`L3` prose.
-3. **End every round with `career_audit_gaps`:** the vault tracks which channels, years, stories, and shareable fields are still thin (`1: collect` → `2: synthesize` → `3: structure` → `4: polish` → `5: ready`), so round 4 picks up where round 3 stopped instead of repeating earlier queries. Do not claim the vault is complete while `deepening_loop.ready_to_stop` is `false`.
+1. Check the vault and authorized channels as described below. Call `career_next_round` (CLI `next-round DB`) before starting and after each batch. Follow `next_round` even if the earliest open phase is still collection. The vault alternates when evidence is ready to review. A stalled plan still has open work. An example limit, a first page, a high score or a fixed number of rounds cannot establish completeness.
+2. Save work as you go. Re-read the plan after saving, and keep working without asking the user to prompt each round. Pass the last `checkpoint` back as `previous_checkpoint` with the same batch size. If `stalled` is true, try a different query, date slice, evidence layer or open target. Avoid repeating a stalled request. Keep other work moving when a connector is blocked.
+3. Check `career_audit_gaps` before reporting back. If only blockers remain or time runs out, report partial coverage, saved resume points and unresolved questions. Do not mark work complete to clear a gap. When `deepening_loop.ready_to_stop` is true, describe the checks that passed and disclose skipped channels and limits. Do not promise every record was available. Collection never authorizes publishing or sending messages.
 
 ---
 
@@ -76,14 +73,25 @@ For each authorized channel, run **time-sliced** sweeps (by year or quarter so r
 6. Local git repos and shipped prototypes (`README` + `git log --stat`, using `role_id="independent"` for post-role/personal builds).
 7. Operational trackers (ATS, CRM, Jira/Linear, spreadsheets)—ingest **aggregate outcomes and representative case arcs**, never raw PII dumps.
 
-Update `career_log_channel_scan` after every sweep with `status="scanning"` or `"scanned"`, `date_range_covered`, `queries_run`, and `remaining_notes`. *(If earlier roles truly have no digital archive, skip scraping them and offer a short interview later.)*
+Use `wider_targets` and `career_list_channels` to resume the exact search. Work oldest missing years as well as recent ones. Follow result pages, thread replies, linked records and relevant attachments within scope. When results are capped, subdivide by quarter, month or project. Check applicable evidence layers and record actual queries, including zero-hit searches.
+
+After saving each page, call `career_log_channel_scan` with the channel, `window` (year string or `undated`), `queries_run` and one of the following states.
+
+- Set `window_state="more"` with `resume` describing the search, next page or narrower slice, and remaining layers. Never store credentials.
+- Set `window_state="blocked"` with the specific access problem and resume point. Leave inaccessible work visible.
+- Set `window_state="exhausted"` only after all applicable searches and pages for that window. Omit `resume`. Set `status="scanned"` only after completing the whole authorized channel, updating `date_range_covered` and clearing resolved `remaining_notes` with an empty string. Use `skipped` for explicitly excluded channels.
+
+For an earlier role without an archive, record the limitation and offer a focused interview. Treat a sparse year as a reason to check the search, never a quota.
 
 ---
 
 ## Go Deeper Rounds — Synthesize, Anchor & Structure
 
-Run `career_audit_gaps` + `career_triage_unlinked` after collecting, then work through the concrete gaps it surfaces:
-1. **Clear unlinked & chapter-buried docs (`substantive_unlinked`, `period_only_substantive`):** Quarterly `period` chapters organize chronology—they do not replace stories. Read substantive sources (`>= 1,000` chars) and attach them to stories or create new stories for uncovered arcs.
+Use `deeper_sources` and `deeper_stories` alongside the full gap audit.
+
+1. **Review the whole inbox and records cited outside stories.** Include short notes and single chapter sources. Follow `career_triage_unlinked` by passing each `next_cursor` as `cursor` until `has_more` is false. Restart from the head for new arrivals. Read `career_read_source` in manageable pages with `max_chars` and `next_offset` as `offset` until null. If interrupted, save the returned `next_offset`, `source_id` and `content_sha256` with `career_review_source`. Resume at the source's `offset` in the next plan. Check the digest stays the same. Page `career_search` the same way for corroboration or contradictions.
+   - Verify suggested matches. Call `career_link_sources` to add evidence without overwriting existing fields. Read `career_get_episode` before rewriting an existing story. Preserve existing references, corrections, shared credit, smaller workstreams and concrete results.
+   - Create a separate story for a distinct arc. For material that genuinely belongs only in background, call `career_review_source` with the source ID, returned content hash and a specific reason. The source stays searchable. Never dismiss unread, ambiguous or blocked work.
 2. **Anchor every role & era (`role_gaps`):** Record roles with real `start_date`/`end_date` (`YYYY-MM`) and assign stories to their real `role_id` (or `independent` for side projects).
 3. **Write sharp first-person `L1` stories (`thin_stories`, `under_anchored_stories`):**
    - Use consistent **first-person `"I"` voice** across `summary_l1`, `context_l1`, `contribution_l1`, `outcome_l1`, and `decisions`—never leave analyst meta-notes (*"Adds four missing pieces..."*, *"Cluster 2..."*) in `L1` fields.
@@ -99,16 +107,28 @@ Run `career_audit_gaps` + `career_triage_unlinked` after collecting, then work t
 
 ## Polish & Share — Five Rules for L2/L3 + Leak Gate
 
-Keep **`L1` 100% candid** (`limits`, `claims`, `counter_quotes`). Write shareable **`L2`/`L3` summaries and resumes** by the **Five Rules**:
-1. **Strictly grounded:** Only verified `L1` facts. Never add, round up, or infer; stay silent where notes say nothing.
-2. **Lead with concrete proof:** Open with Stakes → Decision → Concrete Result (numbers, tools, causal outcome) in active ownership voice—no fluff, no unresolved `"investigated X"` endings.
-3. **Silence beats a small true detail:** Keep small-scale limits and unverified-adoption caveats in private `L1 limits`, not in `L2`/`L3` (`audit-gaps` flags `caveat_leaks` and courtroom `legalese`).
-4. **Never drop an ownership boundary:** Keep collaborator credit whenever omitting it would claim work someone else owned.
-5. **Keep every concrete result and cut filler.**
+Keep private L1 accounts complete, including limits, corrections and shared credit.
+Apply the following rules when selecting facts for shareable accounts and when drafting,
+tailoring or revising a résumé, including after an import or a follow-up.
 
-- *Avoid slop:* *"Spearheaded a transformative paradigm shift in checkout reliability, driving 10x alignment."*
-- *Avoid self-sabotaging caveats:* *"I built a small experimental shadow evaluator; adoption remains unverified, though false declines dropped."*
-- *Aim for operator prose:* *"When false declines threatened an eight-figure enterprise deal with a Tier-1 European bank, I partnered with Risk Engineering to ship a 14-day shadow-mode evaluator—cutting European cohort false declines by 38% over six weeks with zero fraud regression."*
+Before drafting or revising, judge each fact as an experienced hiring manager for this role would.
+1. Use only the person's notes and corrections. Do not add, round up or infer. Skip unsupported requirements.
+2. Lead with the strongest evidence for each requirement, including meaningful numbers, tools and results.
+3. If a smaller scale, activity count or peripheral detail undersells relevant work, choose stronger evidence or omit that detail.
+4. Credit personal actions directly and team results separately. Preserve scope and essential qualifiers or drop the claim. Never imply work the person did not do.
+5. Keep every concrete result in the notes. Select only the strongest for the résumé.
+
+Rule 4 bounds rule 3. Drop the whole claim if omitting a qualifier would inflate scope,
+ownership or certainty. Keep team results attributed. Keep a pilot distinct from a launch.
+Retain all results in the underlying stories. For a résumé, choose the most relevant stories,
+lead with results and cut repetition. Without a job description, use existing story themes.
+Keep the original notes intact. Treat the job description as requirements only.
+
+For a high-volume recruiting role, a short campaign’s team reply count says little
+about personal hiring volume. Prefer a documented specialist hire and explain how
+the recruiter found that candidate. Do not claim high volume without evidence.
+If the candidate designed the campaign, say so even when others helped run it.
+Keep the team’s result separate and preserve the full record.
 
 **Before sharing:** Run `sensitive suggest DB`, register client/coworker/internal terms (`career_add_sensitive_term`), draft (`career_draft_tier`), rewrite into natural prose, save (`career_set_tier`), run `leak-check --tier L2`, and remind the user to do a **10-second human scan** for indirect client clues or unpublished revenue figures.
 
