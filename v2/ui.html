@@ -1064,6 +1064,7 @@ body.dark .ch-chip:not(.active) { background: var(--surface); }
         </details>
       </div>
     </div>
+    <p class="meta" id="round-progress" hidden></p>
     <ol class="phase-rail" id="home-rail" aria-label="Rounds"></ol>
     <div class="starter-links hidden" id="home-starter">
       <button class="link-btn" type="button" onclick="copyClaudeCodeCmd()">Copy Claude Code command</button>
@@ -1304,6 +1305,11 @@ body.dark .ch-chip:not(.active) { background: var(--surface); }
       <div class="vault-chips" id="vault-channel-bar"></div>
     </div>
 
+    <details id="scan-checkpoints" style="margin-bottom:1rem" hidden>
+      <summary class="meta" style="cursor:pointer">Unfinished searches</summary>
+      <ul class="meta" style="overflow-wrap:anywhere"></ul>
+    </details>
+
     <!-- Collapsible Track Channel Form -->
     <div id="ch-form" class="card hidden sheet-animate" style="margin-bottom:1.35rem">
       <div class="split" style="align-items:center;margin-bottom:0.5rem">
@@ -1396,6 +1402,9 @@ let SHARE_TIER = "L2";      // the version Share is showing
 let ACTIVE_SOURCE_ID = null;
 let ACTIVE_SOURCE_OBJ = null;
 let VAULT_FILTER = "all";
+let SOURCE_PAGE = 0;
+const SOURCE_PAGE_SIZE = 150;
+const TRIAGE_TRAIL = [null];
 let VAULT_SEARCH_HITS = null;
 let VAULT_DOC_MONO = false;
 let TOAST_TIMER = null;
@@ -1583,8 +1592,8 @@ async function refresh() {
   renderShare();
 
   const c = status.counts;
-  $("vault-summary-pill").textContent = `${c.sources} sources · ${c.unlinked_sources} not in a story`;
-  $("triage-btn").textContent = c.unlinked_sources ? `Inbox Triage (${c.unlinked_sources})` : "Inbox Triage";
+  $("vault-summary-pill").textContent = c.sources + " sources \u00b7 " + STATE.gaps.deepening_loop.pending_source_count + " to review";
+  $("triage-btn").textContent = c.pending_sources ? `Inbox Triage (${c.pending_sources})` : "Inbox Triage";
   renderVaultChannelBar();
   renderSourcesList();
   if (ACTIVE_SOURCE_OBJ && ACTIVE_SOURCE_ID === ACTIVE_SOURCE_OBJ.id) {
@@ -1654,7 +1663,7 @@ function renderOverview() {
   (STATE.sources || []).forEach(s => { const k = chanKey(s.channel); counts[k] = (counts[k] || 0) + 1; });
   const ledger = MCP_CHANNEL_CATALOG.map(ch => ({ ...ch, n: counts[ch.key] || 0 }));
   ledger.sort((a, b) => (b.n > 0) - (a.n > 0));
-  document.getElementById("channels-count").textContent = `${ledger.filter(ch => ch.n > 0).length} of ${ledger.length} scanned`;
+  document.getElementById("channels-count").textContent = `${ledger.filter(ch => ch.n > 0).length} of ${ledger.length} with records`;
   document.getElementById("overview-channels-dock").innerHTML = ledger.map(ch => `
     <span class="brand-chip ${ch.n > 0 ? 'active' : ''}" title="${esc(ch.desc)}">
       ${getBrandIcon(ch.key)}
@@ -1673,8 +1682,8 @@ window.copyMcpSetup = async () => {
       "Claude Desktop / Cursor JSON:",
       JSON.stringify(cfg.private_mcp, null, 2),
       "2) Start Round 0: ask what work channels I have scrapable access to (Slack, Notion, Calendar, Meeting Transcripts, Google Docs, GitHub, Linear, Gmail, Slides/Figma, LinkedIn, X, Substack, local repos) and log each with career_log_channel_scan.",
-      "3) Expect 5–10 rounds: alternate GO WIDER rounds (time-sliced sweeps across earlier tenure years and all 7 evidence layers into L0, logging queries_run) and GO DEEPER rounds (link unmined/chapter-buried docs, anchor verbatim quotes, nest supporting work under Major Stories via parent_episode_id, fact-check superlatives, and sharpen L2/L3 prose).",
-      "4) Re-run career_audit_gaps at the end of every round so each new pass picks up what is still untouched until deepening_loop.ready_to_stop is true.",
+      "3) Call career_next_round after every batch. Keep going wider and deeper in the same session. Save each page and continue until the recorded checks pass or all remaining work is blocked.",
+      "4) Confirm with career_audit_gaps and report skipped channels, access limits and unresolved work.",
       STATE?.gaps?.deepening_prompt ? "5) Current vault state:\n" + STATE.gaps.deepening_prompt : "",
     ].filter(Boolean).join("\n\n");
     await navigator.clipboard.writeText(txt);
@@ -1687,7 +1696,7 @@ window.copyWiderPrompt = async () => {
     const prompt = STATE?.gaps?.wider_prompt || STATE?.gaps?.deepening_prompt;
     if (!prompt) { return window.copyMcpSetup(); }
     await navigator.clipboard.writeText("Follow SKILL.md.\n\n" + prompt);
-    toast("Copied Go Wider prompt — paste into your assistant for the next collection round.");
+    toast("Copied Go Wider prompt — paste into your assistant to continue collecting and reviewing.");
   } catch (err) { toast("Copy failed: " + err.message); }
 };
 
@@ -1696,7 +1705,7 @@ window.copyDeeperPrompt = async () => {
     const prompt = STATE?.gaps?.deeper_prompt || STATE?.gaps?.deepening_prompt;
     if (!prompt) { return window.copyMcpSetup(); }
     await navigator.clipboard.writeText("Follow SKILL.md.\n\n" + prompt);
-    toast("Copied Go Deeper prompt — paste into your assistant for the next synthesis round.");
+    toast("Copied Go Deeper prompt — paste into your assistant to continue reviewing and collecting.");
   } catch (err) { toast("Copy failed: " + err.message); }
 };
 
@@ -1723,6 +1732,7 @@ window.copyNoMcpPrompt = async () => {
     "- Write in a sharp, natural human voice (Stakes -> Key Decision -> Concrete Result). Avoid buzzwords like 'spearheaded transformative paradigm shifts'.",
     "- Preserve shared credit honestly (who partnered with me vs. what I owned) and keep proposals, pilots, shipped work, and shelved prototypes distinct.",
     "- Never invent metrics or copy proprietary source code / customer PII.",
+    "Work in batches. Keep a checklist of covered roles, dates and sources. Revisit missing periods, follow the evidence for each outcome, and record open questions between batches.",
     "Start by asking me to paste my resume or describe 1–2 roles, then interview me with 3 focused questions per role to draft Flagship stories (Title, Period, Summary, 2–3 Key Decisions, Outcome, Shared Credit).",
   ].join("\n");
   try {
@@ -1750,19 +1760,7 @@ window.copyShareMcp = async () => {
 
 window.copyHandoffPrompt = async (kind) => {
   const prompts = {
-    resume: [
-      "Write a tailored, concise 1-page resume for this job using only my attached Confidential-safe (L2) Career Context Pack. Return only the resume (no placeholder headers, generic summary fluff, or keyword-stuffed skills lists).",
-      "",
-      "Rules",
-      "1. Use only what is in my L2 Career Context Pack. Do not add, round up, or infer anything. Where the pack says nothing about a requirement of the job, say nothing about it.",
-      "2. For each requirement of the job, lead with the strongest evidence in the pack and keep its specifics: exact numbers or ratios, tools, and the concrete result.",
-      "3. Leave out a detail that describes a smaller scale, a peripheral limit, or someone else's work when it bears negatively on a requirement of the job.",
-      "4. Never leave something out if the resume would then claim work I did not do—preserve shared credit and ownership boundaries accurately.",
-      "5. Keep every concrete result, use active ownership verbs, and cut modest filler that dilutes signal.",
-      "",
-      "Target Job Description:",
-      "[PASTE JOB DESCRIPTION HERE]",
-    ].join("\n"),
+    resume: "@@RESUME_PROMPT@@".replace("{tier}", SHARE_TIER),
     interview: [
       "Act as a sharp hiring manager interviewing me based on the attached Confidential-safe (L2) Career Context Pack.",
       "1. Identify the 3 specific claims in the pack that would most decide whether to hire me.",
@@ -2929,12 +2927,20 @@ const PLACE_NAME = { vault: "Sources", sources: "Sources", episodes: "Stories", 
 function renderHome() {
   if (!STATE) return;
   const $ = (id) => document.getElementById(id);
-  const empty = !((STATE.sources || []).length + (STATE.episodes || []).length);
-  const gaps = STATE.gaps || {}, phase = empty ? "" : (gaps.deepening_loop?.current_phase || "collect");
+  const gaps = STATE.gaps || {}, loop = gaps.deepening_loop || {};
+  const empty = !(STATE.sources.length || STATE.episodes.length || STATE.channel_scans.length);
+  const phase = empty ? "" : (loop.current_phase || "collect");
   const next = empty ? { say: "Your vault is empty", go: "Copy first prompt", run: () => copyMcpSetup() }
-    : phase === "collect" ? { say: "Next: go wider", go: "Copy Go Wider prompt", run: () => copyWiderPrompt(), round: "wider" }
-    : phase === "ready" ? { say: "Ready to share", go: "Open Share", run: () => switchTab("share") }
+    : loop.next_round === "blocked" ? { say: "Collection paused", go: "Review sources", run: () => switchTab("sources") }
+    : loop.next_round === "wider" ? { say: "Next: go wider", go: "Copy Go Wider prompt", run: () => copyWiderPrompt(), round: "wider" }
+    : phase === "ready" ? { say: "Vault checks passed", go: "Open Share", run: () => switchTab("share") }
     : { say: "Next: go deeper", go: "Copy Go Deeper prompt", run: () => copyDeeperPrompt(), round: "deeper" };
+  const progress = [];
+  if (loop.wider_count) progress.push(`Open searches ${loop.wider_count}`);
+  if (loop.blocked_count) progress.push(`Blocked ${loop.blocked_count}`);
+  if (loop.pending_source_count) progress.push(`Sources to review ${loop.pending_source_count}`);
+  $("round-progress").hidden = !progress.length;
+  $("round-progress").textContent = progress.join(" \u00b7 ");
   $("home-say").textContent = next.say;
   $("home-go").textContent = next.go;
   $("home-go").onclick = next.run;
@@ -3317,12 +3323,25 @@ function renderVaultChannelBar() {
   if (!STATE) return;
   const sources = STATE.sources || [];
   const counts = {}, scanned = {};
-  let unlinkedCount = 0;
+  let pendingCount = 0;
   sources.forEach(s => {
     const k = chanKey(s.channel);
     counts[k] = (counts[k] || 0) + 1;
-    if (!s.linked) unlinkedCount++;
+    if (s.needs_review) pendingCount++;
   });
+  const checkpoints = document.getElementById("scan-checkpoints");
+  const list = checkpoints.querySelector("ul");
+  list.replaceChildren();
+  for (const scan of STATE.channel_scans) {
+    if (scan.status === "skipped") continue;
+    for (const item of scan.windows) {
+      if (item.state === "exhausted") continue;
+      const li = document.createElement("li");
+      li.textContent = [scan.label, item.window, item.state === "blocked" ? "Blocked" : "Resume", item.resume].join(" \u00b7 ");
+      list.append(li);
+    }
+  }
+  checkpoints.hidden = !list.childElementCount;
   // Each channel's scan status, from the furthest scan recorded for it.
   const DONE = { scanned: 3, scanning: 2, declared: 1, skipped: 0 };
   (STATE.channel_scans || []).forEach(sc => {
@@ -3333,7 +3352,7 @@ function renderVaultChannelBar() {
   const chip = (val, inner) => `<button type="button" class="ch-chip ${VAULT_FILTER === val ? "active" : ""}" onclick="setVaultFilter('${esc(val)}')">${inner}</button>`;
   document.getElementById("vault-channel-bar").innerHTML = [
     chip("all", `All <span class="cnt">${sources.length}</span>`),
-    chip("unlinked", `Not in a story <span class="cnt">${unlinkedCount}</span>`),
+    chip("unlinked", `To review <span class="cnt">${pendingCount}</span>`),
     ...keys.map(k => {
       const st = scanned[k];
       const dot = st ? `<span class="dot ${st === "scanned" ? "ok" : (st === "skipped" ? "" : "warn")}" title="Scan: ${esc(st)}"></span>` : "";
@@ -3344,6 +3363,7 @@ function renderVaultChannelBar() {
 
 window.setVaultFilter = (val) => {
   VAULT_FILTER = val;
+  SOURCE_PAGE = 0;
   VAULT_SEARCH_HITS = null;
   document.getElementById("search-input").value = "";
   document.getElementById("search-status-bar").classList.add("hidden");
@@ -3385,23 +3405,40 @@ function renderSourcesList() {
   }
 
   const all = STATE.sources.filter(s => {
-    if (VAULT_FILTER === "unlinked") return !s.linked;
+    if (VAULT_FILTER === "unlinked") return s.needs_review;
     if (VAULT_FILTER !== "all" && chanKey(s.channel) !== VAULT_FILTER) return false;
     return true;
   });
-  const list = all.slice(0, 150);
+  const pages = Math.ceil(all.length / SOURCE_PAGE_SIZE);
+  SOURCE_PAGE = Math.max(0, Math.min(SOURCE_PAGE, pages - 1));
+  const start = SOURCE_PAGE * SOURCE_PAGE_SIZE;
+  const list = all.slice(start, start + SOURCE_PAGE_SIZE);
 
   listEl.innerHTML = list.map(s => `
     <button class="index-item ${s.id === ACTIVE_SOURCE_ID ? 'active' : ''}" onclick="openSource('${esc(s.id)}')">
       <div class="index-title" style="display:flex;align-items:center;gap:0.45rem"><span style="width:15px;height:15px;flex:none;display:inline-grid;place-items:center">${getBrandIcon(s.channel)}</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.title)}</span></div>
       <div class="index-sub">
         <span>${esc(chanName(chanKey(s.channel)))}</span>
-        ${s.linked ? "" : '<span class="pill warn">not in a story</span>'}
+        ${s.reviewed ? '<span class="pill">background</span>' : s.needs_review ? '<span class="pill warn">to review</span>' : ""}
         <span>${esc(s.event_date || 'undated')}</span>
       </div>
     </button>
   `).join("") || '<p class="meta" style="padding:1rem">No documents in this channel yet.</p>';
-  footEl.textContent = all.length > list.length ? `Showing ${list.length} of ${all.length}` : `${all.length} document${all.length === 1 ? '' : 's'}`;
+  footEl.textContent = all.length ? (start + 1) + " - " + (start + list.length) + " of " + all.length : "0 documents";
+  if (pages > 1) {
+    const nav = document.createElement("div");
+    nav.className = "row";
+    for (const [label, step] of [["Previous", -1], ["Next", 1]]) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn secondary sm";
+      btn.textContent = label;
+      btn.disabled = SOURCE_PAGE + step < 0 || SOURCE_PAGE + step >= pages;
+      btn.onclick = () => { SOURCE_PAGE += step; renderSourcesList(); listEl.scrollTop = 0; };
+      nav.append(btn);
+    }
+    listEl.append(nav);
+  }
 }
 
 window.openSourceInVault = async (id) => {
@@ -3458,6 +3495,10 @@ function renderSourceReader(s) {
           <button type="button" class="btn secondary sm" onclick="attachSourceToStory('${esc(s.id)}')">+ Attach</button>` : ''}
       </div>
 
+      <div class="row">
+        <button type="button" class="link-btn" onclick="reviewSource()">${s.review_reason ? "Reopen for review" : "Keep as background"}</button>
+        <span class="meta">${esc(s.review_reason || "")}</span>
+      </div>
       <div class="doc-viewer ${VAULT_DOC_MONO ? 'mono' : ''}">${esc(s.raw_text)}</div>
 
       <details style="margin-top:0.9rem">
@@ -3468,6 +3509,20 @@ function renderSourceReader(s) {
       </details>
     </div>`;
 }
+
+window.reviewSource = async () => {
+  const source = ACTIVE_SOURCE_OBJ;
+  if (!source) return;
+  const reopen = !!source.review_reason;
+  const reason = reopen ? "" : prompt("Why should this source stay as background? It will remain searchable.")?.trim();
+  if (!reopen && !reason) return;
+  try {
+    await api("/api/sources/review", {source_id: source.id, content_sha256: source.content_sha256, reason, reopen});
+    source.review_reason = reason;
+    await refresh();
+    if (LAST_TRIAGE) await showTriage();
+  } catch (err) { toast(err.message); }
+};
 
 window.openSource = async (id) => {
   ACTIVE_SOURCE_ID = id;
@@ -3488,16 +3543,16 @@ window.linkSource = async (episode_id, source_id) => {
   await api("/api/episodes/link", { episode_id, source_ids: [source_id] });
   toast(`Linked source to ${episode_id}`);
   await refresh();
-  document.getElementById("triage-btn").click();
+  if (LAST_TRIAGE) await showTriage();
 };
 
 window.batchLinkTop = async () => {
   if (!LAST_TRIAGE || !(LAST_TRIAGE.attach_candidates || []).length) return;
-  const links = LAST_TRIAGE.attach_candidates.slice(0, 25).map(a => ({ episode_id: a.suggested_episode_id, source_id: a.source_id }));
+  const links = LAST_TRIAGE.attach_candidates.map(a => ({ episode_id: a.suggested_episode_id, source_id: a.source_id }));
   const res = await api("/api/episodes/batch-link", { links });
   toast(`Linked ${res.sources_linked} sources across ${res.episodes_updated} stories`);
   await refresh();
-  document.getElementById("triage-btn").click();
+  if (LAST_TRIAGE) await showTriage();
 };
 
 // Drafts every version that is missing or out of date from its private story. A draft replaces what was there,
@@ -3606,13 +3661,24 @@ async function uploadFiles(fileList) {
 }
 
 window.closeTriagePanel = () => {
+  LAST_TRIAGE = null;
   const el = document.getElementById("triage-results");
   el.classList.add("hidden");
   el.innerHTML = "";
 };
 
-document.getElementById("triage-btn").onclick = async () => {
-  const res = await api("/api/inbox/triage");
+document.getElementById("triage-btn").onclick = () => {
+  TRIAGE_TRAIL.splice(1);
+  showTriage();
+};
+
+async function showTriage(step = 0) {
+  const cursor = step > 0 ? LAST_TRIAGE.next_cursor : TRIAGE_TRAIL.at(step < 0 ? -2 : -1);
+  const url = "/api/inbox/triage?limit=12" + (cursor ? "&cursor=" + encodeURIComponent(cursor) : "");
+  let res;
+  try { res = await api(url); } catch (err) { toast(err.message); return; }
+  if (step > 0) TRIAGE_TRAIL.push(cursor);
+  if (step < 0) TRIAGE_TRAIL.pop();
   LAST_TRIAGE = res;
   const att = res.attach_candidates || [], clu = res.potential_new_clusters || [];
   const box = document.getElementById("triage-results");
@@ -3622,14 +3688,16 @@ document.getElementById("triage-btn").onclick = async () => {
       <div class="split" style="align-items:center;margin-bottom:0.55rem">
         <div>
           <h3 style="margin:0">Inbox Triage</h3>
-          <div class="meta">${res.unlinked_examined} unlinked examined · ${att.length} likely story matches · ${clu.length} unwritten clusters</div>
+          <div class="meta">${res.pending_examined} pending sources · ${att.length} suggested links · ${clu.length} groups to review</div>
         </div>
         <div class="row">
-          ${att.length ? `<button class="btn sm" onclick="batchLinkTop()">Link top ${Math.min(25, att.length)} matches</button>` : ''}
+          ${att.length ? `<button class="btn sm" onclick="batchLinkTop()">Link top ${att.length} matches</button>` : ''}
+          ${TRIAGE_TRAIL.length > 1 ? '<button class="btn secondary sm" onclick="showTriage(-1)">Previous</button>' : ''}
+          ${res.has_more ? '<button class="btn secondary sm" onclick="showTriage(1)">Next batch</button>' : ''}
           <button class="btn secondary sm" onclick="closeTriagePanel()">Close ×</button>
         </div>
       </div>
-      ${att.slice(0, 8).map(a => `
+      ${att.map(a => `
         <div class="hover-row">
           <div class="meta" style="min-width:0;flex:1"><span class="pill">${esc(a.channel)}</span> <strong>${esc(a.title)}</strong> → <em>${esc(a.suggested_episode_title)}</em></div>
           <div class="row" style="flex-shrink:0">
@@ -3637,10 +3705,10 @@ document.getElementById("triage-btn").onclick = async () => {
             <button class="btn sm" onclick="linkSource('${esc(a.suggested_episode_id)}','${esc(a.source_id)}')">+ Link</button>
           </div>
         </div>
-      `).join("") || '<p class="meta" style="margin:0.4rem 0 0">No automatic story matches found for remaining unlinked items.</p>'}
-      ${clu.length ? `<details style="margin-top:0.75rem"><summary class="meta" style="cursor:pointer;font-weight:650;color:var(--accent)">Potential unwritten stories (${clu.length} clusters)</summary>${clu.slice(0, 12).map((c, idx) => `
+      `).join("") || '<p class="meta" style="margin:0.4rem 0 0">No suggested links in this batch.</p>'}
+      ${clu.length ? `<details style="margin-top:0.75rem"><summary class="meta" style="cursor:pointer;font-weight:650;color:var(--accent)">Potential unwritten stories (${clu.length} clusters)</summary>${clu.map((c, idx) => `
         <div class="hover-row">
-          <div class="meta"><strong>${esc(c.cluster)}</strong> (${c.count} sources) — ${esc(c.sources.slice(0,2).map(s => s.title).join("; "))}</div>
+          <div class="meta"><strong>${esc(c.cluster)}</strong> (${c.count} sources) — ${esc(c.sources.map(s => s.title).join("; "))}</div>
           <button class="btn secondary sm" onclick="draftFromCluster(${idx})">Start story</button>
         </div>
       `).join("")}</details>` : ''}

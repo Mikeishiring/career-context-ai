@@ -42,16 +42,28 @@ python -m v2.career setup --install cursor
 
 ---
 
-## How It Actually Works: Go Wider, Go Deeper (5–10 Rounds)
+## Go Wider and Go Deeper in one session
 
-Real career context does **not** come out of a single prompt. Every first pass has recency bias and surface summaries—**pushing wider and deeper across 5–10 short rounds is part of the process.**
+On **Home**, copy the suggested prompt into the assistant connected to your private vault. The prompt asks it to keep working across batches. The local vault tracks progress. Your assistant runs the authorized searches and decides what the evidence supports.
 
-This vault acts as your stateful compass between rounds so you never repeat yourself:
+1. **Go Wider** resumes unfinished searches and checks earlier years. Save each connector page against a channel and year. Keep a short resume note when there are more pages or a blocker. Mark a window exhausted only after checking the applicable evidence layers and reaching the end, even for searches that found nothing.
+2. **Go Deeper** reads short notes, long documents and material cited only outside stories. Verify suggestions before linking them. Keep genuine background material searchable with a review reason. A changed document needs a fresh review.
+3. **Continue** with `career_next_round` after each batch. It returns pending counts, specific source and story IDs, open searches and saved resume points. `career_audit_gaps` checks the full inventory. Its examples and the triage page size never limit the coverage check.
 
-1. **Go Wider rounds (collect into `L0`):** Point a **frontier reasoning model** (not a mini/flash tier) at [`SKILL.md`](SKILL.md) alongside your existing MCP connectors (**Slack, Notion, Google Calendar, Meeting Transcripts, Google Docs, GitHub, Linear/Jira, Gmail, LinkedIn, X, Substack**) or local exports. Sweep earlier tenure years and all **7 overlooked evidence layers** (dedicated project channels, 1:1s/reviews, commercial/budget records, exec memos, meeting transcripts, local repos, aggregate operational trackers). Large Slack exports (`> 400` messages) automatically digest into clean channel-quarter summaries (`#channel (YYYY-Q#)`).
-2. **Go Deeper rounds (synthesize & structure in `L1`):** Read unlinked and chapter-buried docs, anchor key metrics with verbatim source quotes, nest supporting workstreams (e.g., budget closeout, companion tools, follow-up tracks) under their parent **Major Story** (`parent_episode_id`), and fact-check any superlatives (`"first"`, `"only"`, `"sole"`) against the full archive.
-3. **Track what's still thin between rounds:** On Studio **Home**, click **Go wider** or **Go deeper** to copy a live prompt generated straight from `career_audit_gaps`—targeting whichever declared channels are half-scanned, which tenure years are sparse, which long docs are still unlinked, and which stories need stronger proof or leak-safe `L2`/`L3` copy.
-4. **Share cleanly (`L2` / `L3`):** Export a succinct zero-JS HTML brief for humans, download a leak-checked `agent_pack` / `agent_json` (with nested `major_stories`) for websites or someone else's AI, or expose live read-only `L2` MCP (~1 ms warm queries).
+If a session ends, use the same prompt to resume. A blocked search stays open. Passing the checks describes the recorded scope. It cannot establish what an unavailable connector, excluded channel or undocumented role might contain.
+
+### Inspect progress from the command line
+
+```sh
+python -m v2.career next-round DB
+python -m v2.career channels set DB --channel slack --window 2023 --window-state more --query "launch 2023" --resume "Read page 2 and follow replies"
+python -m v2.career triage DB --limit 20
+python -m v2.career triage DB --limit 20 --cursor CURSOR
+python -m v2.career read-source DB SOURCE_ID --max-chars 8000
+python -m v2.career audit-gaps DB
+```
+
+Replace `DB` with your vault path and `CURSOR` with the preceding page's `next_cursor`. Use `--offset` with `next_offset` for longer records. To pause mid-document, save the returned offset with `review-source DB SOURCE_ID HASH --next-offset OFFSET`. To detect a repeated batch, pass the last checkpoint to `next-round DB --previous-checkpoint CHECKPOINT`. The private assistant follows [the collection instructions](SKILL.md). The read-only sharing tools cannot access these checkpoints or source bodies.
 
 ---
 
@@ -59,7 +71,7 @@ This vault acts as your stateful compass between rounds so you never repeat your
 
 Runs at **`http://127.0.0.1:8765/`** directly over your local SQLite file (always open the URL the launcher prints rather than opening `v2/ui.html` directly):
 
-- **Home:** the next round to run (**Go wider** or **Go deeper**, one click to copy), the five rounds, a flow figure tracing every source channel into the stories it became and on to what can be shared, and the open gaps with the depth score.
+- **Home:** the next round to run (**Go wider** or **Go deeper**, one click to copy), the five phases, a flow figure tracing every source channel into the stories it became and on to what can be shared, and the open gaps with the depth score.
 - **Career:** what the vault understands about the career as a whole: your profile, a time map of roles, eras, chapters, every major story with its sub-stories and the source stream beneath them, then the roles, eras, themes and skills the work has been grouped into. Each one opens its stories.
 - **Stories:** the ranked list of major stories and their sub-stories beside the story you are reading, with its Private / Confidential-safe / Public versions as tabs, direct parent and sub-story links, sources, verified quotes and the stack rank.
 - **Share:** a live preview of the page a reader gets, for each of the three versions, with one-click download. Under **More**: the résumé, **AI Context Packs**, nested `major_stories` JSON, the read-only `L2` MCP config and prompts to hand to an AI. Blocked terms and their safe replacements sit below the preview, and a version that still contains one is held back with a link to each place it appears.
@@ -97,7 +109,12 @@ When exporting **`L2`** or **`L3`**, pick the format for your reader:
 
 ## CLI Exports, Large Slack Imports & MCP
 
+For a v1 migration, use a fresh v2 database and your private HTML archive. Studio can also import that page through **Sources**. When the embedded private reading matches the packet's edition, the first import keeps its overview, story order, titles, leads and outcomes. The longer accounts remain available under **Other tellings**. A JSON packet can supply the briefs but lacks the HTML reading. Review any unassigned stories and missing evidence links before sharing.
+
 ```sh
+# Import the selected evidence and stories in a v1 archive
+python -m v2.career ingest ~/.career-context/migrated.sqlite --channel v1 --path ./CAREER-CONTEXT.html
+
 # Import a multi-year Slack export as clean channel-quarter digests
 python -m v2.career ingest ~/.career-context/career.sqlite --channel slack --path ./slack-export --author "Your Name" --group-by auto
 
@@ -114,6 +131,10 @@ python -m v2.career mcp ~/.career-context/career.sqlite --tier L1 --rw
 # Read-only leak-checked MCP server (for an external website or hiring manager's agent)
 python -m v2.career mcp ~/.career-context/career.sqlite --tier L2
 ```
+
+Studio’s résumé prompt, the AI context packs and the MCP prompt named `career_resume` use the same five writing rules. Pass the optional `job` argument to tailor a draft. The prompt alone contains no vault data. Supply the selected evidence at the appropriate privacy tier. The writer considers what an experienced hiring manager for that role would learn from each detail. It keeps the full record intact and selects the strongest examples for the draft. It must keep any context that affects the meaning of a claim or omit the claim.
+
+The Markdown résumé export formats the selected evidence directly. It keeps results and shared credit together without embedding AI instructions. Use the writing prompt when you want an assistant to tailor the wording.
 
 ---
 
@@ -144,6 +165,6 @@ Everything in the repository is fictional sample data. Your own vault lives outs
 ## Verify Locally
 
 ```sh
-python -m unittest v2/test_v2.py -v
+python -m unittest discover -s v2 -t . -v
 python -m v2.assess
 ```

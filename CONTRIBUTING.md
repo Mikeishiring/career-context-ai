@@ -6,7 +6,7 @@ Thanks for helping. The project is small on purpose: Python 3.11 or newer, the s
 
 ```sh
 python -m v2.launch --demo --open   # the Studio on a fictional sample vault
-python -m unittest v2/test_v2.py -v # the test suite
+python -m unittest discover -s v2 -t . -v # the test suite
 python -m v2.assess                 # the offline assessment
 ```
 

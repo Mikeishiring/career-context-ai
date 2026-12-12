@@ -17,8 +17,11 @@ import sqlite3
 import tempfile
 from collections import Counter
 from datetime import datetime, timezone
+from itertools import islice
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
+
+from . import rounds, triage
 
 APPLICATION_ID = 0x43435632  # 'CCV2'
 SCHEMA_VERSION = 3
@@ -27,6 +30,7 @@ VALID_CHANNELS = {
     "resume", "github", "slack", "notion", "gdocs", "gdoc", "linkedin",
     "x", "substack", "blog", "doc", "voice_note", "email", "gmail",
     "calendar", "transcript", "linear", "slides", "figma", "youtube", "other",
+    *rounds.HIGH_VOLUME,
 }
 VALID_TIERS = ("L0", "L1", "L2", "L3")
 EXPORTABLE_TIERS = ("L1", "L2", "L3")
@@ -70,6 +74,28 @@ COMMON_CAP_WORDS = {
     "HTML", "JSON", "CSV", "API", "MCP", "AI", "LLM", "LLMs", "ATS", "EU", "US", "UK", "OK",
     "PR", "RFC", "Q1", "Q2", "Q3", "Q4", "H1", "H2",
 }
+
+# Additive migration for existing writable vaults. Read-only snapshots need no DDL.
+COLLECTION_DDL = """
+CREATE INDEX IF NOT EXISTS sources_by_hash ON sources(content_sha256);
+CREATE INDEX IF NOT EXISTS sources_by_date ON sources(event_date DESC, captured_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS sources_by_channel ON sources(channel);
+
+CREATE TABLE IF NOT EXISTS source_reviews (
+    source_id TEXT PRIMARY KEY REFERENCES sources(id) ON DELETE CASCADE,
+    content_sha256 TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    next_offset INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS scan_windows (
+    channel TEXT NOT NULL REFERENCES channel_scans(channel) ON DELETE CASCADE,
+    window TEXT NOT NULL,
+    state TEXT NOT NULL,
+    resume TEXT NOT NULL,
+    PRIMARY KEY(channel, window)
+);
+"""
 
 DDL = """
 PRAGMA foreign_keys = ON;
@@ -407,6 +433,13 @@ class CareerVault:
         ] | None = None
         if not readonly:
             self._ensure_episodes_columns()
+            if self._has_table("sources"):
+                self.conn.executescript(COLLECTION_DDL)
+
+    def _has_table(self, name: str) -> bool:
+        return bool(self.conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
+        ).fetchone())
 
     def _has_episode_parent_col(self) -> bool:
         cols = {r["name"] for r in self.conn.execute("PRAGMA table_info(episodes)")}
@@ -449,7 +482,7 @@ class CareerVault:
         if self.readonly:
             raise PermissionError("Cannot initialize a read-only vault")
         with self.conn:
-            self.conn.executescript(DDL)
+            self.conn.executescript(DDL + COLLECTION_DDL)
             self._ensure_episodes_columns()
             self.conn.execute(f"PRAGMA application_id = {APPLICATION_ID}")
             self.conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
@@ -537,10 +570,14 @@ class CareerVault:
         ts = now_iso()
 
         if not source_id:
-            existing = self.conn.execute(
-                "SELECT id, title, channel, content_sha256 FROM sources WHERE content_sha256 = ?",
-                (digest,),
-            ).fetchone()
+            # Identical words can describe distinct events. Replays of the same
+            # record deduplicate, while different permalinks retain provenance.
+            query = "SELECT id, title, channel, content_sha256 FROM sources WHERE content_sha256 = ?"
+            params = [digest]
+            if url.strip() or locator.strip():
+                query += " AND channel=? AND url=? AND locator=?"
+                params.extend([channel, url.strip(), locator.strip()])
+            existing = self.conn.execute(query, params).fetchone()
             if existing:
                 return {
                     "id": existing["id"],
@@ -550,6 +587,8 @@ class CareerVault:
                     "deduplicated": True,
                 }
             source_id = f"{channel}-{slugify(title)[:40]}-{digest[:8]}"
+            if self.conn.execute("SELECT 1 FROM sources WHERE id=?", (source_id,)).fetchone():
+                source_id += "-" + canonical_hash([url.strip(), locator.strip(), digest])[:16]
 
         chunks = chunk_text(raw_text)
         with self.conn:
@@ -568,15 +607,13 @@ class CareerVault:
                  url.strip(), locator.strip(), scope.strip(), raw_text, digest, sensitivity,
                  json.dumps(metadata or {}, ensure_ascii=False)),
             )
-            # External-content triggers keep chunks_fts automatically synced!
             self.conn.execute("DELETE FROM source_chunks WHERE source_id = ?", (source_id,))
-            for idx, (start, end, piece) in enumerate(chunks):
-                c_sha = sha256_text(piece)
-                self.conn.execute(
-                    """INSERT INTO source_chunks(source_id, chunk_index, start_offset, end_offset, text, chunk_sha256)
-                       VALUES (?,?,?,?,?,?)""",
-                    (source_id, idx, start, end, piece, c_sha),
-                )
+            self.conn.executemany(
+                """INSERT INTO source_chunks(source_id, chunk_index, start_offset, end_offset, text, chunk_sha256)
+                   VALUES (?,?,?,?,?,?)""",
+                ((source_id, i, start, end, piece, sha256_text(piece))
+                 for i, (start, end, piece) in enumerate(chunks)),
+            )
             self._log("ingest_source", {"source_id": source_id, "channel": channel, "chunks": len(chunks)})
         return {
             "id": source_id,
@@ -588,69 +625,139 @@ class CareerVault:
             "deduplicated": False,
         }
 
-    def list_sources(
-        self,
-        *,
-        channel: str | None = None,
-        unlinked_only: bool = False,
-        include_raw: bool = False,
-        limit: int = 100,
-    ) -> list[dict[str, Any]]:
-        linked_ids = self._linked_source_ids()
-        if include_raw:
-            sql = "SELECT * FROM sources"
-        else:
-            sql = (
-                "SELECT id, channel, title, author, event_date, captured_at, url, locator, "
-                "scope, sensitivity, content_sha256, metadata_json, "
-                "substr(raw_text, 1, 241) AS raw_preview, length(raw_text) AS raw_chars "
-                "FROM sources"
-            )
-        params: list[Any] = []
+    def _source_rows(
+        self, fields: str, *, channel: str | None = None, cursor: str | None = None,
+        limit: int | None = None,
+    ) -> sqlite3.Cursor:
+        # fields is an internal projection. All external values are bound parameters.
+        clauses, params = [], []
         if channel:
-            sql += " WHERE channel = ?"
+            clauses.append("channel = ?")
             params.append(channel.lower())
-        sql += " ORDER BY CASE WHEN event_date = '' THEN 1 ELSE 0 END, event_date DESC, captured_at DESC"
-        if not unlinked_only and limit is not None:
+        if cursor is not None:
+            clauses.append("(event_date, captured_at, id) < (?, ?, ?)")
+            params.extend(triage.decode_cursor(cursor))
+        sql = f"SELECT {fields} FROM sources"
+        if clauses:
+            sql += " WHERE " + " AND ".join(clauses)
+        # Empty dates sort last. The unique final key handles same-second imports.
+        sql += " ORDER BY event_date DESC, captured_at DESC, id DESC"
+        if limit is not None:
             sql += " LIMIT ?"
             params.append(limit)
-        rows = self.conn.execute(sql, params).fetchall()
+        return self.conn.execute(sql, params)
+
+    def list_sources(
+        self, *, channel: str | None = None, unlinked_only: bool = False,
+        include_raw: bool = False, limit: int | None = 100,
+    ) -> list[dict[str, Any]]:
+        linked, _ = self._source_links()
+        fields = "*" if include_raw else (
+            "id, channel, title, author, event_date, captured_at, url, locator, scope, sensitivity, "
+            "content_sha256, metadata_json, substr(raw_text,1,240) AS preview, length(raw_text) AS chars"
+        )
+        # Stop streaming once enough *eligible* rows have been returned.
+        rows = self._source_rows(fields, channel=channel, limit=None if unlinked_only else limit)
         out = []
-        for r in rows:
-            is_linked = r["id"] in linked_ids
-            if unlinked_only and is_linked:
-                continue
-            chars = len(r["raw_text"]) if include_raw else int(r["raw_chars"] or 0)
-            item: dict[str, Any] = {
-                "id": r["id"],
-                "channel": r["channel"],
-                "title": r["title"],
-                "author": r["author"],
-                "event_date": r["event_date"],
-                "captured_at": r["captured_at"],
-                "url": r["url"],
-                "locator": r["locator"],
-                "scope": r["scope"],
-                "sensitivity": r["sensitivity"],
-                "content_sha256": r["content_sha256"],
-                "chars": chars,
-                "linked": is_linked,
-                "metadata": json.loads(r["metadata_json"]),
-            }
-            if include_raw:
-                item["raw_text"] = r["raw_text"]
-            else:
-                prev = r["raw_preview"] or ""
-                item["preview"] = prev[:240] + ("..." if chars > 240 else "")
-            out.append(item)
-            if unlinked_only and limit is not None and len(out) >= limit:
+        for row in rows:
+            if limit is not None and limit >= 0 and len(out) >= limit:
                 break
+            if unlinked_only and row["id"] in linked:
+                continue
+            item = dict(row)
+            item["linked"] = row["id"] in linked
+            item["metadata"] = json.loads(item.pop("metadata_json"))
+            if include_raw:
+                item["chars"] = len(item["raw_text"])
+            elif item["chars"] > 240:
+                item["preview"] += "..."
+            out.append(item)
         return out
 
-    def get_source(self, source_id: str) -> dict[str, Any]:
-        r = self.conn.execute("SELECT * FROM sources WHERE id = ?", (source_id,)).fetchone()
+    def _source_reviews(self) -> dict[str, int | None]:
+        """A null offset denotes a completed review of this exact version."""
+        if not self._has_table("source_reviews"):
+            return {}
+        return dict(self.conn.execute(
+            """SELECT r.source_id, r.next_offset FROM source_reviews r JOIN sources s ON s.id=r.source_id
+               WHERE r.content_sha256=s.content_sha256"""
+        ))
+
+    def review_source(self, source_id: str, content_sha256: str, *, reason: str = "",
+                      reopen: bool = False, next_offset: int | None = None) -> dict[str, Any]:
+        """Record background evidence without inventing a story or hiding the raw source."""
+        if self.readonly:
+            raise PermissionError("Cannot review a read-only vault")
+        if next_offset is not None and (reopen or next_offset <= 0):
+            raise ValueError("Use a positive next_offset for a partial read, or reopen the source")
+        if not reopen and next_offset is None and not reason.strip():
+            raise ValueError("Explain why the source is background only")
+        with self.conn:
+            if reopen:
+                changed = self.conn.execute(
+                    "DELETE FROM source_reviews WHERE source_id=? AND content_sha256=?", (source_id, content_sha256)
+                )
+            else:
+                changed = self.conn.execute(
+                    """INSERT OR REPLACE INTO source_reviews(source_id, content_sha256, reason, next_offset)
+                       SELECT id, content_sha256, ?, ? FROM sources WHERE id=? AND content_sha256=?
+                       AND (? IS NULL OR ? < length(raw_text))""",
+                    (reason.strip(), next_offset, source_id, content_sha256, next_offset, next_offset),
+                )
+            if not changed.rowcount:
+                raise ValueError("Check the source version and offset. Read it again before reviewing.")
+            self._log("review_source", {"source_id": source_id, "reopen": reopen, "next_offset": next_offset})
+        return {"source_id": source_id, "reviewed": not reopen and next_offset is None, "next_offset": next_offset}
+
+    def source_inventory(self, *, previews: bool = True, cursor: str | None = None,
+                         pending_only: bool = False) -> Iterator[dict[str, Any]]:
+        """Stream the small projection used by status, Studio and the audit."""
+        linked, in_story = self._source_links()
+        reviews = self._source_reviews()
+        fields = "id, channel, title, event_date, captured_at"
+        if previews:
+            fields += ", content_sha256, length(raw_text) AS chars, substr(raw_text, 1, 240) AS preview"
+        for row in self._source_rows(fields, cursor=cursor):
+            sid = row["id"]
+            reviewed = sid in reviews and reviews[sid] is None
+            # A role or chapter citation alone does not resolve a source for
+            # story review. Exclude generated digests of saved periods.
+            digest = sid in linked and row["title"].lower().startswith("saved career period:")
+            needs_review = not reviewed and sid not in in_story and not digest
+            if pending_only and not needs_review:
+                continue
+            item = {**row, "linked": sid in linked, "reviewed": reviewed, "needs_review": needs_review}
+            if reviews.get(sid):
+                item["resume_offset"] = reviews[sid]
+            yield item
+
+    def inbox_page(self, limit: int, cursor: str | None = None) -> tuple[list[dict[str, Any]], str | None]:
+        if limit <= 0:
+            raise ValueError("limit must be positive")
+        page = []
+        for source in self.source_inventory(cursor=cursor, pending_only=True):
+            if len(page) == limit:
+                return page, triage.page_cursor(page[-1])
+            page.append(source)
+        return page, None
+
+    def get_source(self, source_id: str, *, offset: int = 0, max_chars: int | None = None) -> dict[str, Any]:
+        if offset < 0 or (max_chars is not None and max_chars <= 0):
+            raise ValueError("Use a nonnegative offset and positive max_chars")
+        r = self.conn.execute(
+            """SELECT id, channel, title, author, event_date, captured_at, url, locator, scope,
+                      sensitivity, content_sha256, metadata_json, length(raw_text) AS chars,
+                      substr(raw_text, ?, coalesce(?, length(raw_text))) AS page
+               FROM sources WHERE id = ?""",
+            (offset + 1, max_chars, source_id),
+        ).fetchone()
         if not r:
             raise KeyError(f"Unknown source_id: {source_id}")
+        end = offset + len(r["page"])
+        review = self.conn.execute(
+            "SELECT reason, next_offset FROM source_reviews WHERE source_id=? AND content_sha256=?",
+            (source_id, r["content_sha256"]),
+        ).fetchone() if self._has_table("source_reviews") else None
         return {
             "id": r["id"],
             "channel": r["channel"],
@@ -663,24 +770,33 @@ class CareerVault:
             "scope": r["scope"],
             "sensitivity": r["sensitivity"],
             "content_sha256": r["content_sha256"],
-            "raw_text": r["raw_text"],
+            "raw_text": r["page"],
+            "chars": r["chars"],
+            "offset": offset,
+            "next_offset": end if end < r["chars"] else None,
+            "review_reason": review[0] if review and review[1] is None else "",
+            "resume_offset": review[1] if review else None,
             "metadata": json.loads(r["metadata_json"]),
         }
 
-    def _linked_source_ids(self) -> set[str]:
+    def _source_links(self) -> tuple[set[str], set[str]]:
+        """Return all cited sources and the subset backing individual stories."""
         linked: set[str] = set()
+        in_story: set[str] = set()
         for r in self.conn.execute("SELECT source_refs_json FROM roles"):
             linked.update(json.loads(r["source_refs_json"]))
         for r in self.conn.execute("SELECT source_refs_json FROM episodes"):
-            linked.update(json.loads(r["source_refs_json"]))
-        for r in self.conn.execute("SELECT anchors_json, counter_anchors_json FROM claims"):
+            in_story.update(json.loads(r["source_refs_json"]))
+        for r in self.conn.execute("SELECT episode_id, anchors_json, counter_anchors_json FROM claims"):
+            target = in_story if r["episode_id"] else linked
             for a in json.loads(r["anchors_json"]) + json.loads(r["counter_anchors_json"]):
                 if isinstance(a, dict) and a.get("source_id"):
-                    linked.add(a["source_id"])
+                    target.add(a["source_id"])
         if self._has_narratives_table():
             for r in self.conn.execute("SELECT source_refs_json FROM narratives"):
                 linked.update(json.loads(r["source_refs_json"]))
-        return linked
+        linked.update(in_story)
+        return linked, in_story
 
     # ── Content-Addressed Visual Artifacts ───────────────────────────────────
 
@@ -801,7 +917,10 @@ class CareerVault:
         channel: str | None = None,
         limit: int = 12,
         include_episodes: bool = True,
+        offset: int = 0,
     ) -> dict[str, Any]:
+        if limit < 1 or offset < 0:
+            raise ValueError("Use a positive limit and nonnegative offset")
         fts_q = _fts_query(query)
         source_hits: list[dict[str, Any]] = []
         sql = """
@@ -818,13 +937,18 @@ class CareerVault:
         if channel:
             sql += " AND s.channel = ?"
             params.append(channel.lower())
-        sql += " ORDER BY score LIMIT ?"
-        params.append(limit * 3)
+        # Rank chunks lazily and stop after enough distinct sources. A single
+        # long document can occupy any number of the top-ranked chunk hits.
+        sql += " ORDER BY chunks_fts.rank"
         seen_sources: set[str] = set()
         for r in self.conn.execute(sql, params):
             if r["source_id"] in seen_sources:
                 continue
             seen_sources.add(r["source_id"])
+            if len(seen_sources) <= offset:
+                continue
+            if len(source_hits) == limit:
+                break
             source_hits.append({
                 "source_id": r["source_id"],
                 "channel": r["channel"],
@@ -835,8 +959,6 @@ class CareerVault:
                 "snippet": r["snippet"],
                 "bm25": round(float(r["score"]), 4),
             })
-            if len(source_hits) >= limit:
-                break
 
         episode_hits: list[dict[str, Any]] = []
         if include_episodes:
@@ -848,9 +970,9 @@ class CareerVault:
                 FROM episodes_fts f
                 JOIN episodes e ON e.id = f.episode_id
                 WHERE episodes_fts MATCH ?
-                ORDER BY score LIMIT ?
+                ORDER BY score, f.episode_id LIMIT ? OFFSET ?
             """
-            for r in self.conn.execute(ep_sql, (fts_q, limit)):
+            for r in self.conn.execute(ep_sql, (fts_q, limit + 1, offset)):
                 episode_hits.append({
                     "episode_id": r["episode_id"],
                     "title": r["title"],
@@ -865,7 +987,8 @@ class CareerVault:
             "query": query,
             "method": "sqlite_fts5_bm25",
             "sources": source_hits,
-            "episodes": episode_hits,
+            "episodes": episode_hits[:limit],
+            "next_offset": offset + limit if len(seen_sources) > offset + limit or len(episode_hits) > limit else None,
         }
 
     # ── Layer 1: Roles, Episodes, Claims ─────────────────────────────────────
@@ -908,6 +1031,10 @@ class CareerVault:
         r = self.conn.execute("SELECT * FROM roles WHERE id = ?", (role_id,)).fetchone()
         if not r:
             raise KeyError(f"Unknown role_id: {role_id}")
+        return self._role_record(r)
+
+    @staticmethod
+    def _role_record(r: sqlite3.Row) -> dict[str, Any]:
         return {
             "id": r["id"],
             "title": r["title"],
@@ -925,7 +1052,7 @@ class CareerVault:
         rows = self.conn.execute(
             "SELECT * FROM roles ORDER BY is_current DESC, start_date DESC, title ASC"
         ).fetchall()
-        return [self.get_role(r["id"]) for r in rows]
+        return [self._role_record(r) for r in rows]
 
     def delete_role(self, role_id: str) -> bool:
         with self.conn:
@@ -1788,12 +1915,9 @@ class CareerVault:
                 "artifact_count": len(ep["artifacts"]),
             })
 
-        unlinked = (
-            [s for s in _sources if not s["linked"]][:200]
-            if _sources is not None
-            else self.list_sources(unlinked_only=True, limit=200)
-        )
-        for s in unlinked:
+        inventory = _sources if _sources is not None else self.source_inventory()
+        unlinked = (s for s in inventory if not s["linked"] and not s["reviewed"])
+        for s in islice(unlinked, 200):
             events.append({
                 "kind": "unlinked_source",
                 "id": s["id"],
@@ -1889,77 +2013,11 @@ class CareerVault:
             },
         }
 
-    def triage_unlinked_sources(
-        self,
-        *,
-        limit: int = 80,
-        _episodes: list[dict[str, Any]] | None = None,
-        _sources: list[dict[str, Any]] | None = None,
-    ) -> dict[str, Any]:
-        """Fast lexical triage of unlinked L0 sources into likely episode matches vs new-story clusters."""
-        unlinked = (
-            [s for s in _sources if not s["linked"]][:limit]
-            if _sources is not None
-            else self.list_sources(unlinked_only=True, limit=limit)
-        )
-        episodes = _episodes if _episodes is not None else self.list_episodes()
-        attach_candidates: list[dict[str, Any]] = []
-        orphan_clusters: dict[str, list[dict[str, Any]]] = {}
-
-        ep_tokens: list[tuple[dict[str, Any], set[str]]] = []
-        stop = {"this", "that", "with", "from", "into", "their", "about", "after", "before", "have", "been", "were", "they", "them", "when", "what", "which", "work", "team"}
-        for ep in episodes:
-            toks = {
-                t for t in re.findall(r"[a-z0-9]{4,}", f"{ep['title']} {ep['summary_l1']} {' '.join(ep['tags'])}".lower())
-                if t not in stop
-            }
-            ep_tokens.append((ep, toks))
-
-        for s in unlinked:
-            s_toks = {
-                t for t in re.findall(r"[a-z0-9]{4,}", f"{s['title']} {s['preview']}".lower())
-                if t not in stop
-            }
-            best_ep = None
-            best_overlap = 0
-            for ep, toks in ep_tokens:
-                ov = len(s_toks & toks)
-                if ov > best_overlap:
-                    best_overlap = ov
-                    best_ep = ep
-            if best_ep and best_overlap >= 4:
-                attach_candidates.append({
-                    "source_id": s["id"],
-                    "channel": s["channel"],
-                    "title": s["title"],
-                    "event_date": s["event_date"],
-                    "suggested_episode_id": best_ep["id"],
-                    "suggested_episode_title": best_ep["title"],
-                    "score": best_overlap,
-                    "method": "lexical_overlap",
-                })
-            else:
-                ym = (s["event_date"] or "undated")[:7]
-                cluster_key = f"{s['channel']} · {ym}"
-                orphan_clusters.setdefault(cluster_key, []).append({
-                    "source_id": s["id"],
-                    "channel": s["channel"],
-                    "title": s["title"],
-                    "event_date": s["event_date"],
-                    "preview": s["preview"][:140],
-                })
-
-        attach_candidates.sort(key=lambda x: x["score"], reverse=True)
-        clusters_list = [
-            {"cluster": k, "count": len(v), "sources": v[:8]}
-            for k, v in sorted(orphan_clusters.items(), key=lambda kv: (-len(kv[1]), kv[0]))
-        ]
-        return {
-            "method": "lexical_triage",
-            "unlinked_examined": len(unlinked),
-            "attach_candidates": attach_candidates,
-            "potential_new_clusters": clusters_list,
-        }
+    def triage_unlinked_sources(self, *, limit: int = 80, cursor: str | None = None) -> dict[str, Any]:
+        sources, next_cursor = self.inbox_page(limit, cursor)
+        matcher = triage.StoryMatcher(self.list_episodes())
+        matches = {s["id"]: match for s in sources if (match := matcher.match(s))}
+        return {"method": "lexical_triage", **triage.group_page(sources, matches, next_cursor)}
 
     def get_status(
         self,
@@ -1974,8 +2032,8 @@ class CareerVault:
         _l3_audit: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         person = _person if _person is not None else self.get_person()
-        sources = _sources if _sources is not None else self.list_sources(limit=5000)
-        unlinked = [s for s in sources if not s["linked"]]
+        sources = _sources if _sources is not None else list(self.source_inventory(previews=False))
+        unlinked = [s for s in sources if not s["linked"] and not s.get("reviewed")]
         episodes = _episodes if _episodes is not None else self.list_episodes()
         roles = _roles if _roles is not None else self.list_roles()
         claims = _claims if _claims is not None else self.list_claims()
@@ -2008,6 +2066,7 @@ class CareerVault:
             "counts": {
                 "sources": len(sources),
                 "unlinked_sources": len(unlinked),
+                "pending_sources": sum(s["needs_review"] for s in sources),
                 "roles": len(roles),
                 "episodes": len(episodes),
                 "artifacts": artifact_count,
@@ -2055,57 +2114,60 @@ class CareerVault:
         )
 
     def upsert_channel_scan(
-        self,
-        *,
-        channel: str,
-        label: str = "",
-        access_method: str = "mcp",
-        status: str = "declared",
-        date_range_covered: str = "",
-        queries_run: list[str] | None = None,
-        items_ingested: int | None = None,
-        remaining_notes: str = "",
+        self, *, channel: str, label: str = "", access_method: str | None = None,
+        status: str | None = None, date_range_covered: str = "", queries_run: list[str] | None = None,
+        items_ingested: int | None = None, remaining_notes: str | None = None,
+        window: str = "", window_state: str = "", resume: str = "",
     ) -> dict[str, Any]:
-        """Record a work/communication channel and its MCP or export scan progress."""
+        """Save a channel and, optionally, one independent page checkpoint atomically."""
         if self.readonly:
             raise PermissionError("Cannot update channel_scans on a read-only vault")
         ch = channel.strip().lower()
         if not ch:
             raise ValueError("channel is required")
-        if status not in ("declared", "scanning", "scanned", "skipped"):
-            raise ValueError("status must be one of: declared, scanning, scanned, skipped")
-        if access_method not in ("mcp", "connector", "export", "manual"):
-            raise ValueError("access_method must be one of: mcp, connector, export, manual")
+        if status is not None and status not in ("declared", "scanning", "scanned", "skipped"):
+            raise ValueError("Invalid scan status")
+        if access_method is not None and access_method not in ("mcp", "connector", "export", "manual"):
+            raise ValueError("Invalid access method")
+        if window or window_state or resume:
+            if not re.fullmatch(r"(?:19|20)\d{2}|undated", window):
+                raise ValueError("window must be a four-digit year or undated")
+            if window_state not in ("more", "blocked", "exhausted"):
+                raise ValueError("window_state must be more, blocked or exhausted")
+            if (window_state != "exhausted") != bool(resume.strip()):
+                raise ValueError("Supply resume only for an unfinished or blocked window")
         self._ensure_channel_scans_table()
-        existing = self.conn.execute("SELECT * FROM channel_scans WHERE channel = ?", (ch,)).fetchone()
-        prev_queries = json.loads(existing["queries_run_json"]) if existing else []
-        merged_queries = list(dict.fromkeys([*prev_queries, *(q.strip() for q in (queries_run or []) if q.strip())]))
-        if items_ingested is None:
-            row = self.conn.execute("SELECT COUNT(*) AS n FROM sources WHERE channel = ?", (ch,)).fetchone()
-            ingested = int(row["n"]) if row else 0
-        else:
-            ingested = int(items_ingested)
-        ts = now_iso()
         with self.conn:
             self.conn.execute(
-                """INSERT INTO channel_scans(
-                     channel, label, access_method, status, date_range_covered,
-                     queries_run_json, items_ingested, remaining_notes, updated_at
-                   ) VALUES (?,?,?,?,?,?,?,?,?)
-                   ON CONFLICT(channel) DO UPDATE SET
-                     label=CASE WHEN excluded.label != '' THEN excluded.label ELSE channel_scans.label END,
-                     access_method=excluded.access_method,
-                     status=excluded.status,
-                     date_range_covered=CASE WHEN excluded.date_range_covered != '' THEN excluded.date_range_covered ELSE channel_scans.date_range_covered END,
-                     queries_run_json=excluded.queries_run_json,
-                     items_ingested=excluded.items_ingested,
-                     remaining_notes=excluded.remaining_notes,
-                     updated_at=excluded.updated_at""",
-                (ch, label.strip() or ch.title(), access_method, status, date_range_covered.strip(),
-                 json.dumps(merged_queries, ensure_ascii=False), ingested, remaining_notes.strip(), ts),
+                "INSERT OR IGNORE INTO channel_scans(channel, label, updated_at) VALUES (?,?,?)",
+                (ch, label.strip() or ch.title(), now_iso()),
             )
-            self._log("upsert_channel_scan", {"channel": ch, "status": status, "items_ingested": ingested})
-        return [c for c in self.list_channel_scans() if c["channel"] == ch][0]
+            prev = self.conn.execute("SELECT * FROM channel_scans WHERE channel=?", (ch,)).fetchone()
+            queries = json.loads(prev["queries_run_json"])
+            queries.extend(q.strip() for q in (queries_run or []) if q.strip())
+            if window:
+                self.conn.execute(
+                    """INSERT INTO scan_windows(channel, window, state, resume) VALUES (?,?,?,?)
+                       ON CONFLICT(channel, window) DO UPDATE SET state=excluded.state, resume=excluded.resume""",
+                    (ch, window, window_state, resume.strip()),
+                )
+            status = status or ("scanning" if window else prev["status"])
+            if status == "scanned" and self.conn.execute(
+                "SELECT 1 FROM scan_windows WHERE channel=? AND state!='exhausted'", (ch,)
+            ).fetchone():
+                status = "scanning"
+            if items_ingested is None:
+                items_ingested = self.conn.execute("SELECT COUNT(*) FROM sources WHERE channel=?", (ch,)).fetchone()[0]
+            self.conn.execute(
+                """UPDATE channel_scans SET label=?, access_method=?, status=?, date_range_covered=?,
+                   queries_run_json=?, items_ingested=?, remaining_notes=?, updated_at=? WHERE channel=?""",
+                (label.strip() or prev["label"], access_method or prev["access_method"], status,
+                 date_range_covered.strip() or prev["date_range_covered"],
+                 json.dumps(list(dict.fromkeys(queries)), ensure_ascii=False), int(items_ingested),
+                 prev["remaining_notes"] if remaining_notes is None else remaining_notes.strip(), now_iso(), ch),
+            )
+            self._log("upsert_channel_scan", {"channel": ch, "status": status, "items_ingested": items_ingested})
+        return next(c for c in self.list_channel_scans() if c["channel"] == ch)
 
     def list_channel_scans(self) -> list[dict[str, Any]]:
         has_tbl = self.conn.execute(
@@ -2117,6 +2179,12 @@ class CareerVault:
             r["channel"]: int(r["n"])
             for r in self.conn.execute("SELECT channel, COUNT(*) AS n FROM sources GROUP BY channel")
         }
+        windows: dict[str, list[dict[str, str]]] = {}
+        if self._has_table("scan_windows"):
+            for row in self.conn.execute("SELECT * FROM scan_windows ORDER BY channel, window"):
+                windows.setdefault(row["channel"], []).append({
+                    "window": row["window"], "state": row["state"], "resume": row["resume"],
+                })
         rows = self.conn.execute("SELECT * FROM channel_scans ORDER BY status ASC, channel ASC").fetchall()
         out = []
         for r in rows:
@@ -2129,6 +2197,7 @@ class CareerVault:
                 "queries_run": json.loads(r["queries_run_json"]),
                 "items_ingested": max(int(r["items_ingested"]), counts.get(r["channel"], 0)),
                 "remaining_notes": r["remaining_notes"],
+                "windows": windows.get(r["channel"], []),
                 "updated_at": r["updated_at"],
             })
         return out
@@ -2443,10 +2512,38 @@ class CareerVault:
         ("unprecedented claim", re.compile(r"\b(?:never\s+before\s+(?:done|built|hired|achieved|attempted)|only\s+one\s+to)\b", re.I)),
     ]
 
-    _HIGH_VOLUME_CHANNELS = frozenset({
-        "slack", "chat", "teams", "discord", "notion", "wiki", "confluence",
-        "gdocs", "gdoc", "gmail", "email", "calendar", "github", "git", "linear", "jira",
-    })
+    def _last_round(self) -> str | None:
+        row = self.conn.execute(
+            """SELECT action FROM activity_log WHERE action IN (
+                 'upsert_channel_scan', 'ingest_source', 'review_source', 'upsert_role',
+                 'upsert_episode', 'upsert_claim', 'upsert_narrative', 'set_tier_projection'
+               ) ORDER BY id DESC LIMIT 1"""
+        ).fetchone()
+        if not row:
+            return None
+        return "wider" if row[0] in ("upsert_channel_scan", "ingest_source") else "deeper"
+
+    def next_round(self, *, limit: int = 8, previous_checkpoint: str | None = None) -> dict[str, Any]:
+        """Compact private handoff. Never send the full ledger or raw bodies on each pass."""
+        if not 1 <= limit <= 100:
+            raise ValueError("limit must be between 1 and 100")
+        audit = self.audit_gaps(max_examples=limit)
+        plan = audit["deepening_loop"]
+        # Compare work, not timestamps or the last operation. Retrying the same
+        # query or re-reading the plan cannot by itself count as progress.
+        ledger = [{k: v for k, v in c.items() if k != "updated_at"} for c in audit["channel_scans"]]
+        checkpoint = canonical_hash([audit["summary"], ledger, plan["blocking_gap_ids"],
+                                     plan["deeper_sources"], plan["deeper_stories"], plan["tier_targets"]])
+        stalled = previous_checkpoint == checkpoint and not plan["ready_to_stop"]
+        if stalled:
+            plan["directive"] = (
+                "The pending work is unchanged. Try a different search or another pending item. "
+                "If no work can advance, record the blocker and report partial coverage."
+            )
+        return {
+            **plan, "summary": audit["summary"], "checkpoint": checkpoint, "stalled": stalled,
+            "skipped_channels": [c["channel"] for c in ledger if c["status"] == "skipped"],
+        }
 
     def audit_gaps(
         self,
@@ -2469,12 +2566,14 @@ class CareerVault:
         person = _person if _person is not None else self.get_person()
         roles = _roles if _roles is not None else self.list_roles()
         episodes = _episodes if _episodes is not None else self.list_episodes()
-        sources = _sources if _sources is not None else self.list_sources(limit=5000)
+        if max_examples < 0:
+            raise ValueError("max_examples must be nonnegative")
+        sources = _sources if _sources is not None else list(self.source_inventory())
         sensitive_terms = _sensitive_terms if _sensitive_terms is not None else self.list_sensitive_terms()
         l2_audit = _l2_audit if _l2_audit is not None else self.audit_tier_leaks("L2", _person=person, _episodes=episodes)
         l3_audit = _l3_audit if _l3_audit is not None else self.audit_tier_leaks("L3", _person=person, _episodes=episodes)
 
-        # 1. Role & era coverage
+        # 1. Role, channel and year coverage
         ep_by_role: dict[str, int] = {}
         unassigned_role_eps = 0
         for ep in episodes:
@@ -2489,100 +2588,37 @@ class CareerVault:
             for r in roles if ep_by_role.get(r["id"], 0) == 0
         ]
 
-        # 1b. Multi-year temporal density check (catches shallow early-tenure sweeps)
-        sources_by_year: dict[int, int] = {}
-        for s in sources:
-            m_yr = re.match(r"^(19\d{2}|20\d{2})", str(s.get("event_date") or ""))
-            if m_yr:
-                yr = int(m_yr.group(1))
-                sources_by_year[yr] = sources_by_year.get(yr, 0) + 1
+        channel_scans = _channel_scans if _channel_scans is not None else self.list_channel_scans()
+        sources_by_year, years, thin_tenure_years = rounds.year_coverage(
+            roles, set(ep_by_role), sources, channel_scans
+        )
+        unscanned_channels, shallow_channel_scans, targets = rounds.channel_gaps(channel_scans, years, len(sources))
 
-        thin_tenure_years: list[dict[str, Any]] = []
-        if sources_by_year:
-            peak_year, peak_sources = max(sources_by_year.items(), key=lambda kv: (kv[1], kv[0]))
-            latest_source_year = max(sources_by_year.keys())
-            if peak_sources >= 30:
-                covered_years: dict[int, tuple[str, int]] = {}
-                for r in roles:
-                    if ep_by_role.get(r["id"], 0) == 0:
-                        continue
-                    ms = re.match(r"^(19\d{2}|20\d{2})(?:-(\d{2}))?", str(r.get("start_date") or ""))
-                    if not ms:
-                        continue
-                    s_yr = int(ms.group(1))
-                    s_mo = int(ms.group(2)) if ms.group(2) else 1
-                    me = re.match(r"^(19\d{2}|20\d{2})(?:-(\d{2}))?", str(r.get("end_date") or ""))
-                    if me:
-                        e_yr = int(me.group(1))
-                        e_mo = int(me.group(2)) if me.group(2) else 12
-                    elif r.get("is_current"):
-                        e_yr = latest_source_year
-                        e_mo = 12
-                    else:
-                        continue
-                    if e_yr < s_yr or (e_yr - s_yr) > 25:
-                        continue
-                    role_label = f"{r['title']} ({r['organization']})" if r.get("organization") else r["title"]
-                    for yr in range(s_yr, e_yr + 1):
-                        # Skip partial boundary years (<=3 months at start/end or in-progress current year)
-                        if yr == s_yr and s_mo >= 10 and sources_by_year.get(yr, 0) > 0:
-                            continue
-                        if me and yr == e_yr and e_mo <= 3 and sources_by_year.get(yr, 0) > 0:
-                            continue
-                        if r.get("is_current") and yr == latest_source_year and sources_by_year.get(yr, 0) > 0:
-                            continue
-                        m_start = s_mo if yr == s_yr else 1
-                        m_end = e_mo if (me and yr == e_yr) else 12
-                        months_active = max(1, min(12, m_end - m_start + 1))
-                        prev = covered_years.get(yr)
-                        if prev is None or months_active > prev[1]:
-                            covered_years[yr] = (role_label, months_active)
-
-                if len(covered_years) >= 2:
-                    base_min = min(30, max(12, round(peak_sources * 0.22)))
-                    for yr in sorted(covered_years.keys()):
-                        role_label, months_active = covered_years[yr]
-                        min_expected = max(6, round(base_min * (months_active / 12.0)))
-                        cnt = sources_by_year.get(yr, 0)
-                        if cnt < min_expected:
-                            thin_tenure_years.append({
-                                "year": yr,
-                                "sources": cnt,
-                                "peak_year": peak_year,
-                                "peak_sources": peak_sources,
-                                "expected_min": min_expected,
-                                "months_active": months_active,
-                                "role": role_label,
-                            })
-
-        # 2. Unlinked evidence blindspots (both completely unlinked AND trapped only in period chapters)
-        unlinked_sources = [s for s in sources if not s["linked"]]
+        # 2. Evidence still awaiting review
+        unlinked_sources = [s for s in sources if not s["linked"] and not s.get("reviewed")]
         substantive_unlinked = sorted(
-            [s for s in unlinked_sources if int(s.get("chars") or 0) >= 1000],
-            key=lambda x: int(x.get("chars") or 0),
-            reverse=True,
+            (s for s in unlinked_sources if s["chars"] >= 1000), key=lambda s: -s["chars"],
         )
-        episode_linked_ids: set[str] = set()
-        for ep in episodes:
-            episode_linked_ids.update(ep["source_refs"])
+        pending = [s for s in sources if s["needs_review"]]
+        period_only = [s for s in pending if s["linked"]]
         period_only_substantive = sorted(
-            [
-                s for s in sources
-                if s["linked"]
-                and s["id"] not in episode_linked_ids
-                and int(s.get("chars") or 0) >= 1000
-                and not (s.get("title") or "").lower().startswith("saved career period:")
-            ],
-            key=lambda x: int(x.get("chars") or 0),
-            reverse=True,
+            (s for s in period_only if s["chars"] >= 1000), key=lambda s: -s["chars"],
         )
-        triage = self.triage_unlinked_sources(limit=80, _episodes=episodes, _sources=sources) if unlinked_sources else {
-            "attach_candidates": [], "potential_new_clusters": [], "unlinked_examined": 0
-        }
+        attach_count, clusters = triage.summarize_inbox(pending, episodes)
 
         # 3. Per-episode depth & claim-anchoring audit
         thin_episodes: list[dict[str, Any]] = []
         under_anchored_stories: list[dict[str, Any]] = []
+        source_hashes = {s["id"]: s["content_sha256"] for s in sources}
+        anchored_counts = {
+            ep["id"]: sum(
+                claim["status"] not in ("rejected", "withdrawn", "disputed")
+                and any(a.get("source_sha256") == source_hashes.get(a["source_id"], "")
+                        for a in claim["anchors"])
+                for claim in ep["claims"]
+            )
+            for ep in episodes
+        }
         for ep in episodes:
             missing: list[str] = []
             if not ep["decisions"]:
@@ -2591,7 +2627,7 @@ class CareerVault:
                 missing.append("outcome")
             if not ep["shared_credit_l1"].strip():
                 missing.append("shared_credit")
-            if not ep["claims"]:
+            if not anchored_counts[ep["id"]]:
                 missing.append("anchored_claims")
             if len(ep["summary_l1"].strip()) < 200:
                 missing.append("detailed_summary")
@@ -2604,48 +2640,21 @@ class CareerVault:
                     "importance": ep["importance"],
                     "missing": missing,
                 })
-            if len(ep["source_refs"]) >= 5 and len(ep["claims"]) < 2:
+            if len(ep["source_refs"]) >= 5 and anchored_counts[ep["id"]] < 2:
                 under_anchored_stories.append({
                     "episode_id": ep["id"],
                     "title": ep["title"],
                     "importance": ep["importance"],
                     "source_count": len(ep["source_refs"]),
-                    "claim_count": len(ep["claims"]),
+                    "claim_count": anchored_counts[ep["id"]],
                 })
         thin_episodes.sort(key=lambda x: (-x["importance"], -len(x["missing"])))
         under_anchored_stories.sort(key=lambda x: (-x["importance"], -x["source_count"]))
 
-        # 4. Channel blindspots & MCP scan ledger (catches both unscanned AND lazy 1-query "scanned" channels)
-        channel_scans = _channel_scans if _channel_scans is not None else self.list_channel_scans()
-        unscanned_channels = [
-            c for c in channel_scans
-            if c["status"] in ("declared", "scanning")
-        ]
-        shallow_channel_scans: list[dict[str, Any]] = []
-        for c in channel_scans:
-            if c["status"] != "scanned" or c.get("access_method") not in ("mcp", "connector"):
-                continue
-            ch_key = (c.get("channel") or "").lower()
-            if ch_key not in self._HIGH_VOLUME_CHANNELS:
-                continue
-            q_cnt = len(c.get("queries_run") or [])
-            item_cnt = int(c.get("items_ingested") or 0)
-            reasons: list[str] = []
-            if q_cnt < 3 and (item_cnt > 0 or len(sources) >= 10):
-                reasons.append(f"only {q_cnt} search query/queries logged (run >=3 time-sliced/multi-angle sweeps)")
-            if item_cnt < 10 and len(sources) >= 30:
-                reasons.append(f"only {item_cnt} item(s) ingested from a high-volume channel")
-            if reasons:
-                shallow_channel_scans.append({
-                    "channel": c["channel"],
-                    "label": c["label"],
-                    "queries_run_count": q_cnt,
-                    "items_ingested": item_cnt,
-                    "reasons": reasons,
-                })
+        # 4. Channel families present in the archive
         present_channels = {s["channel"] for s in sources}
         channel_groups = {
-            "docs_or_resume": bool(present_channels & {"doc", "resume", "gdoc", "note"}),
+            "docs_or_resume": bool(present_channels & {"doc", "resume", "gdoc", "gdocs", "note"}),
             "slack_or_chat": bool(present_channels & {"slack", "chat", "teams", "discord"}),
             "notion_or_wiki": bool(present_channels & {"notion", "wiki", "confluence"}),
             "calendar_and_transcripts": bool(present_channels & {
@@ -2718,26 +2727,7 @@ class CareerVault:
                         "phrases": sup_labels,
                     })
 
-        # Detect 100%-subset overlapping story pairs (>=2 shared sources) that fragment one arc
-        # Direct parent-child pairs are intentionally allowed to share programme sources.
-        overlapping_episodes: list[dict[str, Any]] = []
-        for idx_a, ep_a in enumerate(episodes):
-            sa = set(ep_a["source_refs"])
-            if len(sa) < 2:
-                continue
-            for ep_b in episodes[idx_a + 1 :]:
-                if ep_a.get("parent_episode_id") == ep_b["id"] or ep_b.get("parent_episode_id") == ep_a["id"]:
-                    continue
-                sb = set(ep_b["source_refs"])
-                if len(sb) < 2:
-                    continue
-                shared = sa & sb
-                if len(shared) >= 2 and (len(shared) / min(len(sa), len(sb))) >= 0.95:
-                    overlapping_episodes.append({
-                        "episode_a": ep_a["id"],
-                        "episode_b": ep_b["id"],
-                        "shared_sources": len(shared),
-                    })
+        overlapping_episodes = list(triage.overlapping_stories(episodes))
 
         # Detect misplaced sub-story parenting (different role_id OR >18mo outside parent Major Story span)
         def _ym_months(val: str, default_mo: int) -> int | None:
@@ -2790,7 +2780,7 @@ class CareerVault:
         )
 
         # 6. Transparent 0-100 Depth Score across 4 pillars (penalizes shallow shortcuts honestly)
-        period_only_gap = len(period_only_substantive) >= 5 and (len(period_only_substantive) / max(1, len(sources))) >= 0.20
+        period_only_gap = bool(period_only)
         flat_sprawl = len(episodes) >= 10 and parented_episodes_count == 0
 
         # Coverage (25): roles present + role coverage + source link ratio - shallow/skew/inbox penalties
@@ -2805,8 +2795,9 @@ class CareerVault:
             cov += round(role_cov * 6)
         if thin_tenure_years:
             cov -= min(6, 3 * len(thin_tenure_years))
-        if shallow_channel_scans:
-            cov -= min(5, 3 * len(shallow_channel_scans))
+        # Empty declarations affect the work queue, not the score of a new vault.
+        scored_scans = sum(bool(c["items_ingested"]) or len(sources) >= 10 for c in shallow_channel_scans)
+        cov -= min(5, 3 * scored_scans)
         if period_only_gap:
             cov -= 4
         if len(substantive_unlinked) >= 20:
@@ -2827,7 +2818,7 @@ class CareerVault:
                     pts += 20
                 if ep["shared_credit_l1"].strip():
                     pts += 15
-                if ep["claims"]:
+                if anchored_counts[ep["id"]]:
                     pts += 15
                 per_ep_scores.append(pts)
             dep = round((sum(per_ep_scores) / len(per_ep_scores)) * 0.30)
@@ -2890,6 +2881,16 @@ class CareerVault:
                 "detail": f"Do not stop after 1-2 searches: {sc_desc}. Run time-sliced queries across active years and the 7 evidence layers before sorting into stories.",
                 "target_tab": "vault",
             })
+        if not sources:
+            next_actions.append({
+                "id": "no_sources", "severity": "high", "category": "coverage", "target_tab": "vault",
+                "title": "No sources collected", "detail": "Map authorized channels and import the first records.",
+            })
+        elif not episodes:
+            next_actions.append({
+                "id": "no_stories", "severity": "high", "category": "depth", "target_tab": "episodes",
+                "title": "No stories written", "detail": "Check the records for supported work before drafting.",
+            })
         if not roles and sources:
             next_actions.append({
                 "id": "add_roles",
@@ -2934,24 +2935,22 @@ class CareerVault:
                 "target_tab": "vault",
             })
         if period_only_gap:
-            top_po = "; ".join(s["title"] for s in period_only_substantive[:3])
             next_actions.append({
-                "id": "period_only_sources",
-                "severity": "high",
-                "category": "evidence",
-                "title": f"{len(period_only_substantive)} substantive source(s) sit in chapters but not in any story",
-                "detail": f"Material cited only by quarterly chapters includes: {top_po}. Mine these into concrete stories or attach them to existing stories so key arcs aren't buried.",
-                "target_tab": "vault",
+                "id": "period_only_sources", "severity": "high", "category": "evidence", "target_tab": "vault",
+                "title": f"{len(period_only)} source(s) cited outside stories only",
+                "detail": "Read these records for missed work or mark them as background with a reason.",
             })
-        if triage["potential_new_clusters"]:
-            c_preview = ", ".join(c["cluster"] for c in triage["potential_new_clusters"][:3])
+        if attach_count:
             next_actions.append({
-                "id": "unwritten_clusters",
-                "severity": "medium",
-                "category": "evidence",
-                "title": f"{len(triage['potential_new_clusters'])} unwritten source cluster(s) detected",
-                "detail": f"Clustered evidence not yet turned into stories: {c_preview}.",
-                "target_tab": "vault",
+                "id": "attach_candidates", "severity": "medium", "category": "evidence", "target_tab": "vault",
+                "title": f"{attach_count} suggested story link(s) need review",
+                "detail": "Read the source before linking it. A suggested match is still pending.",
+            })
+        if clusters:
+            next_actions.append({
+                "id": "unwritten_clusters", "severity": "medium", "category": "evidence", "target_tab": "vault",
+                "title": f"{len(clusters)} unwritten source cluster(s) detected",
+                "detail": "Review the pending sources in " + ", ".join(k for k, _ in clusters.most_common(3)),
             })
         if thin_episodes:
             worst = thin_episodes[0]
@@ -3074,6 +3073,12 @@ class CareerVault:
                 ),
                 "target_tab": "sharing",
             })
+        if l3_audit["stale_projections"] or not l3_audit["clean"]:
+            next_actions.append({
+                "id": "l3_readiness", "severity": "high", "category": "sharing", "target_tab": "sharing",
+                "title": "Review existing public versions",
+                "detail": "Resolve stale public summaries and leak findings before sharing.",
+            })
         if unregistered_sensitive:
             cand = ", ".join(s["term"] for s in unregistered_sensitive[:4])
             next_actions.append({
@@ -3094,171 +3099,23 @@ class CareerVault:
                 "target_tab": "vault",
             })
 
-        # 7b. Built-in 5-Phase Iterative Deepening Tracker (guides multi-round wider & deeper passes)
-        action_by_id = {a["id"]: a for a in next_actions}
-        phase_gates: list[tuple[int, str, list[str], str]] = [
-            (
-                1,
-                "collect",
-                ["unscanned_channels", "shallow_channel_scans", "thin_tenure_years"],
-                "GO WIDER first: sweep declared/scrapable channels across every active tenure year and the 7 evidence layers (project channels, 1:1s/reviews, commercial/budget records, exec memos, transcripts, local repos, tracker aggregates), logging queries_run.",
-            ),
-            (
-                2,
-                "synthesize",
-                [
-                    "add_roles",
-                    "substantive_unlinked",
-                    "period_only_sources",
-                    "unwritten_clusters",
-                    "thin_stories",
-                    "under_anchored_stories",
-                    *(["empty_roles"] if not episodes else []),
-                ],
-                "GO DEEPER on evidence: turn substantive unlinked or chapter-buried sources into grounded L1 stories with decisions, outcomes, shared credit, capabilities, and verbatim quote-anchored claims.",
-            ),
-            (
-                3,
-                "structure",
-                ["flat_story_sprawl", "misplaced_parenting", "overlapping_stories", "rank_hierarchy"],
-                "STRUCTURE MAJOR STORIES: organize supporting tasks under their true parent Major Story (parent_episode_id), fix era/role parenting mismatches, merge duplicates, and stack-rank your 4-6 Flagships.",
-            ),
-            (
-                4,
-                "polish",
-                ["unverified_superlatives", "legalese_voice", "caveat_leaks", "meta_commentary", "l2_readiness"],
-                "FACT-CHECK & POLISH FOR SHARING: verify any superlatives against the full archive, remove legalese/meta-commentary/caveat leaks, and bring all L2/L3 projections to 0 leaks and 0 stale.",
-            ),
-        ]
+        deepening_loop = rounds.plan_rounds(
+            next_actions, last_round=self._last_round(), targets=targets,
+            pending=pending, thin_stories=thin_episodes, limit=max_examples,
+        )
 
-        current_phase = "ready"
-        phase_index = 5
-        blocking_gap_ids: list[str] = []
-        phase_instruction = "All core scraping, synthesis, Major-story structuring, and leak-safety checks passed. Ready to export or connect via read-only L2 MCP."
-        if not sources:
-            current_phase = "collect"
-            phase_index = 1
-            blocking_gap_ids = ["no_sources"]
-            phase_instruction = "GO WIDER first: ask what work channels the user uses, log each channel with career_log_channel_scan, and run time-sliced sweeps into L0 before synthesizing stories."
-        else:
-            for idx, pname, gate_ids, instr in phase_gates:
-                hit_ids = [gid for gid in gate_ids if gid in action_by_id]
-                if hit_ids:
-                    current_phase = pname
-                    phase_index = idx
-                    blocking_gap_ids = hit_ids
-                    phase_instruction = instr
-                    break
-
-        all_blocking_ids = [
-            gid
-            for _, _, gate_ids, _ in phase_gates
-            for gid in gate_ids
-            if gid in action_by_id
-        ]
-        if not sources:
-            all_blocking_ids = ["no_sources"]
-        optional_followup_ids = [a["id"] for a in next_actions if a["id"] not in set(all_blocking_ids)]
-        ready_to_stop = len(all_blocking_ids) == 0
-
-        next_sweep_plan = [
-            f"[{action_by_id[gid]['severity'].upper()}] {action_by_id[gid]['title']}: {action_by_id[gid]['detail']}"
-            for gid in blocking_gap_ids
-            if gid in action_by_id
-        ]
-        if not next_sweep_plan and not sources:
-            next_sweep_plan = ["Declare work channels and run initial multi-year sweeps into L0."]
-
-        deepening_loop = {
-            "ready_to_stop": ready_to_stop,
-            "current_phase": current_phase,
-            "phase_index": phase_index,
-            "total_phases": 5,
-            "blocking_gaps_count": len(all_blocking_ids),
-            "blocking_gap_ids": all_blocking_ids,
-            "current_phase_gap_ids": blocking_gap_ids,
-            "optional_followup_ids": optional_followup_ids,
-            "recommended_model_tier": "frontier_reasoning",
-            "directive": (
-                f"READY TO SHARE (Phase 5/5): {phase_instruction} You can still run another Go Wider or Go Deeper round anytime new work ships or another channel opens up."
-                if ready_to_stop
-                else f"NEXT ROUND — Phase {phase_index}/5 ({current_phase.upper()}): {phase_instruction} Close these gaps in this round and re-run career_audit_gaps for the next pass until ready_to_stop is true."
-            ),
-            "next_sweep_plan": next_sweep_plan,
+        deepening_loop["under_anchored_stories"] = under_anchored_stories[:max_examples]
+        deepening_loop["sparse_years"] = [t["year"] for t in thin_tenure_years[:max_examples]]
+        deepening_loop["tier_targets"] = {
+            tier: (report["stale_projections"] + [e["episode_id"] for e in report["episode_leaks"]]
+                   + (report["missing_projections"] if tier == "L2" else []))[:max_examples]
+            for tier, report in (("L2", l2_audit), ("L3", l3_audit))
         }
-
-        # Build ready-to-run prompts for iterative Go Wider / Go Deeper rounds
-        wider_gap_ids = [
-            "no_sources",
-            "unscanned_channels",
-            "shallow_channel_scans",
-            "thin_tenure_years",
-            "missing_channels",
-            "empty_roles",
-        ]
-        wider_hits = [action_by_id[gid] for gid in wider_gap_ids if gid in action_by_id]
-        wider_lines = [
-            f"Run a GO WIDER round on my Career Vault (depth {depth_score}/100 · {len(sources)} sources across {len(present_channels)} active channels). Building real career context takes 5-10 rounds of going wider and deeper—in this round, focus on pulling fresh primary evidence into L0 without repeating already-swept queries.",
-        ]
-        if wider_hits:
-            wider_lines.append("Priority width gaps in my vault right now:")
-            for act in wider_hits[:6]:
-                wider_lines.append(f"- [{act['severity'].upper()}] {act['title']}: {act['detail']}")
-        else:
-            wider_lines.append(
-                "All currently logged channels look covered—probe for untouched sources across the 7 overlooked evidence layers (dedicated project/launch channels, 1:1 notes & reviews, commercial/budget records, exec/all-hands memos, meeting transcripts/talks, local git repos/side projects, and aggregate operational trackers) plus any earlier years or roles not yet scanned."
-            )
-        wider_lines.append(
-            "Use a frontier reasoning model, time-slice older quarters/years so recent work does not drown out earlier eras, log every swept channel with career_log_channel_scan (date_range_covered + queries_run), and run career_audit_gaps at the end so the next round knows what is still untouched."
-        )
-
-        deeper_gap_ids = [
-            "add_roles",
-            "substantive_unlinked",
-            "period_only_sources",
-            "unwritten_clusters",
-            "thin_stories",
-            "under_anchored_stories",
-            "flat_story_sprawl",
-            "misplaced_parenting",
-            "overlapping_stories",
-            "rank_hierarchy",
-            "unverified_superlatives",
-            "legalese_voice",
-            "caveat_leaks",
-            "meta_commentary",
-            "l2_readiness",
-        ]
-        deeper_hits = [action_by_id[gid] for gid in deeper_gap_ids if gid in action_by_id]
-        deeper_lines = [
-            f"Run a GO DEEPER round on my Career Vault (depth {depth_score}/100 · {len(episodes)} stories · {len(unlinked_sources)} unlinked sources). Use a frontier reasoning model to sharpen what is already in L0 into richer, quote-anchored stories.",
-        ]
-        if deeper_hits:
-            deeper_lines.append("Priority depth gaps in my vault right now:")
-            for act in deeper_hits[:6]:
-                deeper_lines.append(f"- [{act['severity'].upper()}] {act['title']}: {act['detail']}")
-        else:
-            deeper_lines.append(
-                "All automated depth checks are currently green—dig deeper into my Flagship and Core stories for sharper trade-offs, stronger verbatim source quotes, clearer shared-credit boundaries, missed sub-stories under Major Stories, or tighter human L2/L3 summaries."
-            )
-        deeper_lines.append(
-            "Group supporting workstreams under their parent Major Story (parent_episode_id), keep full candid limits and verbatim quotes in private L1, use consistent first-person voice, lead shareable L2/L3 summaries with concrete results, fact-check superlatives ('first', 'only', 'sole') against the full archive, and re-run career_audit_gaps when done."
-        )
-
-        prompt_lines = [
-            f"Building real career context takes 5-10 iterative rounds of going wider and deeper. Run the next round on my Career Vault (depth {depth_score}/100 · Phase {phase_index}/5: {current_phase.upper()} · ready_to_stop={ready_to_stop}) using a frontier reasoning model:",
-            f"Focus: {deepening_loop['directive']}",
-        ]
-        for act in next_actions[:6]:
-            prompt_lines.append(f"- [{act['severity'].upper()}] {act['title']}: {act['detail']}")
-        prompt_lines.append(
-            "Alternate Go Wider (sweep untouched channels, sparse years, and all 7 evidence layers into L0) and Go Deeper (link unmined/chapter-buried docs, anchor verbatim quotes, structure Major Stories -> Sub-stories via parent_episode_id, fact-check superlatives, and sharpen L2/L3 prose). Keep candid limits in private L1, preserve shared-credit boundaries, and re-run career_audit_gaps after each round."
-        )
 
         # 8. Five-stage guided journey status
         l2_ready_count = len(episodes) - len(l2_audit["missing_projections"])
         l3_ready_count = len(episodes) - len(l3_audit["missing_projections"])
-        s1_status = "done" if (sources and not unscanned_channels and not shallow_channel_scans) else ("in_progress" if (sources or channel_scans) else "pending")
+        s1_status = "done" if deepening_loop["current_phase"] != "collect" else ("in_progress" if (sources or channel_scans) else "pending")
         s2_status = "done" if (roles and len(episodes) >= 3) else ("in_progress" if (roles or episodes) else "pending")
         s3_status = "done" if (episodes and depth_score >= 85 and not empty_roles and not unscanned_channels and not shallow_channel_scans and not thin_tenure_years and not misplaced_parenting) else ("in_progress" if episodes else "pending")
         s4_status = "done" if (episodes and l2_ready_count == len(episodes) and l2_audit["clean"] and not legalese_hits and not hierarchy_issue and not superlative_hits) else ("in_progress" if (l2_ready_count > 0 or sensitive_terms) else "pending")
@@ -3300,7 +3157,7 @@ class CareerVault:
                 "status": s3_status,
                 "metric": f"Depth {depth_score}/100 · {_pl(len(next_actions), 'open gap')}",
                 "summary": "Run the local gap check between rounds to see which declared channels are half-scanned, which years are sparse, and which long docs haven't become stories yet.",
-                "why": "Real career context takes 5–10 rounds of going wider and deeper. The vault remembers which channels, years, and stories are still thin so every round moves forward instead of repeating yourself.",
+                "why": "Each batch updates the queue of searches and sources that still need review.",
                 "cta": "Open Gap Check",
                 "target_tab": "studio",
             },
@@ -3351,9 +3208,11 @@ class CareerVault:
                 "sources_total": len(sources),
                 "unlinked_sources_count": len(unlinked_sources),
                 "substantive_unlinked_count": len(substantive_unlinked),
+                "reviewed_sources_count": sum(bool(s.get("reviewed")) for s in sources),
+                "period_only_count": len(period_only),
                 "period_only_substantive_count": len(period_only_substantive),
-                "unwritten_clusters_count": len(triage["potential_new_clusters"]),
-                "attach_candidates_count": len(triage["attach_candidates"]),
+                "unwritten_clusters_count": len(clusters),
+                "attach_candidates_count": attach_count,
                 "legalese_hits_count": len(legalese_hits),
                 "caveat_leak_hits_count": len(caveat_leak_hits),
                 "meta_commentary_hits_count": len(meta_commentary_hits),
@@ -3388,9 +3247,7 @@ class CareerVault:
             "overlapping_episodes": overlapping_episodes[:max_examples],
             "misplaced_parenting": misplaced_parenting[:max_examples],
             "next_actions": next_actions,
-            "wider_prompt": "\n".join(wider_lines),
-            "deeper_prompt": "\n".join(deeper_lines),
-            "deepening_prompt": "\n".join(prompt_lines),
+            **rounds.prompts(deepening_loop, next_actions),
         }
 
     # ── Tiered Export Snapshot Assembly ──────────────────────────────────────
@@ -3906,9 +3763,13 @@ class CareerVault:
 
     def _validate_source_refs(self, refs: list[str]) -> list[str]:
         unique = list(dict.fromkeys(r.strip() for r in refs if r.strip()))
-        for sid in unique:
-            if not self.conn.execute("SELECT 1 FROM sources WHERE id = ?", (sid,)).fetchone():
-                raise KeyError(f"Referenced source_id does not exist in vault: {sid}")
+        for start in range(0, len(unique), 500):
+            batch = unique[start:start + 500]
+            marks = ",".join("?" for _ in batch)
+            found = {row[0] for row in self.conn.execute(f"SELECT id FROM sources WHERE id IN ({marks})", batch)}
+            for sid in batch:
+                if sid not in found:
+                    raise KeyError(f"Referenced source_id does not exist in vault: {sid}")
         return unique
 
     @staticmethod

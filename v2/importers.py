@@ -28,7 +28,7 @@ import zlib
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 from .db import CareerVault, slugify
 
@@ -297,12 +297,33 @@ def import_folder(
 
 # ── 2. GitHub (PR/Issue JSON export OR local git repo history) ──────────────
 
+def _git_history(path: Path, author_filter: str, limit: int | None) -> Iterator[list[str]]:
+    """Stream commit metadata and multiline messages without reading source code."""
+    cmd = ["git", "-C", str(path), "log", "--format=%H%x1f%an%x1f%ad%x1f%s%x1f%b%x00", "--date=short"]
+    if limit is not None:
+        if limit < 0:
+            raise ValueError("max_commits must be nonnegative")
+        cmd.append(f"--max-count={limit + 1}")  # one lookahead to disclose truncation
+    if author_filter:
+        cmd.append(f"--author={author_filter}")
+    with subprocess.Popen(cmd, stdout=subprocess.PIPE, encoding="utf-8", errors="replace") as proc:
+        assert proc.stdout is not None
+        record = []
+        for line in proc.stdout:
+            record.append(line)
+            if line.endswith("\x00\n"):
+                yield "".join(record)[:-2].split("\x1f", 4)
+                record.clear()
+        if proc.wait():
+            raise subprocess.CalledProcessError(proc.returncode, cmd)
+
+
 def import_github(
     vault: CareerVault,
     target: str | Path,
     *,
     author_filter: str = "",
-    max_commits: int = 100,
+    max_commits: int | None = None,
     sensitivity: str = "L1",
 ) -> dict[str, Any]:
     path = Path(target).expanduser().resolve()
@@ -348,18 +369,13 @@ def import_github(
             ingested.append(res)
         return {"importer": "github_json", "count": len(ingested), "items": ingested}
 
-    # Local git repository: group commits into monthly digests or individual notable commits
     if (path / ".git").exists():
-        cmd = ["git", "-C", str(path), "log", f"-n{max_commits}", "--format=%H%x1f%an%x1f%ad%x1f%s%x1f%b%x1e", "--date=short"]
-        if author_filter:
-            cmd.append(f"--author={author_filter}")
-        out = subprocess.check_output(cmd, text=True, errors="replace")
-        for entry in out.split("\x1e"):
-            parts = entry.strip().split("\x1f")
-            if len(parts) < 4:
+        has_more = False
+        for sha, author, date, subj, body in _git_history(path, author_filter, max_commits):
+            if max_commits is not None and len(ingested) >= max_commits:
+                has_more = True
                 continue
-            sha, author, date, subj = parts[0], parts[1], parts[2], parts[3]
-            body = parts[4].strip() if len(parts) > 4 else ""
+            body = body.strip()
             raw = f"Commit {sha[:10]} ({date}) by {author}\n{subj}\n\n{body}".strip()
             res = vault.ingest_source(
                 title=f"[{path.name}] {subj[:80]}",
@@ -373,7 +389,7 @@ def import_github(
                 metadata={"repo": path.name, "sha": sha},
             )
             ingested.append(res)
-        return {"importer": "github_git_log", "count": len(ingested), "items": ingested}
+        return {"importer": "github_git_log", "count": len(ingested), "items": ingested, "has_more": has_more}
 
     raise ValueError(f"Expected a GitHub JSON export file or local git repo at {path}")
 
@@ -432,7 +448,8 @@ def import_slack(
                 for jf in sorted(child.glob("*.json")):
                     json_files.append((child.name, jf))
 
-    loaded_files: list[tuple[str, Path, list[dict[str, Any]]]] = []
+    # Replies may be in a different daily file from their parent. Group before filtering.
+    by_channel: dict[str, list[dict[str, Any]]] = {}
     total_messages = 0
     for channel_name, jf in json_files:
         messages = json.loads(_read_text(jf))
@@ -445,7 +462,7 @@ def import_slack(
             and m.get("subtype") not in _SLACK_NOISE_SUBTYPES
         ]
         if clean_msgs:
-            loaded_files.append((channel_name, jf, clean_msgs))
+            by_channel.setdefault(channel_name, []).extend(clean_msgs)
             total_messages += len(clean_msgs)
 
     mode = ("quarter" if total_messages > 400 else "thread") if group_by == "auto" else group_by
@@ -464,10 +481,10 @@ def import_slack(
 
     ingested: list[dict[str, Any]] = []
     if mode == "thread":
-        for channel_name, jf, messages in loaded_files:
+        for channel_name, messages in sorted(by_channel.items()):
             threads: dict[str, list[dict[str, Any]]] = {}
-            for msg in messages:
-                key = msg.get("thread_ts") or msg.get("ts") or "0"
+            for idx, msg in enumerate(messages):
+                key = msg.get("thread_ts") or msg.get("ts") or f"undated-{idx}"
                 threads.setdefault(key, []).append(msg)
 
             for thread_ts, msgs in threads.items():
@@ -481,8 +498,6 @@ def import_slack(
                     if name not in authors:
                         authors.append(name)
                     lines.append(f"{name}: {m.get('text', '').strip()}")
-                if len(msgs) == 1 and len((msgs[0].get("text") or "").strip()) < 25:
-                    continue  # Skip ultra-short chatter ("sounds good!", "joining now")
                 event_date = _iso_date(thread_ts)
                 first_line = msgs[0].get("text", "")[:72].replace("\n", " ")
                 res = vault.ingest_source(
@@ -491,7 +506,7 @@ def import_slack(
                     channel="slack",
                     author=", ".join(authors[:5]),
                     event_date=event_date,
-                    locator=f"slack:#{channel_name}/{jf.name}#{thread_ts}",
+                    locator=f"slack:#{channel_name}/{thread_ts}",
                     scope=f"Slack export thread from #{channel_name}",
                     sensitivity=sensitivity,
                     metadata={"slack_channel": channel_name, "message_count": len(msgs), "group_by": "thread"},
@@ -500,17 +515,13 @@ def import_slack(
         return {"importer": "slack", "group_by": mode, "count": len(ingested), "items": ingested}
 
     # Quarter-digest mode: merge channel messages chronologically, keep user + thread/neighbor context
-    by_channel: dict[str, list[dict[str, Any]]] = {}
-    for channel_name, _jf, messages in loaded_files:
-        by_channel.setdefault(channel_name, []).extend(messages)
-
     for channel_name, msgs in sorted(by_channel.items()):
         msgs.sort(key=lambda m: float(m.get("ts", 0)))
         if af_low:
             authored_threads = {
                 m.get("thread_ts") or m.get("ts")
                 for m in msgs
-                if _matches_author(m)
+                if _matches_author(m) and (m.get("thread_ts") or m.get("ts"))
             }
             keep_idx: set[int] = set()
             for idx, m in enumerate(msgs):
@@ -551,8 +562,6 @@ def import_slack(
 
             for part_idx, part in enumerate(parts, start=1):
                 raw_digest = "\n".join(line for _, _, line in part)
-                if len(part) < 2 and len(raw_digest) < 40:
-                    continue
                 authors = list(dict.fromkeys(a for _, a, _ in part))
                 dates = [d for d, _, _ in part if d]
                 event_date = dates[0] if dates else ""
@@ -798,6 +807,15 @@ def import_substack(
 # ── 8. Legacy Career Context v1 Migrator (HTML or JSON packet -> v2 Vault) ──
 
 def _infer_v1_channel(src: dict[str, Any]) -> str:
+    # Prefer provenance to words in the description. An email can discuss a
+    # Slack thread, a résumé or a commit without becoming one of those sources.
+    locator = (src.get("locator") or "").strip().lower()
+    label = (src.get("label") or "").strip().lower()
+    if (re.match(r"^(?:gmail\b|https?://mail\.google\.com/)", locator)
+            or str(src.get("id", "")).lower().startswith("gmail-")):
+        return "gmail"
+    if re.match(r"^(?:external |work )?e-?mail\s*[·:]", label):
+        return "email"
     hay = " ".join([
         str(src.get("id", "")),
         str(src.get("label", "")),
@@ -872,6 +890,7 @@ def parse_period(label: str) -> tuple[str, str]:
 
 
 _V1_PLATFORM_CHANNELS = {
+    "gmail": "gmail", "email": "email",
     "slack": "slack", "notion": "notion", "github": "github", "local git": "github",
     "linkedin": "linkedin", "x/twitter": "x", "twitter": "x", "x": "x", "substack": "substack",
     "google drive": "gdocs", "google docs": "gdocs",
@@ -881,16 +900,50 @@ _V1_SCAN_ACCESS = {"export": "export", "connector": "connector", "supplied": "ma
 _SCAN_RANK = {"declared": 0, "scanning": 1, "scanned": 2}
 
 
+def _v1_reading(html_text: str, packet: dict[str, Any]) -> dict[str, Any]:
+    """Use the optional private reading only when it belongs to this edition."""
+    match = re.search(r'<script\b[^>]*\bid="career-reading-data"[^>]*>(.*?)</script>', html_text, re.S)
+    if not match:
+        return {}
+    try:
+        reading = json.loads(match.group(1))
+    except json.JSONDecodeError:
+        return {}
+    briefs = (packet.get("presentation") or {}).get("briefs") or {}
+    digest = briefs.get("contextSha256")
+    if (not isinstance(reading, dict) or reading.get("schema") != "career-reading/v1"
+            or reading.get("audience") != "private" or not isinstance(reading.get("stories"), list)
+            or not digest
+            or reading.get("contextSha256") != digest):
+        return {}
+    return reading
+
+
+def _v1_story_text(account: dict[str, Any], story: dict[str, Any], brief: str) -> dict[str, str]:
+    """Choose display text independently of the account's evidence and credit."""
+    def text(key: str) -> str:
+        value = story.get(key)
+        return value.strip() if isinstance(value, str) else ""
+
+    return {
+        "title": text("title") or account.get("title") or account["id"],
+        "summary_l1": text("lead") or brief or account.get("summary", ""),
+        "outcome_l1": text("editorialOutcome") or account.get("outcome", ""),
+    }
+
+
 def import_v1(vault: CareerVault, target: str | Path) -> dict[str, Any]:
     """Migrate a Career Context v1 HTML or JSON packet (including embedded screenshots) into v2 SQLite."""
     path = Path(target).expanduser().resolve()
     raw = _read_text(path)
     embedded_imgs: dict[str, tuple[str, bytes]] = {}
+    reading: dict[str, Any] = {}
     if path.suffix.lower() in (".html", ".htm"):
         m = re.search(r'<script[^>]+id="career-context-data"[^>]*>(.*?)</script>', raw, re.S)
         if not m:
             raise ValueError(f"No <script id='career-context-data'> block found in {path}")
         pkt = json.loads(m.group(1))
+        reading = _v1_reading(raw, pkt)
         # Extract embedded <img id="..." src="data:image/...;base64,...">
         for tag_m in re.finditer(r'<img\b[^>]*>', raw):
             tag = tag_m.group(0)
@@ -904,7 +957,21 @@ def import_v1(vault: CareerVault, target: str | Path) -> dict[str, Any]:
     else:
         pkt = json.loads(raw)
 
+    presentation = pkt.get("presentation") or {}
+    briefs = {
+        sid: [line.strip() for line in lines if isinstance(line, str) and line.strip()]
+        for sid, lines in ((presentation.get("briefs") or {}).get("accounts") or {}).items()
+        if isinstance(lines, list)
+    }
+    accounts = {a["id"]: a for a in pkt.get("accounts", [])}
+    stories = {
+        s["accountId"]: s for s in reading.get("stories") or []
+        if isinstance(s, dict) and isinstance(s.get("accountId"), str) and s["accountId"] in accounts
+    }
     person = pkt.get("person") or {}
+    overview = reading.get("overview")
+    if not isinstance(overview, str) or not overview.strip():
+        overview = person.get("overview", "")
     pp = pkt.get("publicProfile") or {}
     vault.init(
         name=person.get("name", ""),
@@ -914,7 +981,7 @@ def import_v1(vault: CareerVault, target: str | Path) -> dict[str, Any]:
     vault.update_person(
         name=person.get("name", ""),
         headline=pp.get("headline", ""),
-        overview_l1=person.get("overview", ""),
+        overview_l1=overview,
         overview_l3=pp.get("overview", "") if pp.get("shareOverview") else "",
         background=person.get("background", []),
     )
@@ -946,7 +1013,7 @@ def import_v1(vault: CareerVault, target: str | Path) -> dict[str, Any]:
 
     roles_imported = 0
     account_to_role: dict[str, str] = {}
-    for r in (pkt.get("presentation") or {}).get("experienceRoles") or []:
+    for r in presentation.get("experienceRoles") or []:
         vault.upsert_role(
             role_id=r["id"],
             title=r.get("title", ""),
@@ -964,6 +1031,7 @@ def import_v1(vault: CareerVault, target: str | Path) -> dict[str, Any]:
     timeline_entries = pkt.get("timeline") or []
     role_entry_ids: set[str] = set()
     if not roles_imported:
+        linked_roles: dict[str, set[str]] = {}
         for t in timeline_entries:
             title, sep, org = (t.get("title") or "").partition(" · ")
             period = t.get("period") or ""
@@ -982,27 +1050,44 @@ def import_v1(vault: CareerVault, target: str | Path) -> dict[str, Any]:
                 source_refs=[sid for sid in t.get("sourceRefs", []) if sid in known_sources],
             )
             role_entry_ids.add(t["id"])
+            for aid in t.get("accountIds") or []:
+                linked_roles.setdefault(aid, set()).add(t["id"])
             roles_imported += 1
+        # A background story can cover several jobs. Never assign it arbitrarily.
+        account_to_role = {aid: next(iter(ids)) for aid, ids in linked_roles.items() if len(ids) == 1}
 
     episodes_imported = 0
     artifacts_imported = 0
-    for a in pkt.get("accounts", []):
+    existing = {row["id"]: row for row in vault.conn.execute(
+        "SELECT id, importance, role_id, parent_episode_id FROM episodes"
+    )}
+    originals = {}
+    alternate_briefs = {}
+    for sid, a in accounts.items():
         period = a.get("period", "")
         start_d, end_d = parse_period(period)
+        brief = "\n\n".join(briefs.get(sid, []))
+        display = _v1_story_text(a, stories.get(sid, {}), brief)
+        original = _v1_story_text(a, {}, "")
+        if display != original:
+            originals[sid] = original
+        if brief and brief != display["summary_l1"]:
+            alternate_briefs[sid] = briefs[sid]
+        previous = existing.get(sid)
         vault.upsert_episode(
-            episode_id=a["id"],
-            role_id=account_to_role.get(a["id"]),
-            title=a.get("title", a["id"]),
+            episode_id=sid,
+            role_id=(previous["role_id"] if previous else None) or account_to_role.get(sid),
+            parent_episode_id=previous["parent_episode_id"] if previous else None,
+            importance=previous["importance"] if previous else 0,
+            **display,
             period_label=period,
             start_date=start_d,
             end_date=end_d,
             status="ongoing" if "ongoing" in period.lower() or "present" in period.lower() else "shipped",
-            summary_l1=a.get("summary", ""),
             context_l1="\n\n".join(x for x in [f"Aim: {a['aim']}" if a.get("aim") else "", a.get("context", "")] if x),
             contribution_l1=a.get("contribution", ""),
             decisions=a.get("decisions", []),
             shared_credit_l1=a.get("sharedCredit", ""),
-            outcome_l1=a.get("outcome", ""),
             limits=a.get("limits", []),
             questions=a.get("questions", []),
             tags=a.get("tags", []),
@@ -1050,7 +1135,7 @@ def import_v1(vault: CareerVault, target: str | Path) -> dict[str, Any]:
 
     # Work groups become themes: the same stories, read by the kind of work.
     themes_imported = 0
-    groups = ((pkt.get("presentation") or {}).get("workGroups") or {}).get("groups") or []
+    groups = (presentation.get("workGroups") or {}).get("groups") or []
     for i, g in enumerate(groups):
         eps = [e for e in g.get("accountIds", []) if e in known_episodes]
         if not (g.get("title") and eps):
@@ -1089,7 +1174,6 @@ def import_v1(vault: CareerVault, target: str | Path) -> dict[str, Any]:
         )
         chapters_imported += 1
 
-    presentation = pkt.get("presentation") or {}
     interview = pkt.get("interview") or {}
     public = pkt.get("publicProfile") or {}
     extras = {"eras": 0, "tellings": 0, "signals": 0, "arcs": 0}
@@ -1124,11 +1208,17 @@ def import_v1(vault: CareerVault, target: str | Path) -> dict[str, Any]:
         add("tellings", narrative_id=f"telling-interview-{sid}", kind="telling", audience="Interview",
             title=st.get("takeaway") or sid, summary_l1=st.get("tests", ""), points=points,
             approach_l1=st.get("practice", ""), questions=questions, episode_ids=[sid], sort_order=i)
-    titles = {a["id"]: a.get("title", a["id"]) for a in pkt.get("accounts", [])}
-    for i, (sid, lines) in enumerate(((presentation.get("briefs") or {}).get("accounts") or {}).items()):
-        if sid in known_episodes and lines:
-            add("tellings", narrative_id=f"telling-brief-{sid}", kind="telling", audience="Brief",
-                title=titles.get(sid, sid), points=lines, episode_ids=[sid], sort_order=i)
+    # Preserve longer notes without counting the same lead twice as evidence.
+    if person.get("overview") and overview != person["overview"]:
+        add("arcs", narrative_id="arc-original-overview", kind="arc", title="Original overview",
+            summary_l1=person["overview"])
+    for i, (sid, original) in enumerate(originals.items()):
+        add("tellings", narrative_id=f"telling-account-{sid}", kind="telling", audience="Original account",
+            title=original["title"], summary_l1=original["summary_l1"],
+            points=[original["outcome_l1"]], episode_ids=[sid], sort_order=i)
+    for i, (sid, lines) in enumerate(alternate_briefs.items()):
+        add("tellings", narrative_id=f"telling-brief-{sid}", kind="telling", audience="Brief",
+            title=accounts[sid].get("title") or sid, points=lines, episode_ids=[sid], sort_order=i)
     # Public-profile wording names no story, so it is kept as a telling of the career as a whole.
     for i, ex in enumerate(public.get("examples") or []):
         if ex.get("title"):
@@ -1166,7 +1256,8 @@ def import_v1(vault: CareerVault, target: str | Path) -> dict[str, Any]:
     channels: dict[str, dict[str, Any]] = {}
     for c in pkt.get("collection") or []:
         platform = (c.get("platform") or "").strip()
-        key = next((ch for name, ch in _V1_PLATFORM_CHANNELS.items() if name in platform.lower()), "")
+        key = next((ch for name, ch in _V1_PLATFORM_CHANNELS.items()
+                    if re.search(rf"\b{re.escape(name)}\b", platform, re.I)), "")
         if not key:
             key = slugify(platform, "channel")
         status = _V1_SCAN_STATUS.get(c.get("status", ""), "declared")
@@ -1191,6 +1282,8 @@ def import_v1(vault: CareerVault, target: str | Path) -> dict[str, Any]:
             remaining_notes=" ".join(entry["next"]),
         )
 
+    if stories and not existing:
+        vault.set_story_rank(list(stories))
     vault.compact()
     return {
         "importer": "v1",
@@ -1260,7 +1353,11 @@ def import_uploaded_file(
         text_preview = raw_bytes[:4096].decode("utf-8", errors="replace")
 
         # Auto-detect v1 CAREER-CONTEXT.html or career-context/v1 JSON
-        if channel_hint == "v1" or 'id="career-context-data"' in text_preview or '"career-context/v1"' in text_preview:
+        # A rendered career page can have megabytes of content before its packet.
+        v1_html = ext in (".html", ".htm") and re.search(
+            rb'<script\b[^>]*\bid="career-context-data"', raw_bytes
+        )
+        if channel_hint == "v1" or v1_html or '"career-context/v1"' in text_preview:
             return import_v1(vault, p)
         if channel_hint == "x" or "window.YTD.tweets" in text_preview or low in ("tweets.js", "tweets.json"):
             return import_x(vault, p)

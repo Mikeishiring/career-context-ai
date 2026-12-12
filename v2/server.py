@@ -18,12 +18,13 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 from .db import CareerVault
 from .exporters import export_filename, export_vault
 from .importers import import_uploaded_file
 from .mcp_server import build_mcp_config
+from .resume_policy import resume_prompt
 
 UI_PATH = Path(__file__).with_name("ui.html")
 MAX_UPLOAD_BYTES = 24 * 1024 * 1024  # 24 MiB
@@ -112,7 +113,9 @@ class StudioApp:
     def __init__(self, db_path: str | Path, *, model_dir: str | Path | None = None) -> None:
         self.vault = CareerVault(db_path, readonly=False)
         self.token = secrets.token_hex(24)
-        self.ui_template = UI_PATH.read_text(encoding="utf-8")
+        self.ui_template = UI_PATH.read_text(encoding="utf-8").replace(
+            '"@@RESUME_PROMPT@@"', json.dumps(resume_prompt("{tier}")).replace("<", "\\u003c")
+        )
         default_model = Path(".semantic-model")
         self.model_dir = Path(model_dir) if model_dir else (default_model if default_model.is_dir() else None)
         self._semantic_disabled = not all(
@@ -149,7 +152,7 @@ class StudioApp:
                     person = self.vault.get_person()
                     roles = self.vault.list_roles()
                     episodes = self.vault.list_episodes()
-                    sources = self.vault.list_sources(limit=5000)
+                    sources = list(self.vault.source_inventory())
                     narratives = self.vault.list_narratives()
                     claims = self.vault.list_claims()
                     sensitive_terms = self.vault.list_sensitive_terms()
@@ -174,7 +177,14 @@ class StudioApp:
                         "narratives": narratives,
                         "ranking": self.vault.rank_stories(_episodes=episodes, _narratives=narratives),
                         "knowledge": self.vault.get_knowledge_graph(_episodes=episodes),
-                        "sources": sources,
+                        # The reader fetches the body on demand. Keep the full index lightweight.
+                        "sources": [
+                            {"id": s["id"], "channel": s["channel"], "title": s["title"],
+                             "event_date": s["event_date"], "captured_at": s["captured_at"],
+                             "linked": s["linked"], "reviewed": s["reviewed"], "chars": s["chars"],
+                             "needs_review": s["needs_review"]}
+                            for s in sources
+                        ],
                         "claims": claims,
                         "sensitive_terms": sensitive_terms,
                         "channel_scans": channel_scans,
@@ -204,15 +214,17 @@ class StudioApp:
                     return self._json(self.vault.get_knowledge_graph())
 
                 if parsed.path == "/api/inbox/triage":
+                    cursor = (qs.get("cursor") or [None])[0]
+                    limit = int((qs.get("limit") or ["80"])[0])
                     if not self._semantic_disabled and self.model_dir and (self.model_dir / "model.onnx").is_file():
                         try:
                             from .semantic import semantic_triage_unlinked
-                            return self._json(semantic_triage_unlinked(self.vault, self.model_dir))
+                            return self._json(semantic_triage_unlinked(self.vault, self.model_dir, limit=limit, cursor=cursor))
                         except (RuntimeError, ImportError):
                             self._semantic_disabled = True
                         except Exception:
                             pass
-                    return self._json(self.vault.triage_unlinked_sources())
+                    return self._json(self.vault.triage_unlinked_sources(limit=limit, cursor=cursor))
 
                 if parsed.path == "/api/search":
                     q = (qs.get("q") or [""])[0]
@@ -238,7 +250,7 @@ class StudioApp:
                     return self._json({"suggestions": self.vault.suggest_sensitive_terms(limit=lim)})
 
                 if parsed.path.startswith("/api/source/"):
-                    sid = parsed.path.removeprefix("/api/source/")
+                    sid = unquote(parsed.path.removeprefix("/api/source/"))
                     return self._json(self.vault.get_source(sid))
 
                 if parsed.path.startswith("/api/artifact/"):
@@ -306,6 +318,8 @@ class StudioApp:
                     return self._json({"deleted": self.vault.delete_narrative(body["id"])})
                 if parsed.path == "/api/sources":
                     return self._json(self.vault.ingest_source(**body))
+                if parsed.path == "/api/sources/review":
+                    return self._json(self.vault.review_source(**body))
                 if parsed.path == "/api/sources/delete":
                     return self._json({"deleted": self.vault.delete_source(body["id"])})
                 if parsed.path == "/api/ingest/upload":

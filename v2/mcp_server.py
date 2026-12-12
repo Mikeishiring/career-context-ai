@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from .db import CareerVault
+from .resume_policy import RESUME_GUIDANCE, RESUME_VERSION, resume_prompt
 
 PROTOCOL_VERSION = "2025-11-25"
 MAX_LINE_BYTES = 262_144  # 256 KiB
@@ -178,9 +179,30 @@ PRIVATE_RW_TOOLS = [
     _tool_def("career_search", "Instant SQLite FTS5 search across raw L0 sources and L1 episodes.", {
         "query": {"type": "string"},
         "channel": {"type": "string"},
-        "limit": {"type": "integer"},
+        "limit": {"type": "integer", "minimum": 1},
+        "offset": {"type": "integer", "minimum": 0, "description": "Continue with next_offset until null."},
     }, ["query"]),
-    _tool_def("career_read_source", "Read a full raw L0 source record by source_id.", {
+    _tool_def("career_next_round", "Start here and repeat after each batch. Return a compact live plan of wider searches, blocked pages, deeper source and story IDs, and stopping gates. Reads never advance progress.", {
+        "limit": {"type": "integer", "minimum": 1, "maximum": 100},
+        "previous_checkpoint": {"type": "string", "description": "Pass the last checkpoint to detect stalled work."},
+    }),
+    _tool_def("career_get_episode", "Read the complete private story, including evidence and credit, before editing.", {
+        "episode_id": {"type": "string"},
+    }, ["episode_id"]),
+    _tool_def("career_link_sources", "Attach verified source IDs without replacing existing story fields or links.", {
+        "episode_id": {"type": "string"},
+        "source_ids": {"type": "array", "items": {"type": "string"}},
+    }, ["episode_id", "source_ids"]),
+    _tool_def("career_review_source", "After reading, record why an item is background only. Keeps the source searchable. Set reopen to undo. Copy content_sha256 from career_read_source.", {
+        "source_id": {"type": "string"},
+        "content_sha256": {"type": "string"},
+        "reason": {"type": "string"},
+        "reopen": {"type": "boolean"},
+        "next_offset": {"type": "integer", "minimum": 1, "description": "Save an interrupted read without dismissing the source."},
+    }, ["source_id", "content_sha256"]),
+    _tool_def("career_read_source", "Read private evidence. Use max_chars for long records and pass next_offset as offset until null.", {
+        "offset": {"type": "integer", "minimum": 0},
+        "max_chars": {"type": "integer", "minimum": 1},
         "source_id": {"type": "string"},
     }, ["source_id"]),
     _tool_def("career_ingest_source", "Store raw source material immediately (collect-first) into the L0 vault.", {
@@ -188,6 +210,7 @@ PRIVATE_RW_TOOLS = [
         "raw_text": {"type": "string"},
         "channel": {"type": "string"},
         "author": {"type": "string"},
+        "locator": {"type": "string", "description": "Stable record locator for deduplication."},
         "event_date": {"type": "string"},
         "url": {"type": "string"},
         "scope": {"type": "string"},
@@ -283,11 +306,12 @@ PRIVATE_RW_TOOLS = [
     _tool_def("career_leak_check", "Audit all projections for a shareable tier (L2 or L3) for confidential leaks or staleness.", {
         "tier": {"type": "string", "enum": ["L2", "L3"]},
     }, ["tier"]),
-    _tool_def("career_audit_gaps", "Run the mandatory 5-phase deepening controller (collect -> synthesize -> structure -> polish -> ready). Keep looping and closing blocking gaps until deepening_loop.ready_to_stop is true.", {
+    _tool_def("career_audit_gaps", "Audit all recorded coverage and depth gates. Use career_next_round between batches. If only blockers remain, report what is incomplete.", {
         "max_examples": {"type": "integer"},
     }),
-    _tool_def("career_triage_unlinked", "Cluster unlinked L0 inbox sources into likely episode matches vs potential unwritten stories.", {
-        "limit": {"type": "integer"},
+    _tool_def("career_triage_unlinked", "Page through pending inbox sources. Pass next_cursor as cursor until has_more is false. A suggestion does not resolve a source.", {
+        "limit": {"type": "integer", "minimum": 1},
+        "cursor": {"type": "string"},
     }),
     _tool_def("career_list_channels", "List all declared work/communication channels (Slack, Notion, Google Docs, GitHub, etc.) and their MCP scan progress.", {}),
     _tool_def("career_log_channel_scan", "Declare a work/communication channel or update its MCP scan progress (date range covered, queries run, remaining gaps).", {
@@ -295,6 +319,10 @@ PRIVATE_RW_TOOLS = [
         "label": {"type": "string"},
         "access_method": {"type": "string", "enum": ["mcp", "connector", "export", "manual"]},
         "status": {"type": "string", "enum": ["declared", "scanning", "scanned", "skipped"]},
+        "window": {"type": "string", "description": "Four-digit year or undated. Save progress after each page."},
+        "window_state": {"type": "string", "enum": ["more", "blocked", "exhausted"],
+                         "description": "Use exhausted only after all applicable searches and pages in the window."},
+        "resume": {"type": "string", "description": "Required for more or blocked. Save query, next page or access issue. Never include credentials."},
         "date_range_covered": {"type": "string"},
         "queries_run": {"type": "array", "items": {"type": "string"}},
         "remaining_notes": {"type": "string"},
@@ -426,9 +454,17 @@ class CareerMCPServer:
         if name == "career_timeline":
             return {"timeline": v.get_timeline()}
         if name == "career_search":
-            return v.search(args["query"], channel=args.get("channel"), limit=int(args.get("limit", 12)))
+            return v.search(**args)
         if name == "career_read_source":
-            return v.get_source(args["source_id"])
+            return v.get_source(**args)
+        if name == "career_get_episode":
+            return v.get_episode(args["episode_id"])
+        if name == "career_link_sources":
+            return v.link_sources_to_episode(**args)
+        if name == "career_review_source":
+            return v.review_source(**args)
+        if name == "career_next_round":
+            return v.next_round(**args)
         if name == "career_ingest_source":
             return v.ingest_source(**args)
         if name == "career_upsert_role":
@@ -456,7 +492,7 @@ class CareerMCPServer:
         if name == "career_audit_gaps":
             return v.audit_gaps(max_examples=int(args.get("max_examples", 8)))
         if name == "career_triage_unlinked":
-            return v.triage_unlinked_sources(limit=int(args.get("limit", 80)))
+            return v.triage_unlinked_sources(**args)
         if name == "career_list_channels":
             return {"channels": v.list_channel_scans()}
         if name == "career_log_channel_scan":
@@ -473,12 +509,27 @@ class CareerMCPServer:
             if method == "initialize":
                 result = {
                     "protocolVersion": PROTOCOL_VERSION,
-                    "capabilities": {"tools": {}},
+                    "capabilities": {"tools": {}, "prompts": {}},
+                    "instructions": f"{RESUME_VERSION}\n{RESUME_GUIDANCE}",
                     "serverInfo": {
                         "name": f"career-context-v2-{self.tier.lower()}",
                         "version": "2.0.0",
                     },
                 }
+            elif method == "prompts/list":
+                result = {"prompts": [{
+                    "name": "career_resume",
+                    "description": "Draft or revise a concise résumé from permitted career evidence.",
+                    "arguments": [{"name": "job", "description": "Target job description", "required": False}],
+                }]}
+            elif method == "prompts/get":
+                if params.get("name") != "career_resume":
+                    raise ValueError("Unknown prompt")
+                arguments = params.get("arguments", {})
+                if not isinstance(arguments, dict) or not isinstance(arguments.get("job", ""), str):
+                    raise ValueError("Expected a text job description")
+                text = resume_prompt(self.tier, arguments.get("job", ""))
+                result = {"messages": [{"role": "user", "content": {"type": "text", "text": text}}]}
             elif method == "tools/list":
                 result = {"tools": self.tools()}
             elif method == "tools/call":

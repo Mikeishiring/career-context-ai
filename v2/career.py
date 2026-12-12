@@ -170,6 +170,28 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("db")
     s.add_argument("--model-dir", default=None, help="Use cached float16 ONNX embeddings for semantic triage")
     s.add_argument("--threshold", type=float, default=0.70)
+    s.add_argument("--cursor", help="Continue after the last triage page")
+    s.add_argument("--limit", type=int, default=80)
+
+    s = sub.add_parser("next-round", help="Show the next batch of collection and evidence work")
+    s.add_argument("db")
+    s.add_argument("--limit", type=int, default=8)
+    s.add_argument("--previous-checkpoint")
+
+    s = sub.add_parser("review-source", help="Record background evidence without deleting it")
+    s.add_argument("db")
+    s.add_argument("source_id")
+    s.add_argument("content_sha256")
+    review = s.add_mutually_exclusive_group(required=True)
+    review.add_argument("--reason", default="")
+    review.add_argument("--reopen", action="store_true")
+    review.add_argument("--next-offset", type=int)
+
+    s = sub.add_parser("read-source", help="Read one source or continue from next_offset")
+    s.add_argument("db")
+    s.add_argument("source_id")
+    s.add_argument("--offset", type=int, default=0)
+    s.add_argument("--max-chars", type=int)
 
     s = sub.add_parser("audit-gaps", help="Deterministically audit coverage, story depth, voice quality, and sharing gaps")
     s.add_argument("db")
@@ -180,11 +202,14 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("db")
     s.add_argument("--channel", default="")
     s.add_argument("--label", default="")
-    s.add_argument("--method", default="mcp", choices=["mcp", "connector", "export", "manual"])
-    s.add_argument("--status", default="declared", choices=["declared", "scanning", "scanned", "skipped"])
+    s.add_argument("--method", choices=["mcp", "connector", "export", "manual"])
+    s.add_argument("--status", choices=["declared", "scanning", "scanned", "skipped"])
     s.add_argument("--dates", default="")
     s.add_argument("--query", action="append", default=[])
-    s.add_argument("--remaining", default="")
+    s.add_argument("--remaining")
+    s.add_argument("--window", default="", help="Four-digit year or undated")
+    s.add_argument("--window-state", choices=["more", "blocked", "exhausted"], default="")
+    s.add_argument("--resume", default="", help="Next page or blocker for the current window")
 
     # draft-tier / set-tier / leak-check
     s = sub.add_parser("draft-tier", help="Generate deterministic sanitized L2/L3 draft from L1")
@@ -287,11 +312,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"   Claude App  : python -m v2.career setup{db_arg} --install claude-desktop\n")
             print("2) Open the Studio in your browser:")
             print(f"   python -m v2.launch{db_arg} --open\n")
-            print("3) Paste this into a frontier reasoning model to start Round 1:")
-            print(f'   "Read {cfg["skill_path"]}. Ask what work channels I have access to, log them in my vault,')
-            print('    and start Round 1 of collecting my real work history before writing stories."')
-            print("\nTip: Building real career context takes 5-10 rounds of going wider & deeper.")
-            print("     Use the 'Go wider' and 'Go deeper' buttons on Studio Home after each round.\n")
+            print("3) Give your assistant this prompt")
+            print(f'   "Read {cfg["skill_path"]}. Map my authorized channels and run career_next_round')
+            print('    after each batch. Keep going wider and deeper in this session, saving checkpoints.')
+            print('    Report any remaining blockers and verify coverage with career_audit_gaps."')
             return 0
 
         if args.cmd == "mcp":
@@ -406,9 +430,17 @@ def main(argv: list[str] | None = None) -> int:
                 _print(vault.get_knowledge_graph())
             elif args.cmd == "triage":
                 if args.model_dir:
-                    _print(semantic_triage_unlinked(vault, args.model_dir, attach_threshold=args.threshold))
+                    _print(semantic_triage_unlinked(vault, args.model_dir, attach_threshold=args.threshold,
+                                                    limit=args.limit, cursor=args.cursor))
                 else:
-                    _print(vault.triage_unlinked_sources())
+                    _print(vault.triage_unlinked_sources(limit=args.limit, cursor=args.cursor))
+            elif args.cmd == "next-round":
+                _print(vault.next_round(limit=args.limit, previous_checkpoint=args.previous_checkpoint))
+            elif args.cmd == "read-source":
+                _print(vault.get_source(args.source_id, offset=args.offset, max_chars=args.max_chars))
+            elif args.cmd == "review-source":
+                _print(vault.review_source(args.source_id, args.content_sha256, reason=args.reason,
+                                           reopen=args.reopen, next_offset=args.next_offset))
             elif args.cmd == "audit-gaps":
                 _print(vault.audit_gaps(max_examples=args.max_examples))
             elif args.cmd == "channels":
@@ -423,6 +455,9 @@ def main(argv: list[str] | None = None) -> int:
                         date_range_covered=args.dates,
                         queries_run=args.query,
                         remaining_notes=args.remaining,
+                        window=args.window,
+                        window_state=args.window_state,
+                        resume=args.resume,
                     ))
             elif args.cmd == "draft-tier":
                 _print(vault.draft_sanitized_projection(args.episode_id, args.tier))

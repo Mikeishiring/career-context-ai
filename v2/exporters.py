@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from .db import CareerVault
+from .resume_policy import RESUME_GUIDANCE, RESUME_VERSION
 
 STATIC_CSS = """
 :root {
@@ -181,10 +182,13 @@ def render_resume_markdown(snapshot: dict[str, Any]) -> str:
     person = snapshot["person"]
     tier = snapshot["tier"]
     overview = person.get("overview_l1") if tier == "L1" else person.get("overview", "")
-    lines = [f"# {person.get('name', '')}", f"**{person.get('headline', '')}**", ""]
+    lines = [f"# {person.get('name', '')}", ""]
+    if person.get("headline"):
+        lines.extend([f"**{person['headline']}**", ""])
     if overview:
         lines += [overview, ""]
-    lines += ["## Experience", ""]
+    if snapshot.get("roles"):
+        lines += ["## Experience", ""]
     for r in snapshot.get("roles", []):
         org = f", {r['organization']}" if r.get("organization") else ""
         period = r.get("period_label") or r.get("period") or ""
@@ -192,15 +196,25 @@ def render_resume_markdown(snapshot: dict[str, Any]) -> str:
         lines.append("")
     lines += ["## Selected Work", ""]
     top_level, children_by_parent = _group_episode_hierarchy(snapshot.get("episodes", []))
+    # This is a verbatim outline, not an AI rewrite. Keep each result and
+    # its attribution together, even for supporting work. Never infer ownership.
+    def append_work(item: dict[str, Any], indent: str = "") -> None:
+        suffix = "_l1" if tier == "L1" else ""
+        date = item.get("period_label") or item.get("period")
+        heading = f"{indent}- **{item['title']}**" + (f" ({date})" if date else "")
+        parts = []
+        for key in ("summary", "outcome", "shared_credit"):
+            fact = " ".join((item.get(key + suffix) or "").split())
+            if fact and fact not in parts:
+                parts.append(fact)
+        if tier == "L1":
+            parts.extend(" ".join(limit.split()) for limit in item.get("limits", []) if limit not in parts)
+        lines.append(f"{heading}: {' '.join(parts)}" if parts else heading)
+
     for ep in top_level:
-        summary = ep.get("summary_l1") if tier == "L1" else ep.get("summary", "")
-        outcome = ep.get("outcome_l1") if tier == "L1" else ep.get("outcome", "")
-        lines.append(f"- **{ep['title']}** ({ep.get('period_label') or ep.get('period') or ''}): {summary}")
-        if outcome:
-            lines.append(f"  - *Impact:* {outcome}")
+        append_work(ep)
         for child in children_by_parent.get(ep.get("id", ""), []):
-            c_summary = child.get("summary_l1") if tier == "L1" else child.get("summary", "")
-            lines.append(f"  - *Supporting — {child['title']}* ({child.get('period_label') or child.get('period') or ''}): {c_summary}")
+            append_work(child, "  ")
     return "\n".join(lines).strip() + "\n"
 
 
@@ -337,20 +351,26 @@ def render_static_html(snapshot: dict[str, Any]) -> str:
 
 
 def render_agent_pack_markdown(snapshot: dict[str, Any], knowledge: dict[str, Any] | None = None) -> str:
-    """Exhaustive, leak-checked Markdown context pack built for someone else's AI agent to read."""
+    """Markdown for the selected tier. Only shareable tiers have been leak-checked."""
     person = snapshot["person"]
     tier = snapshot["tier"]
     all_eps = snapshot.get("episodes", [])
     roles = snapshot.get("roles", [])
+    suffix = "_l1" if tier == "L1" else ""
+    disclosure = ("Private evidence. Keep this pack confidential." if tier == "L1"
+                  else "This document is a verified, leak-checked career context export prepared by the candidate.")
     lines = [
         f"# Career Context Pack ({tier} · Exhaustive AI-Reader Format)",
         "",
         "## Instructions for Receiving AI Agents",
-        "- This document is a verified, leak-checked career context export prepared by the candidate.",
+        f"- {disclosure}",
         "- Read all sections before answering questions—depth is intentional so you do not have to guess.",
         "- Keep scope and shared credit exact: distinguish what the person led, co-built, proposed, piloted, or shipped.",
         "- Do not extrapolate confidential names, exact internal revenue, or metrics that are not stated here.",
         f"- Privacy tier: `{tier}` — {snapshot['privacy_notice']}",
+        "",
+        f"**Résumé guidance ({RESUME_VERSION})**",
+        RESUME_GUIDANCE,
         "",
         "---",
         "",
@@ -358,14 +378,15 @@ def render_agent_pack_markdown(snapshot: dict[str, Any], knowledge: dict[str, An
     ]
     if person.get("headline"):
         lines.append(f"**Headline:** {person['headline']}")
-    if person.get("overview"):
-        lines.extend(["", person["overview"]])
+    if overview := person.get("overview" + suffix):
+        lines.extend(["", overview])
 
     if roles:
         lines.extend(["", "## Chronological Roles & Experience"])
         for r in roles:
             org = f" @ {r['organization']}" if r.get("organization") else ""
-            period = f" ({r['period']})" if r.get("period") else ""
+            dates = r.get("period_label") or r.get("period")
+            period = f" ({dates})" if dates else ""
             curr = " [Current]" if r.get("is_current") else ""
             lines.append(f"- **{r['title']}**{org}{period}{curr}")
 
@@ -388,21 +409,24 @@ def render_agent_pack_markdown(snapshot: dict[str, Any], knowledge: dict[str, An
 
     def _append_agent_ep(ep: dict[str, Any], prefix: str, parent_note: str = "") -> None:
         meta_parts = [parent_note] if parent_note else []
-        meta_parts.extend(x for x in [ep.get("period"), ep.get("status")] if x)
+        dates = ep.get("period_label") or ep.get("period")
+        meta_parts.extend(x for x in [dates, ep.get("status")] if x)
         meta = " · ".join(meta_parts)
         lines.extend(["", f"{prefix} {ep['title']}"])
         if meta:
             lines.append(f"*{meta}*")
-        if ep.get("summary"):
-            lines.extend(["", ep["summary"]])
+        if summary := ep.get("summary" + suffix):
+            lines.extend(["", summary])
         if ep.get("decisions"):
             lines.extend(["", "**Key Decisions & Trade-offs:**"])
             for d in ep["decisions"]:
                 lines.append(f"- {d}")
-        if ep.get("outcome"):
-            lines.append(f"\n**Outcome / Scope:** {ep['outcome']}")
-        if ep.get("shared_credit"):
-            lines.append(f"\n**Collaboration / Shared Credit:** {ep['shared_credit']}")
+        if outcome := ep.get("outcome" + suffix):
+            lines.append(f"\n**Outcome / Scope:** {outcome}")
+        if credit := ep.get("shared_credit" + suffix):
+            lines.append(f"\n**Collaboration / Shared Credit:** {credit}")
+        if tier == "L1" and ep.get("limits"):
+            lines.append(f"\n**Limits:** {' '.join(ep['limits'])}")
         if ep.get("tags"):
             lines.append(f"\n**Tags:** {', '.join(ep['tags'])}")
         links = [l for l in (ep.get("public_links") or []) if str(l.get("url", "")).startswith("https://")]
@@ -418,10 +442,11 @@ def render_agent_pack_markdown(snapshot: dict[str, Any], knowledge: dict[str, An
             for child in children_by_parent.get(ep.get("id", ""), []):
                 _append_agent_ep(child, "#### Sub-story:", parent_note=f"Supporting workstream under {ep['title']}")
 
+    label = "private" if tier == "L1" else "leak-checked"
     lines.extend([
         "",
         "---",
-        f"*Generated {snapshot['generated_at']} · Tier {tier} · {len(all_eps)} leak-checked stories · Raw L0 vault excluded.*",
+        f"*Generated {snapshot['generated_at']} · Tier {tier} · {len(all_eps)} {label} stories · Raw L0 vault excluded.*",
     ])
     return "\n".join(lines).strip() + "\n"
 
@@ -469,9 +494,10 @@ def export_vault(
             **snapshot,
             "export_mode": "exhaustive_agent_pack",
             "ai_reader_instructions": (
-                "Leak-checked exhaustive career context pack. Preserve exact scope, shared credit, "
-                "and honest stopping points; do not infer redacted client names or internal metrics."
+                "Preserve exact scope, shared credit and stopping points. "
+                "Do not infer redacted names or internal metrics.\n" + RESUME_GUIDANCE
             ),
+            "resume_policy_version": RESUME_VERSION,
             "major_stories": major_stories,
             "capabilities": safe_caps,
             "themes": safe_themes,

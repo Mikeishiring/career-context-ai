@@ -7,11 +7,13 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import time
 from pathlib import Path
 from typing import Any
 
 from .db import CareerVault, sha256_text
+from .triage import group_page
 
 MODEL_ID = "BAAI/bge-small-en-v1.5"
 QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
@@ -89,77 +91,91 @@ def _episode_embed_text(ep: dict[str, Any]) -> str:
     return "\n".join(p for p in parts if p).strip()
 
 
+def _cached_episodes(vault: CareerVault, hashes: list[str]) -> dict[str, Any]:
+    rows = {}
+    for start in range(0, len(hashes), 500):
+        batch = hashes[start:start + 500]
+        marks = ",".join("?" for _ in batch)
+        for row in vault.conn.execute(
+            f"""SELECT content_sha256, vector, dtype FROM embeddings_cache
+                WHERE model_id=? AND content_sha256 IN ({marks})""",
+            [MODEL_ID, *batch],
+        ):
+            rows[row["content_sha256"]] = row
+    return rows
+
+
+def _episode_vectors(vault: CareerVault, episodes: list[dict[str, Any]]):
+    hashes = [sha256_text(_episode_embed_text(ep)) for ep in episodes]
+    cached = _cached_episodes(vault, hashes)
+    return ([cached[h] for h in hashes if h in cached],
+            [ep for h, ep in zip(hashes, episodes) if h in cached])
+
+
 def sync_embeddings(
     vault: CareerVault,
     model_dir: str | Path,
     *,
     _episodes: list[dict[str, Any]] | None = None,
+    _source_ids: list[str] | None = None,
 ) -> dict[str, Any]:
-    """Embed any uncached source chunks AND episodes as compact float16 BLOBs in SQLite."""
+    """Persist bounded inference batches so interrupted indexing can resume by hash."""
     t0 = time.perf_counter()
-    # Fail fast if optional numpy/onnxruntime/tokenizers or model files are unavailable
-    np, sess, tok, input_names = _load_runtime(model_dir)
-
-    # 1. Uncached source chunks
-    chunk_rows = vault.conn.execute(
-        """SELECT DISTINCT sc.chunk_sha256 AS sha, sc.text
-           FROM source_chunks sc
-           LEFT JOIN embeddings_cache ec
-             ON ec.content_sha256 = sc.chunk_sha256 AND ec.model_id = ?
-           WHERE ec.content_sha256 IS NULL AND length(trim(sc.text)) > 0""",
-        (MODEL_ID,),
-    ).fetchall()
-
-    # 2. Uncached episodes (keyed by hash of their searchable text)
+    runtime = _load_runtime(model_dir)
+    np = runtime[0]
     episodes = _episodes if _episodes is not None else vault.list_episodes()
-    ep_pending: list[tuple[str, str]] = []
-    cached_shas = {
-        r[0]
-        for r in vault.conn.execute(
-            "SELECT content_sha256 FROM embeddings_cache WHERE model_id = ?", (MODEL_ID,)
-        ).fetchall()
-    }
-    for ep in episodes:
-        txt = _episode_embed_text(ep)
-        if not txt:
-            continue
-        sha = sha256_text(txt)
-        if sha not in cached_shas:
-            ep_pending.append((sha, txt))
-            cached_shas.add(sha)
+    texts = (_episode_embed_text(ep) for ep in episodes)
+    by_hash = {sha256_text(text): text for text in texts if text}
+    cached = _cached_episodes(vault, list(by_hash))
+    pending: list[tuple[str, str]] = []
+    seen = set(by_hash)
+    added = 0
 
-    pending_shas = [r["sha"] for r in chunk_rows] + [s for s, _ in ep_pending]
-    pending_texts = [r["text"] for r in chunk_rows] + [t for _, t in ep_pending]
-
-    total_chunks = vault.conn.execute("SELECT COUNT(DISTINCT chunk_sha256) FROM source_chunks").fetchone()[0]
-    total_items = total_chunks + len(episodes)
-
-    if not pending_texts:
-        return {
-            "model": MODEL_ID,
-            "dtype": "float16",
-            "total_items": total_items,
-            "newly_embedded": 0,
-            "cached": total_items,
-            "elapsed_ms": round((time.perf_counter() - t0) * 1000, 1),
-        }
-
-    mat = _embed_batch(np, sess, tok, input_names, pending_texts)
-
-    with vault.conn:
-        for sha, vec in zip(pending_shas, mat):
-            blob = vec.astype(np.float16).tobytes()
-            vault.conn.execute(
-                """INSERT OR REPLACE INTO embeddings_cache(content_sha256, model_id, dim, dtype, vector, created_at)
+    def flush() -> None:
+        nonlocal added
+        if not pending:
+            return
+        vectors = _embed_batch(*runtime, [text for _, text in pending])
+        with vault.conn:
+            vault.conn.executemany(
+                """INSERT OR IGNORE INTO embeddings_cache(content_sha256, model_id, dim, dtype, vector, created_at)
                    VALUES (?,?,?,'float16',?,datetime('now'))""",
-                (sha, MODEL_ID, int(vec.shape[0]), blob),
+                ((key, MODEL_ID, len(vector), vector.astype(np.float16).tobytes())
+                 for (key, _), vector in zip(pending, vectors)),
             )
+        added += len(pending)
+        pending.clear()
+
+    for key, text in by_hash.items():
+        if key not in cached:
+            pending.append((key, text))
+            if len(pending) >= BATCH_SIZE * 4:
+                flush()
+
+    # Triage needs only the requested page. A full sync or search covers all chunks.
+    sql = """SELECT sc.chunk_sha256, sc.text FROM source_chunks sc
+             LEFT JOIN embeddings_cache ec ON ec.content_sha256=sc.chunk_sha256 AND ec.model_id=?
+             WHERE ec.content_sha256 IS NULL"""
+    if _source_ids is not None:
+        sql += " AND sc.source_id IN (SELECT value FROM json_each(?))"
+        params = (MODEL_ID, json.dumps(_source_ids))
+    else:
+        params = (MODEL_ID,)
+    for key, text in vault.conn.execute(sql, params):
+        if key in seen or not text.strip():
+            continue
+        seen.add(key)
+        pending.append((key, text))
+        if len(pending) >= BATCH_SIZE * 4:
+            flush()
+    flush()
+    count_sql = "SELECT COUNT(DISTINCT chunk_sha256) FROM source_chunks"
+    if _source_ids is not None:
+        count_sql += " WHERE source_id IN (SELECT value FROM json_each(?))"
+    total = vault.conn.execute(count_sql, params[1:]).fetchone()[0] + len(episodes)
     return {
-        "model": MODEL_ID,
-        "dtype": "float16",
-        "total_items": total_items,
-        "newly_embedded": len(pending_texts),
-        "cached": max(0, total_items - len(pending_texts)),
+        "model": MODEL_ID, "dtype": "float16", "total_items": total,
+        "newly_embedded": added, "cached": max(0, total - added),
         "elapsed_ms": round((time.perf_counter() - t0) * 1000, 1),
     }
 
@@ -205,9 +221,9 @@ def hybrid_search(
     if channel:
         sql += " WHERE s.channel = ?"
         params.append(channel.lower())
-    rows = vault.conn.execute(sql, params).fetchall()
+    cursor = vault.conn.execute(sql, params)
     sem_by_source: dict[str, dict[str, Any]] = {}
-    if rows:
+    while rows := cursor.fetchmany(1024):
         mat = _decode_matrix(np, rows)
         sims = mat @ q_vec
         for row, sim in zip(rows, sims.tolist()):
@@ -229,20 +245,7 @@ def hybrid_search(
     sem_sources = sorted(sem_by_source.values(), key=lambda x: x["similarity"], reverse=True)
 
     # 2b. Episodes semantic ranking
-    ep_vec_map = {
-        r["content_sha256"]: (r["vector"], r["dtype"])
-        for r in vault.conn.execute(
-            "SELECT content_sha256, vector, dtype FROM embeddings_cache WHERE model_id = ?", (MODEL_ID,)
-        ).fetchall()
-    }
-    ep_rows = []
-    ep_objs = []
-    for ep in episodes:
-        sha = sha256_text(_episode_embed_text(ep))
-        if sha in ep_vec_map:
-            vec, dt = ep_vec_map[sha]
-            ep_rows.append({"vector": vec, "dtype": dt})
-            ep_objs.append(ep)
+    ep_rows, ep_objs = _episode_vectors(vault, episodes)
     sem_episodes: list[dict[str, Any]] = []
     if ep_rows:
         emat = _decode_matrix(np, ep_rows)
@@ -303,101 +306,60 @@ def semantic_triage_unlinked(
     *,
     attach_threshold: float = 0.70,
     limit: int = 300,
+    cursor: str | None = None,
 ) -> dict[str, Any]:
-    """Matrix-multiply cached float16 embeddings of all unlinked sources vs episodes in <50ms."""
+    """Score a complete inbox page, including items without a cached match."""
     t0 = time.perf_counter()
-    np, _, _, _ = _load_runtime(model_dir)
+    unlinked, next_cursor = vault.inbox_page(limit, cursor)
     episodes = vault.list_episodes()
-    sync_embeddings(vault, model_dir, _episodes=episodes)
-
-    vec_map = {
-        r["content_sha256"]: (r["vector"], r["dtype"])
-        for r in vault.conn.execute(
-            "SELECT content_sha256, vector, dtype FROM embeddings_cache WHERE model_id = ?", (MODEL_ID,)
-        ).fetchall()
-    }
-    ep_rows, ep_objs = [], []
-    for ep in episodes:
-        sha = sha256_text(_episode_embed_text(ep))
-        if sha in vec_map:
-            vec, dt = vec_map[sha]
-            ep_rows.append({"vector": vec, "dtype": dt})
-            ep_objs.append(ep)
-
-    unlinked = vault.list_sources(unlinked_only=True, limit=limit)
-    if not ep_rows or not unlinked:
+    if episodes and unlinked:
+        ids = [source["id"] for source in unlinked]
+        sync_embeddings(vault, model_dir, _episodes=episodes, _source_ids=ids)
+        ep_rows, ep_objs = _episode_vectors(vault, episodes)
+    else:
+        ep_rows = []
+    if not ep_rows:
         return {
             "method": "semantic_float16_triage",
             "elapsed_ms": round((time.perf_counter() - t0) * 1000, 1),
-            "unlinked_examined": len(unlinked),
-            "attach_candidates": [],
-            "potential_new_clusters": [],
+            **group_page(unlinked, {}, next_cursor),
         }
-
+    np, _, _, _ = _load_runtime(model_dir)
     ep_mat = _decode_matrix(np, ep_rows)  # (E, D)
-    # Grab first chunk embedding per unlinked source (or max across all its chunks)
-    unlinked_ids = [s["id"] for s in unlinked]
-    placeholders = ",".join("?" for _ in unlinked_ids)
-    chunk_rows = vault.conn.execute(
-        f"""SELECT sc.source_id, ec.vector, ec.dtype
-            FROM source_chunks sc
-            JOIN embeddings_cache ec ON ec.content_sha256 = sc.chunk_sha256 AND ec.model_id = ?
-            WHERE sc.source_id IN ({placeholders})""",
-        [MODEL_ID, *unlinked_ids],
-    ).fetchall()
+    # Bound the similarity matrix even for a page of very long digests.
+    best: dict[str, tuple[float, int]] = {}
+    for start in range(0, len(ids), 500):
+        batch = ids[start:start + 500]
+        placeholders = ",".join("?" for _ in batch)
+        rows = vault.conn.execute(
+            f"""SELECT sc.source_id, ec.vector, ec.dtype
+                FROM source_chunks sc
+                JOIN embeddings_cache ec ON ec.content_sha256 = sc.chunk_sha256 AND ec.model_id = ?
+                WHERE sc.source_id IN ({placeholders})""",
+            [MODEL_ID, *batch],
+        )
+        while chunks := rows.fetchmany(512):
+            sims = _decode_matrix(np, chunks) @ ep_mat.T
+            for row, scores in zip(chunks, sims):
+                sid = row["source_id"]
+                idx = int(np.argmax(scores))
+                score = float(scores[idx])
+                if sid not in best or score > best[sid][0]:
+                    best[sid] = (score, idx)
 
-    best_per_source: dict[str, tuple[float, int]] = {}
-    if chunk_rows:
-        c_mat = _decode_matrix(np, chunk_rows)  # (C, D)
-        sims = c_mat @ ep_mat.T  # (C, E)
-        max_idx = np.argmax(sims, axis=1)
-        max_val = sims[np.arange(len(chunk_rows)), max_idx]
-        for row, score, eidx in zip(chunk_rows, max_val.tolist(), max_idx.tolist()):
-            sid = row["source_id"]
-            prev = best_per_source.get(sid)
-            if prev is None or score > prev[0]:
-                best_per_source[sid] = (float(score), int(eidx))
-
-    attach_candidates: list[dict[str, Any]] = []
-    orphan_clusters: dict[str, list[dict[str, Any]]] = {}
-    for s in unlinked:
-        match = best_per_source.get(s["id"])
-        if match and match[0] >= attach_threshold:
-            score, eidx = match
-            ep = ep_objs[eidx]
-            attach_candidates.append({
-                "source_id": s["id"],
-                "channel": s["channel"],
-                "title": s["title"],
-                "event_date": s["event_date"],
-                "suggested_episode_id": ep["id"],
-                "suggested_episode_title": ep["title"],
-                "similarity": round(score, 4),
-                "method": "semantic_float16",
-            })
+    matches = {}
+    for sid, (score, idx) in best.items():
+        if score >= attach_threshold:
+            ep = ep_objs[idx]
+            matches[sid] = {
+                "suggested_episode_id": ep["id"], "suggested_episode_title": ep["title"],
+                "similarity": round(score, 4), "method": "semantic_float16",
+            }
         else:
-            ym = (s["event_date"] or "undated")[:7]
-            ck = f"{s['channel']} · {ym}"
-            orphan_clusters.setdefault(ck, []).append({
-                "source_id": s["id"],
-                "channel": s["channel"],
-                "title": s["title"],
-                "event_date": s["event_date"],
-                "best_sim": round(match[0], 4) if match else 0.0,
-                "preview": s["preview"][:140],
-            })
-
-    attach_candidates.sort(key=lambda x: x["similarity"], reverse=True)
-    clusters = [
-        {"cluster": k, "count": len(v), "sources": v[:10]}
-        for k, v in sorted(orphan_clusters.items(), key=lambda kv: (-len(kv[1]), kv[0]))
-    ]
+            matches[sid] = {"best_sim": round(score, 4)}
     return {
         "method": "semantic_float16_triage",
         "elapsed_ms": round((time.perf_counter() - t0) * 1000, 1),
-        "unlinked_examined": len(unlinked),
         "attach_threshold": attach_threshold,
-        "attach_candidates": attach_candidates,
-        "potential_new_clusters": clusters,
+        **group_page(unlinked, matches, next_cursor, score_key="similarity"),
     }
-
