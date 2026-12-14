@@ -139,3 +139,21 @@ class ResumePolicyTests(unittest.TestCase):
         self.assertEqual(rendered.count("Cut retries by 20%."), 1)
         self.assertNotIn("**", rendered.split("## Selected Work", 1)[1])
         self.assertIn("With QA.", rendered)
+
+    def test_static_resume_states_a_result_once_and_keeps_new_figures_and_credit(self):
+        with CareerVault(self.db, readonly=True) as vault:
+            snapshot = vault.build_tier_snapshot("L2")
+        snapshot["episodes"] = [
+            dict(id="a", title="Risk", summary="I led the rollout, cutting false declines by 38% over six weeks.",
+                 outcome="Cut false declines by 38% over 6 weeks.",
+                 shared_credit="Cut false declines by 38% with Risk Engineering."),
+            dict(id="b", title="Hiring", summary="I rebuilt hiring loops, cutting time to decision by 15 days.",
+                 outcome="Cut time to decision by 15 days; ramp scores rose to 4.5/5."),
+            dict(id="c", title="Guide", summary="I wrote the desk guide with two volunteers.",
+                 outcome="Two volunteers used the guide on supervised shifts."),
+        ]
+        rendered = render_resume_markdown(snapshot)
+        self.assertNotIn("Cut false declines by 38% over 6 weeks.", rendered)
+        self.assertIn("Cut false declines by 38% with Risk Engineering.", rendered)
+        self.assertIn("ramp scores rose to 4.5/5", rendered)
+        self.assertIn("Two volunteers used the guide on supervised shifts.", rendered)

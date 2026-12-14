@@ -177,6 +177,30 @@ def render_markdown(snapshot: dict[str, Any]) -> str:
     return "\n".join(lines).strip() + "\n"
 
 
+_NUMBER_WORDS = {
+    "one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6",
+    "seven": "7", "eight": "8", "nine": "9", "ten": "10", "twelve": "12",
+}
+
+
+def _fact_terms(text: str) -> tuple[set[str], set[str]]:
+    """Numbers and content words of a fact, normalised for a repetition check."""
+    words = re.findall(r"[a-z]+|\d+(?:\.\d+)?", text.lower())
+    words = [_NUMBER_WORDS.get(w, w) for w in words]
+    numbers = {w for w in words if w[0].isdigit()}
+    content = {w[:5] for w in words if not w[0].isdigit() and len(w) > 3}
+    return numbers, content
+
+
+def _restates(fact: str, earlier: str) -> bool:
+    """True when every figure in ``fact`` and most of its wording already appear earlier."""
+    numbers, content = _fact_terms(fact)
+    seen_numbers, seen_content = _fact_terms(earlier)
+    if not numbers or not numbers <= seen_numbers or not content:
+        return False
+    return len(content & seen_content) / len(content) >= 0.8
+
+
 def render_resume_markdown(snapshot: dict[str, Any]) -> str:
     """High-signal resume view derived directly from L2 or L3 (no raw confidential leaks)."""
     person = snapshot["person"]
@@ -209,8 +233,13 @@ def render_resume_markdown(snapshot: dict[str, Any]) -> str:
         parts = []
         for key in ("summary", "outcome", "shared_credit"):
             fact = " ".join((item.get(key + suffix) or "").split())
-            if fact and fact not in parts:
-                parts.append(fact)
+            if not fact or fact in parts:
+                continue
+            # State a result once: drop an outcome whose figures and wording the summary
+            # already gives. Credit is always kept, and a new figure always survives.
+            if key == "outcome" and parts and _restates(fact, parts[0]):
+                continue
+            parts.append(fact)
         if tier == "L1":
             parts.extend(" ".join(limit.split()) for limit in item.get("limits", []) if limit not in parts)
         lines.append(f"{heading}: {' '.join(parts)}" if parts else heading)
