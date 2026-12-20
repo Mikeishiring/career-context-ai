@@ -88,8 +88,14 @@ def export_filename(person_name: str, tier: str, fmt: str) -> str:
     plain = unicodedata.normalize("NFKD", person_name or "").encode("ascii", "ignore").decode("ascii")
     slug = re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")[:60].strip("-")
     version = re.sub(r"[^a-z0-9-]", "", VERSION_WORD.get(tier, tier).lower())
-    kind = "-ai-pack" if fmt in ("agent_pack", "agent_json") else ("-resume" if fmt == "resume" else "")
-    ext = "json" if fmt in ("json", "agent_json") else ("md" if fmt in ("markdown", "md", "resume", "agent_pack") else re.sub(r"[^a-z0-9]", "", fmt.lower()))
+    kind = (
+        "-ai-pack" if fmt in ("agent_pack", "agent_json")
+        else ("-resume" if fmt == "resume" else ("-forwardable" if fmt == "forwardable" else ""))
+    )
+    ext = (
+        "json" if fmt in ("json", "agent_json")
+        else ("md" if fmt in ("markdown", "md", "resume", "forwardable", "agent_pack") else re.sub(r"[^a-z0-9]", "", fmt.lower()))
+    )
     return f"{slug + '-' if slug else ''}career-{version}{kind}.{ext}"
 
 
@@ -248,6 +254,93 @@ def render_resume_markdown(snapshot: dict[str, Any]) -> str:
         append_work(ep)
         for child in children_by_parent.get(ep.get("id", ""), []):
             append_work(child, "  ")
+    return "\n".join(lines).strip() + "\n"
+
+
+def render_forwardable_markdown(
+    snapshot: dict[str, Any],
+    *,
+    targets: list[str] | None = None,
+    max_stories: int = 3,
+) -> str:
+    """Short, forwardable intro blurb for warm contacts, VC talent partners, and vetted recruiters.
+
+    Derived strictly from the snapshot's tier (L2/L3 leak-checked, or L1 when explicitly requested).
+    Flat bullets, no invented claims, shared credit preserved alongside outcomes.
+    """
+    person = snapshot["person"]
+    tier = snapshot["tier"]
+    suffix = "_l1" if tier == "L1" else ""
+    name = (person.get("name") or "").strip() or "Forwardable Summary"
+    overview = (person.get("overview" + suffix) or "").strip()
+    goal = (person.get("goal" + suffix) or person.get("goal") or "").strip() if tier == "L1" else (person.get("goal") or "").strip()
+
+    lines = [f"# {name}", ""]
+    if person.get("headline"):
+        lines.extend([str(person["headline"]).strip(), ""])
+    if overview:
+        lines.extend([overview, ""])
+    if goal:
+        lines.extend(["## Looking for", "", goal, ""])
+
+    top_level, _ = _group_episode_hierarchy(snapshot.get("episodes", []))
+    ranked = sorted(
+        top_level,
+        key=lambda e: (-int(e.get("importance") or 0), str(e.get("period") or "")),
+    )
+    selected = ranked[: max(1, max_stories)]
+    if selected:
+        lines.extend(["## Selected Proof", ""])
+        for ep in selected:
+            date = ep.get("period_label") or ep.get("period")
+            heading = f"- {ep['title']}" + (f" ({date})" if date else "")
+            parts: list[str] = []
+            for key in ("summary", "outcome", "shared_credit"):
+                fact = " ".join((ep.get(key + suffix) or "").split())
+                if not fact or fact in parts:
+                    continue
+                if key == "outcome" and parts and _restates(fact, parts[0]):
+                    continue
+                parts.append(fact)
+            lines.append(f"{heading}: {' '.join(parts)}" if parts else heading)
+        lines.append("")
+
+    roles = snapshot.get("roles") or []
+    if roles:
+        lines.extend(["## Background", ""])
+        for r in roles[:4]:
+            org = f", {r['organization']}" if r.get("organization") else ""
+            period = r.get("period_label") or r.get("period") or ""
+            dates = f" ({period})" if period else ""
+            lines.append(f"- {r['title']}{org}{dates}")
+        lines.append("")
+
+    clean_targets = [t.strip() for t in (targets or []) if isinstance(t, str) and t.strip()]
+    if clean_targets:
+        lines.extend(["## Companies of Interest", ""])
+        for t in clean_targets:
+            lines.append(f"- {t}")
+        lines.append("")
+
+    seen_urls: set[str] = set()
+    public_links: list[tuple[str, str]] = []
+    for ep in selected + [e for e in ranked if e not in selected]:
+        for lk in ep.get("public_links") or []:
+            url = str(lk.get("url") or "").strip()
+            if url.startswith("https://") and url not in seen_urls:
+                seen_urls.add(url)
+                label = str(lk.get("label") or url).strip()
+                public_links.append((label, url))
+                if len(public_links) >= 5:
+                    break
+        if len(public_links) >= 5:
+            break
+    if public_links:
+        lines.extend(["## Links", ""])
+        for label, url in public_links:
+            lines.append(f"- [{label}]({url})")
+        lines.append("")
+
     return "\n".join(lines).strip() + "\n"
 
 
@@ -493,6 +586,7 @@ def export_vault(
     episode_ids: list[str] | None = None,
     approved_only: bool = False,
     strict_leaks: bool = True,
+    targets: list[str] | None = None,
 ) -> dict[str, Any]:
     fmt = fmt.lower().strip()
     snapshot = vault.build_tier_snapshot(
@@ -565,6 +659,13 @@ def export_vault(
         content = render_markdown(snapshot)
     elif fmt == "resume":
         content = render_resume_markdown(snapshot)
+    elif fmt == "forwardable":
+        content = render_forwardable_markdown(snapshot, targets=targets)
+        if tier in ("L2", "L3") and strict_leaks:
+            leaks = vault.scan_leaks(content)
+            if leaks:
+                matched = sorted({f["matched"] for f in leaks})
+                raise ValueError(f"Blocked {tier} forwardable export: contains sensitive terms: {matched}")
     elif fmt == "html":
         content = render_static_html(snapshot)
     else:
