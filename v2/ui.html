@@ -1212,6 +1212,7 @@ body.dark .ch-chip:not(.active) { background: var(--surface); }
           <div class="more-list">
             <a id="share-open" href="/api/export?tier=L2&amp;format=html&amp;inline=true" target="_blank" rel="noopener">Open in a new tab</a>
             <button type="button" onclick="copyResume(SHARE_TIER)">Copy as a résumé (Markdown)</button>
+            <button type="button" onclick="copyForwardable(SHARE_TIER)">Copy forwardable summary</button>
             <button type="button" onclick="copyAgentPack(SHARE_TIER)">Copy as an AI context pack</button>
             <a id="share-json" href="/api/export?tier=L2&amp;format=agent_json">Download JSON</a>
             <button type="button" onclick="copyShareMcp()">Copy read-only MCP config</button>
@@ -3606,6 +3607,16 @@ window.copyResume = async (tier) => {
     const text = await res.text();
     await navigator.clipboard.writeText(text);
     toast(`Copied the ${TIER_NAME[tier].toLowerCase()} résumé`);
+  } catch (err) { toast("Copy failed: " + err.message); }
+};
+
+window.copyForwardable = async (tier) => {
+  try {
+    const res = await fetch(`/api/export?tier=${encodeURIComponent(tier)}&format=forwardable&inline=true`);
+    if (!res.ok) throw new Error((await res.json()).error || "Export failed");
+    const text = await res.text();
+    await navigator.clipboard.writeText(text);
+    toast(`Copied the ${TIER_NAME[tier].toLowerCase()} forwardable summary`);
   } catch (err) { toast("Copy failed: " + err.message); }
 };
 

@@ -13,7 +13,7 @@ from pathlib import Path
 
 from v2 import career
 from v2.db import CareerVault
-from v2.exporters import export_vault
+from v2.exporters import export_filename, export_vault
 from v2.importers import (
     import_uploaded_file,
     import_v1,
@@ -1676,6 +1676,105 @@ class TestCareerVaultV2(unittest.TestCase):
         self.assertIn("copyWiderPrompt()", ui_html)
         self.assertIn("copyDeeperPrompt()", ui_html)
         self.assertIn("copyClaudeCodeCmd()", ui_html)
+
+    def test_forwardable_export_is_concise_and_leak_checked(self) -> None:
+        self.vault.add_sensitive_term("AcmeBank", replacement="an enterprise bank", category="customer")
+        self.vault.add_sensitive_term("$14.2M", replacement="eight-figure volume", category="financial")
+        role = self.vault.upsert_role(
+            title="Staff Product Engineer",
+            organization="Northstar Payments",
+            start_date="2023-01",
+            is_current=True,
+        )
+        s = self.vault.ingest_source(
+            title="Checkout postmortem",
+            raw_text="AcmeBank migrated $14.2M daily volume with zero downtime.",
+            channel="doc",
+        )
+        for idx, imp in enumerate((3, 3, 2, 1), start=1):
+            ep = self.vault.upsert_episode(
+                episode_id=f"ep-{idx}",
+                role_id=role["id"],
+                title=f"Initiative {idx} for AcmeBank",
+                summary_l1=f"Built initiative {idx} for AcmeBank ($14.2M).",
+                outcome_l1=f"Shipped initiative {idx} cleanly.",
+                shared_credit_l1="Partnered with platform SREs.",
+                importance=imp,
+                source_refs=[s["id"]],
+            )
+            self.vault.set_tier_projection(
+                episode_id=ep["id"],
+                tier="L2",
+                title=f"Safe Initiative {idx}",
+                summary=f"Led shadow-mode rollout {idx} for an enterprise bank.",
+                outcome=f"Zero-downtime cutover {idx}.",
+                shared_credit="Partnered with platform SREs.",
+                approved=True,
+            )
+
+        out_md = self.root / "forwardable.md"
+        res = export_vault(
+            self.vault,
+            tier="L2",
+            fmt="forwardable",
+            out_path=out_md,
+            targets=["Flashbots", "Conduit"],
+        )
+        text = out_md.read_text(encoding="utf-8")
+        self.assertTrue(res["leak_checked"])
+        self.assertIn("# Maya Lin", text)
+        self.assertIn("Staff Product Engineer — Payments & Distributed Systems", text)
+        self.assertIn("## Selected Proof", text)
+        self.assertIn("Safe Initiative 1", text)
+        self.assertIn("Safe Initiative 2", text)
+        self.assertIn("Safe Initiative 3", text)
+        self.assertNotIn("Safe Initiative 4", text)
+        self.assertIn("Partnered with platform SREs.", text)
+        self.assertIn("## Background", text)
+        self.assertIn("Staff Product Engineer, Northstar Payments", text)
+        self.assertIn("## Companies of Interest", text)
+        self.assertIn("- Flashbots", text)
+        self.assertIn("- Conduit", text)
+        self.assertNotIn("AcmeBank", text)
+        self.assertNotIn("$14.2M", text)
+
+        self.assertEqual(
+            export_filename("Maya Lin", "L2", "forwardable"),
+            "maya-lin-career-confidential-safe-forwardable.md",
+        )
+
+        with self.assertRaises(ValueError):
+            export_vault(self.vault, tier="L2", fmt="forwardable", targets=["AcmeBank"])
+
+        cli_out = self.root / "cli-forwardable.md"
+        buf = io.StringIO()
+        from contextlib import redirect_stdout
+        with redirect_stdout(buf):
+            rc = career.main([
+                "export", str(self.db_path),
+                "--tier", "L2",
+                "--format", "forwardable",
+                "--target", "Uniswap",
+                "--out", str(cli_out),
+            ])
+        self.assertEqual(rc, 0)
+        self.assertIn("- Uniswap", cli_out.read_text(encoding="utf-8"))
+
+        app = StudioApp(self.db_path)
+        try:
+            status, hdrs, body = app.dispatch("GET", "/api/export?tier=L2&format=forwardable&target=Helius")
+            self.assertEqual(status, 200)
+            self.assertIn("text/markdown", hdrs["Content-Type"])
+            self.assertIn("-forwardable.md", hdrs["Content-Disposition"])
+            decoded = body.decode("utf-8")
+            self.assertIn("- Helius", decoded)
+            self.assertNotIn("AcmeBank", decoded)
+        finally:
+            app.close()
+
+        ui_html = Path(__file__).with_name("ui.html").read_text(encoding="utf-8")
+        self.assertIn("copyForwardable(SHARE_TIER)", ui_html)
+        self.assertIn("format=forwardable&inline=true", ui_html)
 
 
 def load_tests(loader, tests, pattern):

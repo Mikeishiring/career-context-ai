@@ -158,7 +158,7 @@ Keep the team’s result separate and preserve the full record.
   `python -m v2.career setup` *(or `--install claude-desktop` / `--install cursor`)*
 - **Live Browser Studio / Fictional Demo:** `python -m v2.launch --open` · `python -m v2.launch --demo --open`
 - **Online SQLite backup:** `python -m v2.career backup DB --out career-backup.sqlite`
-- **Human briefs (zero JS, strict CSP, leak-checked):** `python -m v2.career export DB --tier L2 --format html|resume --out OUTPUT`
+- **Human briefs (zero JS, strict CSP, leak-checked):** `python -m v2.career export DB --tier L2 --format html|resume|forwardable --out OUTPUT` *(pass repeatable `--target "Company"` for `forwardable`)*
 - **AI Context Pack & Website JSON (nested `major_stories` → `sub_stories`, roles, skills, decisions):** `python -m v2.career export DB --tier L2 --format agent_pack|agent_json --out OUTPUT`
 - **MCP servers:** Private RW (`python -m v2.career mcp ~/.career-context/career.sqlite --tier L1 --rw`) · External read-only L2 for portfolios/hiring managers (`python -m v2.career mcp ~/.career-context/career.sqlite --tier L2`)
 

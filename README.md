@@ -93,7 +93,7 @@ Confidentiality (**what is safe to share**) and depth (**human skim vs. AI reade
 | **L3 — Public (Open Web)** | Short public summaries and links you are comfortable posting openly. | **Hard leak-checked** |
 
 When exporting **`L2`** or **`L3`**, pick the format for your reader:
-- **For Humans (Succinct):** `L2 Visual Brief (HTML)`, `L3 Public Page (HTML)`, or `1-Page Resume (MD)`.
+- **For Humans (Succinct):** `L2 Visual Brief (HTML)`, `L3 Public Page (HTML)`, `1-Page Resume (MD)`, or `Forwardable Summary (MD)` (for warm intros, VC talent partners, and recruiters).
 - **For Someone Else's AI or Your Website (Exhaustive, Leak-Checked):** **`L2 AI Context Pack (Markdown or JSON)`**—including a nested **`major_stories` → `sub_stories`** tree, capabilities, and themes—or expose live via the read-only **`L2` MCP server** (`career_overview`, `career_list_episodes`, `career_get_episode`, `career_search`).
 
 ---
@@ -118,8 +118,9 @@ python -m v2.career ingest ~/.career-context/migrated.sqlite --channel v1 --path
 # Import a multi-year Slack export as clean channel-quarter digests
 python -m v2.career ingest ~/.career-context/career.sqlite --channel slack --path ./slack-export --author "Your Name" --group-by auto
 
-# Succinct human brief (zero-JS static HTML)
+# Succinct human brief (zero-JS static HTML) or forwardable intro blurb (Markdown)
 python -m v2.career export ~/.career-context/career.sqlite --tier L2 --format html --out career-l2.html
+python -m v2.career export ~/.career-context/career.sqlite --tier L2 --format forwardable --target "Company A" --out forwardable.md
 
 # Exhaustive leak-checked AI Context Pack (Markdown or nested major_stories JSON for websites/agents)
 python -m v2.career export ~/.career-context/career.sqlite --tier L2 --format agent_pack --out career-l2-ai-pack.md

@@ -233,10 +233,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--tier", required=True, choices=["L2", "L3"])
 
     # export
-    s = sub.add_parser("export", help="Export clean static HTML, Resume (succinct), or exhaustive AI Context Pack (agent_pack/agent_json)")
+    s = sub.add_parser("export", help="Export clean static HTML, Resume, Forwardable blurb, or exhaustive AI Context Pack")
     s.add_argument("db")
     s.add_argument("--tier", default="L2", choices=["L1", "L2", "L3"])
-    s.add_argument("--format", dest="fmt", default="html", choices=["html", "json", "markdown", "resume", "agent_pack", "agent_json"])
+    s.add_argument("--format", dest="fmt", default="html", choices=["html", "json", "markdown", "resume", "forwardable", "agent_pack", "agent_json"])
+    s.add_argument("--target", action="append", default=[], help="Optional company of interest (repeatable, used by forwardable format)")
     s.add_argument("--out", required=True)
     s.add_argument("--approved-only", action="store_true")
 
@@ -473,6 +474,7 @@ def main(argv: list[str] | None = None) -> int:
                 _print(export_vault(
                     vault, tier=args.tier, fmt=args.fmt, out_path=args.out,
                     approved_only=args.approved_only,
+                    targets=args.target or None,
                 ))
         return 0
     except Exception as exc:

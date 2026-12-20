@@ -275,7 +275,8 @@ class StudioApp:
                     fmt = (qs.get("format") or ["html"])[0]
                     strict = (qs.get("strict") or ["true"])[0].lower() != "false"
                     inline = (qs.get("inline") or ["false"])[0].lower() == "true"
-                    res = export_vault(self.vault, tier=tier, fmt=fmt, strict_leaks=strict)
+                    targets = qs.get("target") or None
+                    res = export_vault(self.vault, tier=tier, fmt=fmt, strict_leaks=strict, targets=targets)
                     content = res["content"].encode("utf-8")
                     ct = {
                         "html": "text/html; charset=utf-8",
@@ -284,6 +285,7 @@ class StudioApp:
                         "markdown": "text/markdown; charset=utf-8",
                         "agent_pack": "text/markdown; charset=utf-8",
                         "resume": "text/markdown; charset=utf-8",
+                        "forwardable": "text/markdown; charset=utf-8",
                     }.get(fmt, "text/plain; charset=utf-8")
                     resp_hdrs = {"Content-Type": ct, "Cache-Control": "no-store"}
                     if not inline:
