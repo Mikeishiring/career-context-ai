@@ -111,6 +111,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--end", default="")
     s.add_argument("--current", action="store_true")
     s.add_argument("--summary", default="")
+    s.add_argument("--scope-l2", default="", help="Plain-English outsider-safe role scope for L2 sharing")
+    s.add_argument("--portfolio-stat", action="append", default=[], help="Aggregate role-level stat from trackers (repeatable)")
     s.add_argument("--source", action="append", default=[])
 
     # upsert-episode
@@ -120,6 +122,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--role-id", default=None)
     s.add_argument("--parent", dest="parent_episode_id", default=None, help="Optional parent Major Story episode_id for nested sub-stories")
     s.add_argument("--title", required=True)
+    s.add_argument("--scan-line", default="", help="Plain-English Zoom-1 scan line (<=45 words)")
     s.add_argument("--summary", required=True)
     s.add_argument("--start", default="")
     s.add_argument("--end", default="")
@@ -222,6 +225,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("episode_id")
     s.add_argument("--tier", required=True, choices=["L2", "L3"])
     s.add_argument("--title", required=True)
+    s.add_argument("--scan-line", default="", help="Plain-English Zoom-1 scan line (<=45 words)")
     s.add_argument("--summary", required=True)
     s.add_argument("--decision", action="append", default=[])
     s.add_argument("--outcome", default="")
@@ -388,7 +392,8 @@ def main(argv: list[str] | None = None) -> int:
                 _print(vault.upsert_role(
                     role_id=args.role_id, title=args.title, organization=args.org,
                     start_date=args.start, end_date=args.end, is_current=args.current,
-                    summary_l1=args.summary, source_refs=args.source,
+                    summary_l1=args.summary, scope_l2=args.scope_l2,
+                    portfolio_stats=args.portfolio_stat, source_refs=args.source,
                 ))
             elif args.cmd == "upsert-episode":
                 _print(vault.upsert_episode(
@@ -465,8 +470,8 @@ def main(argv: list[str] | None = None) -> int:
             elif args.cmd == "set-tier":
                 _print(vault.set_tier_projection(
                     episode_id=args.episode_id, tier=args.tier, title=args.title,
-                    summary=args.summary, decisions=args.decision, outcome=args.outcome,
-                    shared_credit=args.credit, approved=args.approved,
+                    scan_line=args.scan_line, summary=args.summary, decisions=args.decision,
+                    outcome=args.outcome, shared_credit=args.credit, approved=args.approved,
                 ))
             elif args.cmd == "leak-check":
                 _print(vault.audit_tier_leaks(args.tier))

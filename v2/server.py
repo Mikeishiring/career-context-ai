@@ -378,9 +378,13 @@ class StudioApp:
                             skipped.append(ep["id"])
                             continue
                         draft = self.vault.draft_sanitized_projection(ep["id"], tier)
+                        keep_scan = (existing.get("scan_line") or "").strip() if existing else ""
+                        if keep_scan and self.vault.scan_leaks(keep_scan):
+                            keep_scan = ""
                         try:
                             self.vault.set_tier_projection(
-                                episode_id=ep["id"], tier=tier, title=draft["title"], summary=draft["summary"],
+                                episode_id=ep["id"], tier=tier, title=draft["title"],
+                                scan_line=keep_scan, summary=draft["summary"],
                                 decisions=draft["decisions"], outcome=draft["outcome"],
                                 shared_credit=draft["shared_credit"], public_links=draft["public_links"],
                                 approved=False,

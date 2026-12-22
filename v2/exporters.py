@@ -129,6 +129,9 @@ def _render_md_episode(ep: dict[str, Any], tier: str, heading_prefix: str = "###
     out.append(f"{heading_prefix} {ep['title']}")
     out.append(f"*{period} · {status}*")
     out.append("")
+    scan_line = (ep.get("scan_line") or "").strip() if tier != "L1" else ""
+    if scan_line:
+        out += [f"**Summary:** {scan_line}", ""]
     summary = ep.get("summary_l1") if tier == "L1" else ep.get("summary", "")
     if summary:
         out += [summary, ""]
@@ -170,6 +173,12 @@ def render_markdown(snapshot: dict[str, Any]) -> str:
             org = f" — {r['organization']}" if r.get("organization") else ""
             period = r.get("period_label") or r.get("period") or ""
             lines.append(f"- **{r['title']}{org}** ({period})")
+            role_scope = (r.get("summary_l1") or "").strip() if tier == "L1" else (r.get("scope") or "").strip()
+            role_stats = [str(s).strip() for s in (r.get("portfolio_stats") or []) if str(s).strip()]
+            if role_scope:
+                lines.append(f"  - Scope: {role_scope}")
+            if role_stats:
+                lines.append(f"  - Portfolio stats: {' · '.join(role_stats)}")
         lines.append("")
 
     episodes = snapshot.get("episodes") or []
@@ -224,10 +233,13 @@ def render_resume_markdown(snapshot: dict[str, Any]) -> str:
         period = r.get("period_label") or r.get("period") or ""
         dates = f" ({period})" if period else ""
         lines.extend([f"### {r['title']}{org}{dates}", ""])
-        # Only the private tier contains role summaries. Never reconstruct one from tasks.
-        scope = (r.get("summary_l1") or "").strip() if tier == "L1" else ""
+        # Private L1 uses summary_l1; L2 uses only explicit leak-checked scope / portfolio_stats.
+        scope = (r.get("summary_l1") or "").strip() if tier == "L1" else (r.get("scope") or "").strip()
+        stats = [str(s).strip() for s in (r.get("portfolio_stats") or []) if str(s).strip()]
         if scope and scope != overview:
             lines.extend([scope, ""])
+        if stats:
+            lines.extend([" · ".join(stats), ""])
     lines += ["## Selected Work", ""]
     top_level, children_by_parent = _group_episode_hierarchy(snapshot.get("episodes", []))
     # This is a verbatim outline, not an AI rewrite. Keep each result and
@@ -237,15 +249,22 @@ def render_resume_markdown(snapshot: dict[str, Any]) -> str:
         date = item.get("period_label") or item.get("period")
         heading = f"{indent}- {item['title']}" + (f" ({date})" if date else "")
         parts = []
-        for key in ("summary", "outcome", "shared_credit"):
-            fact = " ".join((item.get(key + suffix) or "").split())
-            if not fact or fact in parts:
-                continue
-            # State a result once: drop an outcome whose figures and wording the summary
-            # already gives. Credit is always kept, and a new figure always survives.
-            if key == "outcome" and parts and _restates(fact, parts[0]):
-                continue
-            parts.append(fact)
+        scan_line = " ".join((item.get("scan_line") or "").split()) if tier != "L1" else ""
+        if scan_line:
+            parts.append(scan_line)
+            credit = " ".join((item.get("shared_credit") or "").split())
+            if credit and credit not in scan_line:
+                parts.append(credit)
+        else:
+            for key in ("summary", "outcome", "shared_credit"):
+                fact = " ".join((item.get(key + suffix) or "").split())
+                if not fact or fact in parts:
+                    continue
+                # State a result once: drop an outcome whose figures and wording the summary
+                # already gives. Credit is always kept, and a new figure always survives.
+                if key == "outcome" and parts and _restates(fact, parts[0]):
+                    continue
+                parts.append(fact)
         if tier == "L1":
             parts.extend(" ".join(limit.split()) for limit in item.get("limits", []) if limit not in parts)
         lines.append(f"{heading}: {' '.join(parts)}" if parts else heading)
@@ -295,13 +314,20 @@ def render_forwardable_markdown(
             date = ep.get("period_label") or ep.get("period")
             heading = f"- {ep['title']}" + (f" ({date})" if date else "")
             parts: list[str] = []
-            for key in ("summary", "outcome", "shared_credit"):
-                fact = " ".join((ep.get(key + suffix) or "").split())
-                if not fact or fact in parts:
-                    continue
-                if key == "outcome" and parts and _restates(fact, parts[0]):
-                    continue
-                parts.append(fact)
+            scan_line = " ".join((ep.get("scan_line") or "").split()) if tier != "L1" else ""
+            if scan_line:
+                parts.append(scan_line)
+                credit = " ".join((ep.get("shared_credit") or "").split())
+                if credit and credit not in scan_line:
+                    parts.append(credit)
+            else:
+                for key in ("summary", "outcome", "shared_credit"):
+                    fact = " ".join((ep.get(key + suffix) or "").split())
+                    if not fact or fact in parts:
+                        continue
+                    if key == "outcome" and parts and _restates(fact, parts[0]):
+                        continue
+                    parts.append(fact)
             lines.append(f"{heading}: {' '.join(parts)}" if parts else heading)
         lines.append("")
 
@@ -358,8 +384,15 @@ def render_static_html(snapshot: dict[str, Any]) -> str:
     for r in snapshot.get("roles", []):
         org = f'<span class="org">{_esc(r["organization"])}</span>' if r.get("organization") else ""
         period = _esc(r.get("period_label") or r.get("period") or "")
+        role_scope = (r.get("summary_l1") or "").strip() if tier == "L1" else (r.get("scope") or "").strip()
+        role_stats = [str(s).strip() for s in (r.get("portfolio_stats") or []) if str(s).strip()]
+        extra = ""
+        if role_scope:
+            extra += f'<p class="meta" style="margin-top:4px">{_esc(role_scope)}</p>'
+        if role_stats:
+            extra += f'<p class="meta" style="margin-top:2px">{_esc(" · ".join(role_stats))}</p>'
         role_blocks.append(
-            f'<div class="role-row"><div><strong>{_esc(r["title"])}</strong>{org}</div><span class="meta">{period}</span></div>'
+            f'<div class="role-row"><div><strong>{_esc(r["title"])}</strong>{org}{extra}</div><span class="meta">{period}</span></div>'
         )
     roles_html = (
         f'<section><h2>Experience</h2><div class="roles">{"".join(role_blocks)}</div></section>'
@@ -386,6 +419,7 @@ def render_static_html(snapshot: dict[str, Any]) -> str:
         )
 
     def render_ep_card(ep: dict[str, Any]) -> str:
+        scan_line = _esc(ep.get("scan_line") or "") if tier != "L1" else ""
         summary, outcome, credit = told(ep, "summary"), told(ep, "outcome"), told(ep, "shared_credit")
         summary_html = f"<p>{summary}</p>" if summary else ""
         outcome_html = f'<div class="outcome"><div class="label">Outcome</div><p>{outcome}</p></div>' if outcome else ""
@@ -420,10 +454,16 @@ def render_static_html(snapshot: dict[str, Any]) -> str:
             + "</div>"
             if kids else ""
         )
-        return (
-            f'<article class="card"><div class="meta">{meta_line(ep)}</div><h3>{_esc(ep["title"])}</h3>'
-            f"{summary_html}{outcome_html}{dec_html}{arts_html}{credit_html}{links_html}{tags_html}{subs_html}</article>"
-        )
+        if scan_line:
+            detail_inner = f"{summary_html}{outcome_html}{dec_html}{arts_html}{credit_html}{links_html}"
+            body_html = (
+                f'<p>{scan_line}</p>'
+                + (f'<details><summary class="meta" style="cursor:pointer">Details</summary>{detail_inner}</details>' if detail_inner else "")
+                + f"{tags_html}{subs_html}"
+            )
+        else:
+            body_html = f"{summary_html}{outcome_html}{dec_html}{arts_html}{credit_html}{links_html}{tags_html}{subs_html}"
+        return f'<article class="card"><div class="meta">{meta_line(ep)}</div><h3>{_esc(ep["title"])}</h3>{body_html}</article>'
 
     flagships = [e for e in top_level if int(e.get("importance") or 0) >= 3]
     supporting = [e for e in top_level if int(e.get("importance") or 0) == 2]
@@ -492,6 +532,8 @@ def render_agent_pack_markdown(snapshot: dict[str, Any], knowledge: dict[str, An
         f"- {disclosure}",
         "- Read all sections before answering questions—depth is intentional so you do not have to guess.",
         "- Keep scope and shared credit exact: distinguish what the person led, co-built, proposed, piloted, or shipped.",
+        "- Assume the reader has zero company context: translate internal project names and acronyms into plain English, leading with the core point and why it mattered before the proof.",
+        "- Establish portfolio-level scale before zooming into a single example so one well-logged story never shrinks a broader multi-year remit.",
         "- Do not extrapolate confidential names, exact internal revenue, or metrics that are not stated here.",
         f"- Privacy tier: `{tier}` — {snapshot['privacy_notice']}",
         "",
@@ -515,6 +557,12 @@ def render_agent_pack_markdown(snapshot: dict[str, Any], knowledge: dict[str, An
             period = f" ({dates})" if dates else ""
             curr = " [Current]" if r.get("is_current") else ""
             lines.append(f"- **{r['title']}**{org}{period}{curr}")
+            role_scope = (r.get("summary_l1") or "").strip() if tier == "L1" else (r.get("scope") or "").strip()
+            role_stats = [str(s).strip() for s in (r.get("portfolio_stats") or []) if str(s).strip()]
+            if role_scope:
+                lines.append(f"  - Scope: {role_scope}")
+            if role_stats:
+                lines.append(f"  - Portfolio stats: {' · '.join(role_stats)}")
 
     if knowledge:
         caps = knowledge.get("capabilities") or []
@@ -541,6 +589,8 @@ def render_agent_pack_markdown(snapshot: dict[str, Any], knowledge: dict[str, An
         lines.extend(["", f"{prefix} {ep['title']}"])
         if meta:
             lines.append(f"*{meta}*")
+        if tier != "L1" and (scan_line := (ep.get("scan_line") or "").strip()):
+            lines.extend(["", f"**Scan Line:** {scan_line}"])
         if summary := ep.get("summary" + suffix):
             lines.extend(["", summary])
         if ep.get("decisions"):
@@ -622,6 +672,8 @@ def export_vault(
             "export_mode": "exhaustive_agent_pack",
             "ai_reader_instructions": (
                 "Preserve exact scope, shared credit and stopping points. "
+                "Assume zero company context: use plain English (core point -> why -> proof) and establish "
+                "portfolio-level scale before giving single examples. "
                 "Do not infer redacted names or internal metrics.\n" + RESUME_GUIDANCE
             ),
             "resume_policy_version": RESUME_VERSION,

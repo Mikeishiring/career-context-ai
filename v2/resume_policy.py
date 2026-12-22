@@ -30,7 +30,11 @@ RESUME_GUIDANCE = (
     + RESUME_LINE_CHECK
     + " Never infer causation. Prefer one page. "
     "Use the candidate’s language. Keep plain bullet text and reserve emphasis for navigation. "
-    "Never import facts from a writing sample. Keep independent projects separate from employment."
+    "Never import facts from a writing sample. Keep independent projects separate from employment. "
+    "Assume the reader has zero company context: translate internal project names, acronyms and domain "
+    "jargon into plain English, leading each point with what it proves and why it mattered before the proof. "
+    "Establish portfolio-level scale from operational stats and trackers before giving a single example so "
+    "one documented thread never shrinks a multi-year remit."
 )
 
 

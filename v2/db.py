@@ -209,6 +209,8 @@ CREATE TABLE IF NOT EXISTS roles (
     period_label TEXT NOT NULL DEFAULT '',
     is_current INTEGER NOT NULL DEFAULT 0,
     summary_l1 TEXT NOT NULL DEFAULT '',
+    scope_l2 TEXT NOT NULL DEFAULT '',
+    portfolio_stats_json TEXT NOT NULL DEFAULT '[]',
     source_refs_json TEXT NOT NULL DEFAULT '[]',
     updated_at TEXT NOT NULL
 );
@@ -317,6 +319,7 @@ CREATE TABLE IF NOT EXISTS tier_projections (
     episode_id TEXT NOT NULL REFERENCES episodes(id) ON DELETE CASCADE,
     tier TEXT NOT NULL CHECK (tier IN ('L2', 'L3')),
     title TEXT NOT NULL,
+    scan_line TEXT NOT NULL DEFAULT '',
     summary TEXT NOT NULL,
     decisions_json TEXT NOT NULL DEFAULT '[]',
     outcome TEXT NOT NULL DEFAULT '',
@@ -457,6 +460,38 @@ class CareerVault:
             with self.conn:
                 self.conn.execute(
                     "ALTER TABLE episodes ADD COLUMN parent_episode_id TEXT REFERENCES episodes(id) ON DELETE SET NULL"
+                )
+
+    def _ensure_roles_columns(self) -> None:
+        if self.readonly:
+            return
+        exists = self.conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='roles'"
+        ).fetchone()
+        if not exists:
+            return
+        cols = {r["name"] for r in self.conn.execute("PRAGMA table_info(roles)")}
+        with self.conn:
+            if "scope_l2" not in cols:
+                self.conn.execute("ALTER TABLE roles ADD COLUMN scope_l2 TEXT NOT NULL DEFAULT ''")
+            if "portfolio_stats_json" not in cols:
+                self.conn.execute(
+                    "ALTER TABLE roles ADD COLUMN portfolio_stats_json TEXT NOT NULL DEFAULT '[]'"
+                )
+
+    def _ensure_tier_projection_columns(self) -> None:
+        if self.readonly:
+            return
+        exists = self.conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='tier_projections'"
+        ).fetchone()
+        if not exists:
+            return
+        cols = {r["name"] for r in self.conn.execute("PRAGMA table_info(tier_projections)")}
+        if "scan_line" not in cols:
+            with self.conn:
+                self.conn.execute(
+                    "ALTER TABLE tier_projections ADD COLUMN scan_line TEXT NOT NULL DEFAULT ''"
                 )
 
     def close(self) -> None:
@@ -1004,25 +1039,33 @@ class CareerVault:
         period_label: str = "",
         is_current: bool = False,
         summary_l1: str = "",
+        scope_l2: str = "",
+        portfolio_stats: list[str] | None = None,
         source_refs: list[str] | None = None,
     ) -> dict[str, Any]:
+        self._ensure_roles_columns()
         rid = role_id or slugify(f"{organization}-{title}", "role")
         refs = self._validate_source_refs(source_refs or [])
+        stats_l = [s.strip() for s in (portfolio_stats or []) if str(s).strip()]
         ts = now_iso()
         label = period_label or self._format_period(start_date, end_date, is_current)
         with self.conn:
             self.conn.execute(
                 """INSERT INTO roles(id, title, organization, start_date, end_date, period_label,
-                                     is_current, summary_l1, source_refs_json, updated_at)
-                   VALUES (?,?,?,?,?,?,?,?,?,?)
+                                     is_current, summary_l1, scope_l2, portfolio_stats_json,
+                                     source_refs_json, updated_at)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
                    ON CONFLICT(id) DO UPDATE SET
                      title=excluded.title, organization=excluded.organization,
                      start_date=excluded.start_date, end_date=excluded.end_date,
                      period_label=excluded.period_label, is_current=excluded.is_current,
-                     summary_l1=excluded.summary_l1, source_refs_json=excluded.source_refs_json,
+                     summary_l1=excluded.summary_l1, scope_l2=excluded.scope_l2,
+                     portfolio_stats_json=excluded.portfolio_stats_json,
+                     source_refs_json=excluded.source_refs_json,
                      updated_at=excluded.updated_at""",
                 (rid, title.strip(), organization.strip(), start_date.strip(), end_date.strip(),
-                 label, int(bool(is_current)), summary_l1.strip(), json.dumps(refs), ts),
+                 label, int(bool(is_current)), summary_l1.strip(), scope_l2.strip(),
+                 json.dumps(stats_l, ensure_ascii=False), json.dumps(refs), ts),
             )
             self._log("upsert_role", {"role_id": rid})
         return self.get_role(rid)
@@ -1035,6 +1078,7 @@ class CareerVault:
 
     @staticmethod
     def _role_record(r: sqlite3.Row) -> dict[str, Any]:
+        keys = set(r.keys())
         return {
             "id": r["id"],
             "title": r["title"],
@@ -1044,6 +1088,8 @@ class CareerVault:
             "period_label": r["period_label"],
             "is_current": bool(r["is_current"]),
             "summary_l1": r["summary_l1"],
+            "scope_l2": r["scope_l2"] if "scope_l2" in keys else "",
+            "portfolio_stats": json.loads(r["portfolio_stats_json"]) if "portfolio_stats_json" in keys else [],
             "source_refs": json.loads(r["source_refs_json"]),
             "updated_at": r["updated_at"],
         }
@@ -1309,13 +1355,16 @@ class CareerVault:
             eid = tr["episode_id"]
             if eid not in sha_by_ep:
                 continue
+            tr_keys = set(tr.keys())
+            scan_line = tr["scan_line"] if "scan_line" in tr_keys else ""
             decisions = json.loads(tr["decisions_json"])
             links = json.loads(tr["public_links_json"])
-            combined = "\n".join([tr["title"], tr["summary"], tr["outcome"], tr["shared_credit"], *decisions])
+            combined = "\n".join([tr["title"], scan_line, tr["summary"], tr["outcome"], tr["shared_credit"], *decisions])
             tiers_by_ep.setdefault(eid, {})[tr["tier"]] = {
                 "episode_id": eid,
                 "tier": tr["tier"],
                 "title": tr["title"],
+                "scan_line": scan_line,
                 "summary": tr["summary"],
                 "decisions": decisions,
                 "outcome": tr["outcome"],
@@ -1749,20 +1798,25 @@ class CareerVault:
                 pass
 
         summary = scrub(ep["summary_l1"])
+        sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", summary) if s.strip()]
         if tier == "L3" and len(summary) > 260:
-            sents = re.split(r"(?<=[.!?])\s+", summary)
             summary = " ".join(sents[:2])
+        scan_draft = sents[0] if sents else summary
+        scan_words = scan_draft.split()
+        if len(scan_words) > 40:
+            scan_draft = " ".join(scan_words[:40]).rstrip(",;:-") + "."
 
         return {
             "episode_id": episode_id,
             "tier": tier,
             "title": scrub(ep["title"]),
+            "scan_line": scan_draft,
             "summary": summary,
             "decisions": [scrub(d) for d in ep["decisions"]] if tier == "L2" else [],
             "outcome": scrub(ep["outcome_l1"]),
             "shared_credit": scrub(ep["shared_credit_l1"]) if tier == "L2" else "",
             "public_links": public_links,
-            "remaining_leaks": self.scan_leaks(f"{scrub(ep['title'])}\n{summary}\n{scrub(ep['outcome_l1'])}"),
+            "remaining_leaks": self.scan_leaks(f"{scrub(ep['title'])}\n{scan_draft}\n{summary}\n{scrub(ep['outcome_l1'])}"),
         }
 
     def set_tier_projection(
@@ -1772,6 +1826,7 @@ class CareerVault:
         tier: str,
         title: str,
         summary: str,
+        scan_line: str = "",
         decisions: list[str] | None = None,
         outcome: str = "",
         shared_credit: str = "",
@@ -1781,10 +1836,11 @@ class CareerVault:
     ) -> dict[str, Any]:
         if tier not in SHAREABLE_TIERS:
             raise ValueError(f"Tier must be L2 or L3, got {tier}")
+        self._ensure_tier_projection_columns()
         ep = self.get_episode(episode_id)
         decisions_l = [d.strip() for d in (decisions or []) if d.strip()]
         links_l = public_links or []
-        combined = "\n".join([title, summary, outcome, shared_credit, *decisions_l,
+        combined = "\n".join([title, scan_line, summary, outcome, shared_credit, *decisions_l,
                               *(f"{l.get('label','')} {l.get('url','')}" for l in links_l)])
         leaks = self.scan_leaks(combined)
         if leaks and not allow_leaks:
@@ -1796,16 +1852,16 @@ class CareerVault:
         with self.conn:
             self.conn.execute(
                 """INSERT INTO tier_projections(
-                     episode_id, tier, title, summary, decisions_json, outcome,
+                     episode_id, tier, title, scan_line, summary, decisions_json, outcome,
                      shared_credit, public_links_json, approved, derived_from_sha256, updated_at
-                   ) VALUES (?,?,?,?,?,?,?,?,?,?,?)
+                   ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
                    ON CONFLICT(episode_id, tier) DO UPDATE SET
-                     title=excluded.title, summary=excluded.summary,
+                     title=excluded.title, scan_line=excluded.scan_line, summary=excluded.summary,
                      decisions_json=excluded.decisions_json, outcome=excluded.outcome,
                      shared_credit=excluded.shared_credit, public_links_json=excluded.public_links_json,
                      approved=excluded.approved, derived_from_sha256=excluded.derived_from_sha256,
                      updated_at=excluded.updated_at""",
-                (episode_id, tier, title.strip(), summary.strip(),
+                (episode_id, tier, title.strip(), scan_line.strip(), summary.strip(),
                  json.dumps(decisions_l, ensure_ascii=False), outcome.strip(),
                  shared_credit.strip(), json.dumps(links_l, ensure_ascii=False),
                  int(bool(approved)), ep["content_sha256"], ts),
@@ -1819,14 +1875,17 @@ class CareerVault:
         ).fetchall()
         out: dict[str, dict[str, Any]] = {}
         for r in rows:
+            keys = set(r.keys())
+            scan_line = r["scan_line"] if "scan_line" in keys else ""
             decisions = json.loads(r["decisions_json"])
             links = json.loads(r["public_links_json"])
-            combined = "\n".join([r["title"], r["summary"], r["outcome"], r["shared_credit"], *decisions])
+            combined = "\n".join([r["title"], scan_line, r["summary"], r["outcome"], r["shared_credit"], *decisions])
             leaks = self.scan_leaks(combined)
             out[r["tier"]] = {
                 "episode_id": r["episode_id"],
                 "tier": r["tier"],
                 "title": r["title"],
+                "scan_line": scan_line,
                 "summary": r["summary"],
                 "decisions": decisions,
                 "outcome": r["outcome"],
@@ -1846,6 +1905,7 @@ class CareerVault:
         *,
         _person: dict[str, Any] | None = None,
         _episodes: list[dict[str, Any]] | None = None,
+        _roles: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         if tier not in SHAREABLE_TIERS:
             raise ValueError("Leak audit applies to L2 or L3")
@@ -1865,11 +1925,19 @@ class CareerVault:
                 stale_projections.append(ep["id"])
             if proj["leaks"]:
                 episode_issues.append({"episode_id": ep["id"], "leaks": proj["leaks"]})
+        role_issues = []
+        if tier == "L2":
+            roles = _roles if _roles is not None else self.list_roles()
+            for r in roles:
+                blob = "\n".join([r.get("scope_l2") or "", *(r.get("portfolio_stats") or [])]).strip()
+                if blob and (r_leaks := self.scan_leaks(blob)):
+                    role_issues.append({"role_id": r["id"], "leaks": r_leaks})
         return {
             "tier": tier,
-            "clean": not overview_leaks and not episode_issues,
+            "clean": not overview_leaks and not episode_issues and not role_issues,
             "overview_leaks": overview_leaks,
             "episode_leaks": episode_issues,
+            "role_leaks": role_issues,
             "stale_projections": stale_projections,
             "missing_projections": missing_projections,
         }
@@ -2051,8 +2119,8 @@ class CareerVault:
         for s in sources:
             by_channel[s["channel"]] = by_channel.get(s["channel"], 0) + 1
 
-        l2_audit = _l2_audit if _l2_audit is not None else self.audit_tier_leaks("L2", _person=person, _episodes=episodes)
-        l3_audit = _l3_audit if _l3_audit is not None else self.audit_tier_leaks("L3", _person=person, _episodes=episodes)
+        l2_audit = _l2_audit if _l2_audit is not None else self.audit_tier_leaks("L2", _person=person, _episodes=episodes, _roles=roles)
+        l3_audit = _l3_audit if _l3_audit is not None else self.audit_tier_leaks("L3", _person=person, _episodes=episodes, _roles=roles)
         sensitive_count = len(_sensitive_terms) if _sensitive_terms is not None else len(self.list_sensitive_terms())
 
         return {
@@ -2386,13 +2454,17 @@ class CareerVault:
             sources = len(ep["source_refs"])
             decisions = len(ep["decisions"])
             skills = len(ep["capabilities"])
+            claims_count = len(ep["claims"])
             parts = {
-                "evidence": min(30, round(6 * math.log2(1 + sources))),
-                "span": min(15, 3 * len(chapters)),
-                "substance": (8 if ep["outcome_l1"] else 0) + min(8, 4 * decisions) + (4 if ep["shared_credit_l1"] else 0)
-                             + (4 if len(ep["summary_l1"]) >= 300 else 0) + (3 if ep["artifacts"] else 0) + (3 if ep["claims"] else 0),
-                "tellings": min(10, 5 * len(tellings)) + (5 if signals else 0),
-                "skills": min(10, 4 * skills),
+                "problem_delta": (
+                    (8 if ep["context_l1"] else 0)
+                    + (8 if ep["contribution_l1"] else 0)
+                    + min(12, 6 * decisions)
+                    + (7 if ep["outcome_l1"] else 0)
+                ),
+                "proof": min(15, 5 * claims_count) + min(15, round(4 * math.log2(1 + sources))),
+                "reach": min(10, 3 * len(chapters)) + min(10, 5 * len(tellings) + (5 if signals else 0)),
+                "craft": min(9, 3 * skills) + (3 if ep["shared_credit_l1"] else 0) + (3 if ep["artifacts"] else 0),
             }
 
             def n_of(n: int, one: str, many: str | None = None) -> str:
@@ -2489,6 +2561,33 @@ class CareerVault:
         ("available record reflects", re.compile(r"\b(?:the\s+)?available\s+record\s+(?:reflects|shows|establishes|supports)\b", re.I)),
         ("cannot be verified from", re.compile(r"\bcannot\s+be\s+verified\s+from\b", re.I)),
         ("within the retained evidence", re.compile(r"\bwithin\s+the\s+(?:retained|preserved|selected)\s+(?:evidence|record|sources)\b", re.I)),
+        ("does not establish disclaimer", re.compile(r"\b(?:does|do)\s+not\s+establish\b", re.I)),
+        ("signed terms disclaimer", re.compile(r"\bsigned\s+terms\s+establish\b", re.I)),
+    ]
+
+    # Universal acronyms and terms an outsider understands without explanation.
+    _UNIVERSAL_ACRONYMS: frozenset[str] = frozenset({
+        "ACV", "AI", "ALL", "AML", "AND", "API", "APIS", "APP", "APR", "ARR", "ATS", "AUD", "AUG",
+        "AWS", "B2B", "B2C", "BST", "CAC", "CAD", "CDN", "CEO", "CET", "CFO", "CHF", "CI", "CD",
+        "CLI", "COO", "CPU", "CRM", "CSAT", "CSS", "CSV", "CTO", "DAO", "DAU", "DEC", "DEI", "DEV",
+        "DNS", "ECS", "EDT", "EKS", "ELT", "EMEA", "END", "ENG", "EOR", "EOY", "EST", "ETL", "EU",
+        "EUR", "FAQ", "FEB", "FOR", "GBP", "GCP", "GDPR", "GKE", "GMT", "GPU", "GTM", "H1", "H2",
+        "HIPAA", "HR", "HRBP", "HRIS", "HTML", "HTTP", "HTTPS", "IAM", "IC", "ICP", "ID", "III",
+        "INC", "IO", "IP", "IPO", "ISO", "IT", "JAN", "JPY", "JS", "JSON", "JUL", "JUN", "JWT",
+        "KMS", "KPI", "KPIS", "KYC", "L1", "L2", "L3", "LAB", "LABS", "LLC", "LLM", "LLMS", "LTD",
+        "LTV", "MAR", "MAU", "MAY", "MCP", "ML", "MOM", "MRR", "MSA", "MVP", "NDA", "NEW", "NLP",
+        "NOT", "NOV", "NPS", "NRR", "NYC", "OCT", "OK", "OKR", "OKRS", "OLAP", "OLTP", "ONE",
+        "OPS", "OS", "P0", "P1", "P2", "PCI", "PDF", "PDT", "PII", "PM", "PR", "PRO", "PRS", "PST",
+        "Q1", "Q2", "Q3", "Q4", "QA", "QBR", "QOQ", "QPS", "RAG", "RAM", "RD", "RDS", "REST",
+        "RFC", "ROI", "RPC", "RPS", "RW", "SAAS", "SDE", "SDK", "SEC", "SEO", "SEP", "SGD", "SLA",
+        "SLI", "SLO", "SMB", "SNS", "SOC", "SQL", "SQS", "SRE", "SSD", "SSL", "SSO", "SWE", "TA",
+        "THE", "TLS", "TOP", "TS", "TWO", "UI", "UK", "URL", "US", "USA", "USD", "UTC", "UX",
+        "VC", "VP", "VPC", "WEB", "XML", "YAML", "YES", "YOY",
+    })
+    _INSIDER_JARGON_TERMS: list[tuple[str, re.Pattern[str]]] = [
+        ("internal DRI shorthand", re.compile(r"\bDRI\b")),
+        ("internal BU shorthand", re.compile(r"\bBU\b")),
+        ("internal camelCase product/codename", re.compile(r"\b[A-Z][a-z]+[A-Z][A-Za-z0-9]*(?:OS|DB|Bot|Hub|Ops)\b")),
     ]
 
     # Small-scale/unverified caveats belong in private L1 limits, not volunteered in shareable L2/L3 summaries.
@@ -2570,8 +2669,8 @@ class CareerVault:
             raise ValueError("max_examples must be nonnegative")
         sources = _sources if _sources is not None else list(self.source_inventory())
         sensitive_terms = _sensitive_terms if _sensitive_terms is not None else self.list_sensitive_terms()
-        l2_audit = _l2_audit if _l2_audit is not None else self.audit_tier_leaks("L2", _person=person, _episodes=episodes)
-        l3_audit = _l3_audit if _l3_audit is not None else self.audit_tier_leaks("L3", _person=person, _episodes=episodes)
+        l2_audit = _l2_audit if _l2_audit is not None else self.audit_tier_leaks("L2", _person=person, _episodes=episodes, _roles=roles)
+        l3_audit = _l3_audit if _l3_audit is not None else self.audit_tier_leaks("L3", _person=person, _episodes=episodes, _roles=roles)
 
         # 1. Role, channel and year coverage
         ep_by_role: dict[str, int] = {}
@@ -2680,6 +2779,8 @@ class CareerVault:
         caveat_leak_hits: list[dict[str, Any]] = []
         meta_commentary_hits: list[dict[str, Any]] = []
         superlative_hits: list[dict[str, Any]] = []
+        bloated_scan_lines: list[dict[str, Any]] = []
+        insider_jargon_hits: list[dict[str, Any]] = []
         for ep in episodes:
             l1_blob = f"{ep.get('summary_l1', '')}\n{ep.get('context_l1', '')}\n{ep.get('outcome_l1', '')}"
             meta_labels = [lbl for lbl, pat in self._META_COMMENTARY_PATTERNS if pat.search(l1_blob)]
@@ -2701,7 +2802,9 @@ class CareerVault:
                 proj = ep["tiers"].get(tier_name)
                 if not proj:
                     continue
-                blob = f"{proj.get('title', '')}\n{proj.get('summary', '')}\n{proj.get('outcome', '')}"
+                scan_text = (proj.get("scan_line") or "").strip()
+                summary_text = (proj.get("summary") or "").strip()
+                blob = f"{proj.get('title', '')}\n{scan_text}\n{summary_text}\n{proj.get('outcome', '')}"
                 matched_labels = [lbl for lbl, pat in self._LEGALESE_PATTERNS if pat.search(blob)]
                 if matched_labels:
                     legalese_hits.append({
@@ -2725,6 +2828,59 @@ class CareerVault:
                         "title": ep["title"],
                         "tier": tier_name,
                         "phrases": sup_labels,
+                    })
+                # Zoom-1 scan-line discipline: flag bloated (>48 words), inline bold (**), date-salad (>=3 parenthetical dates), or long summary (>75 words) without a scan_line
+                scan_words = len(scan_text.split()) if scan_text else 0
+                summary_words = len(summary_text.split()) if summary_text else 0
+                paren_dates = re.findall(r"\([^)]*\b(?:19|20)\d{2}\b[^)]*\)", scan_text) if scan_text else []
+                if scan_words > 48:
+                    bloated_scan_lines.append({
+                        "episode_id": ep["id"],
+                        "title": ep["title"],
+                        "tier": tier_name,
+                        "reason": f"scan_line has {scan_words} words (target <=45 words for 10-second scan)",
+                    })
+                elif "**" in scan_text:
+                    bloated_scan_lines.append({
+                        "episode_id": ep["id"],
+                        "title": ep["title"],
+                        "tier": tier_name,
+                        "reason": "scan_line contains inline bold markdown (**); keep flat plain text",
+                    })
+                elif len(paren_dates) >= 3:
+                    bloated_scan_lines.append({
+                        "episode_id": ep["id"],
+                        "title": ep["title"],
+                        "tier": tier_name,
+                        "reason": f"scan_line packs {len(paren_dates)} parenthetical dates; move dates to chapter headers",
+                    })
+                elif not scan_text and summary_words > 75:
+                    bloated_scan_lines.append({
+                        "episode_id": ep["id"],
+                        "title": ep["title"],
+                        "tier": tier_name,
+                        "reason": f"summary has {summary_words} words with no plain-English scan_line",
+                    })
+                # Zero-context outsider check: flag unexplained internal jargon/acronyms on top-level text
+                top_text = f"{proj.get('title', '')}\n{scan_text or summary_text}"
+                jargon_found: list[str] = []
+                for lbl, pat in self._INSIDER_JARGON_TERMS:
+                    if pat.search(top_text):
+                        jargon_found.append(lbl)
+                for acr in re.findall(r"\b([A-Z]{3,5})\b", top_text):
+                    if acr in self._UNIVERSAL_ACRONYMS:
+                        continue
+                    # Allow acronyms when explained right next to them in parentheses, e.g., "zero-knowledge proof (ZKP)"
+                    if re.search(rf"\(\s*{re.escape(acr)}\s*\)", top_text):
+                        continue
+                    if f"unexplained acronym '{acr}'" not in jargon_found:
+                        jargon_found.append(f"unexplained acronym '{acr}'")
+                if jargon_found:
+                    insider_jargon_hits.append({
+                        "episode_id": ep["id"],
+                        "title": ep["title"],
+                        "tier": tier_name,
+                        "terms": jargon_found[:4],
                     })
 
         overlapping_episodes = list(triage.overlapping_stories(episodes))
@@ -2770,6 +2926,27 @@ class CareerVault:
 
         parented_episodes_count = sum(1 for ep in episodes if ep.get("parent_episode_id"))
         major_stories_count = len(episodes) - parented_episodes_count
+
+        # Portfolio-scale check: multi-year roles with linked stories should carry aggregate stats or L2 scope
+        missing_role_portfolio_stats: list[dict[str, Any]] = []
+        ep_counts_by_role: Counter[str] = Counter(ep["role_id"] for ep in episodes if ep.get("role_id"))
+        for r in roles:
+            rid = r["id"]
+            if ep_counts_by_role.get(rid, 0) < 1:
+                continue
+            r_start = _ym_months(r.get("start_date") or "", 1)
+            r_end = _ym_months(r.get("end_date") or "", 12) if r.get("end_date") else None
+            multi_year = bool(
+                (r_start is not None and r_end is not None and (r_end - r_start) >= 12)
+                or (r.get("is_current") and ep_counts_by_role.get(rid, 0) >= 2)
+            )
+            if multi_year and not r.get("portfolio_stats") and not (r.get("scope_l2") or "").strip():
+                missing_role_portfolio_stats.append({
+                    "role_id": rid,
+                    "title": r["title"],
+                    "organization": r["organization"],
+                    "episode_count": ep_counts_by_role[rid],
+                })
 
         unregistered_sensitive = (
             self.suggest_sensitive_terms(
@@ -3030,6 +3207,40 @@ class CareerVault:
                 "episode_id": first_sup["episode_id"],
                 "tier": first_sup["tier"],
             })
+        if bloated_scan_lines:
+            first_bloat = bloated_scan_lines[0]
+            next_actions.append({
+                "id": "bloated_scan_lines",
+                "severity": "medium",
+                "category": "narrative",
+                "title": f"{len(bloated_scan_lines)} shareable story/stories lack a crisp 10-second scan line",
+                "detail": f"'{first_bloat['title']}' ({first_bloat['tier']}): {first_bloat['reason']}. Add a plain-English scan_line (Core point -> why -> proof, <=45 words) via set_tier_projection.",
+                "target_tab": "sharing",
+                "episode_id": first_bloat["episode_id"],
+                "tier": first_bloat["tier"],
+            })
+        if insider_jargon_hits:
+            first_jargon = insider_jargon_hits[0]
+            next_actions.append({
+                "id": "insider_jargon_leaks",
+                "severity": "medium",
+                "category": "narrative",
+                "title": f"{len(insider_jargon_hits)} shareable story/stories assume insider company context",
+                "detail": f"'{first_jargon['title']}' ({first_jargon['tier']}) contains {', '.join(first_jargon['terms'])}. Assume zero company context and translate internal names or acronyms into plain English.",
+                "target_tab": "sharing",
+                "episode_id": first_jargon["episode_id"],
+                "tier": first_jargon["tier"],
+            })
+        if missing_role_portfolio_stats:
+            first_rps = missing_role_portfolio_stats[0]
+            next_actions.append({
+                "id": "missing_role_portfolio_stats",
+                "severity": "low",
+                "category": "depth",
+                "title": f"{len(missing_role_portfolio_stats)} multi-year role(s) missing portfolio-level stats or L2 scope",
+                "detail": f"'{first_rps['title']}' ({first_rps['organization'] or 'role'}) has {first_rps['episode_count']} story/stories but no portfolio_stats or scope_l2. Record aggregate scale from trackers so one example never shrinks a broader remit.",
+                "target_tab": "episodes",
+            })
         if overlapping_episodes:
             pair = overlapping_episodes[0]
             next_actions.append({
@@ -3069,7 +3280,7 @@ class CareerVault:
                 "detail": (
                     f"{len(l2_audit['missing_projections'])} missing, "
                     f"{len(l2_audit['stale_projections'])} stale, "
-                    f"{len(l2_audit['episode_leaks']) + len(l2_audit['overview_leaks'])} leak finding(s)."
+                    f"{len(l2_audit['episode_leaks']) + len(l2_audit['overview_leaks']) + len(l2_audit.get('role_leaks', []))} leak finding(s)."
                 ),
                 "target_tab": "sharing",
             })
@@ -3217,6 +3428,9 @@ class CareerVault:
                 "caveat_leak_hits_count": len(caveat_leak_hits),
                 "meta_commentary_hits_count": len(meta_commentary_hits),
                 "superlative_hits_count": len(superlative_hits),
+                "bloated_scan_lines_count": len(bloated_scan_lines),
+                "insider_jargon_hits_count": len(insider_jargon_hits),
+                "missing_role_portfolio_stats_count": len(missing_role_portfolio_stats),
                 "overlapping_episodes_count": len(overlapping_episodes),
                 "unregistered_sensitive_count": len(unregistered_sensitive),
                 "unscanned_channels_count": len(unscanned_channels),
@@ -3244,6 +3458,9 @@ class CareerVault:
             "caveat_leak_hits": caveat_leak_hits[:max_examples],
             "meta_commentary_hits": meta_commentary_hits[:max_examples],
             "superlative_hits": superlative_hits[:max_examples],
+            "bloated_scan_lines": bloated_scan_lines[:max_examples],
+            "insider_jargon_hits": insider_jargon_hits[:max_examples],
+            "missing_role_portfolio_stats": missing_role_portfolio_stats[:max_examples],
             "overlapping_episodes": overlapping_episodes[:max_examples],
             "misplaced_parenting": misplaced_parenting[:max_examples],
             "next_actions": next_actions,
@@ -3336,6 +3553,7 @@ class CareerVault:
                 "status": ep["status"],
                 "importance": ep["importance"],
                 "title": proj["title"],
+                "scan_line": proj.get("scan_line", ""),
                 "summary": proj["summary"],
                 "outcome": proj["outcome"],
                 "public_links": proj["public_links"],
@@ -3348,16 +3566,33 @@ class CareerVault:
                 entry["shared_credit"] = proj["shared_credit"]
             exported_episodes.append(entry)
 
-        roles_safe = [
-            {
+        roles_safe = []
+        for r in self.list_roles():
+            scope_val = (r.get("scope_l2") or "").strip() if tier == "L2" else ""
+            stats_val = [s for s in (r.get("portfolio_stats") or []) if str(s).strip()] if tier == "L2" else []
+            if strict_leaks:
+                for label, txt in [("scope_l2", scope_val), *[("portfolio_stats", s) for s in stats_val]]:
+                    if txt and (r_leaks := self.scan_leaks(txt)):
+                        matched = sorted({f["matched"] for f in r_leaks})
+                        raise ValueError(
+                            f"Blocked {tier} export: role '{r['id']}' {label} contains sensitive terms: {matched}"
+                        )
+            else:
+                if scope_val and self.scan_leaks(scope_val):
+                    scope_val = ""
+                stats_val = [s for s in stats_val if not self.scan_leaks(s)]
+            role_item: dict[str, Any] = {
                 "id": r["id"],
                 "title": r["title"],
                 "organization": r["organization"],
                 "period": r["period_label"],
                 "is_current": r["is_current"],
             }
-            for r in self.list_roles()
-        ]
+            if scope_val:
+                role_item["scope"] = scope_val
+            if stats_val:
+                role_item["portfolio_stats"] = stats_val
+            roles_safe.append(role_item)
 
         return {
             "schema": "career-snapshot/v2",
@@ -3432,6 +3667,8 @@ class CareerVault:
             start_date="2023-03",
             is_current=True,
             summary_l1="Own checkout risk operations, enterprise launch readiness, and cross-functional planning across Product, Risk Eng, and Solutions.",
+            scope_l2="Owned checkout risk operations and enterprise launch readiness across Product, Risk Engineering, and Solutions.",
+            portfolio_stats=["38% drop in European false declines", "42 hires onboarded with 44% faster hiring decisions"],
         )
         r2 = self.upsert_role(
             role_id="role-harbor",
@@ -3440,6 +3677,8 @@ class CareerVault:
             start_date="2020-06",
             end_date="2023-02",
             summary_l1="Built launch readiness playbooks, clinician onboarding ops, and quarterly planning workflows during Series B-to-C scale.",
+            scope_l2="Built launch readiness playbooks and clinician onboarding operations through Series B-to-C growth.",
+            portfolio_stats=["Cut quarterly planning churn across 4 product lines"],
         )
 
         # Sources (mix of Slack, Notion, Transcript, Calendar, Slides, Doc — including 2 unlinked inbox docs)
@@ -3612,6 +3851,7 @@ class CareerVault:
             episode_id=ep1["id"],
             tier="L2",
             title="Shadow-mode checkout risk evaluator for enterprise banking",
+            scan_line="Replaced blind checkout rule launches with a shadow-mode evaluator so teams could test live European traffic safely—cutting false declines 38% with zero fraud regression.",
             summary=(
                 "When elevated false declines threatened an eight-figure enterprise deal with a Tier-1 European bank, "
                 "I replaced blind rule launches under legacy velocity thresholds with a reusable shadow-mode evaluator "
@@ -3626,6 +3866,7 @@ class CareerVault:
             episode_id=ep1["id"],
             tier="L3",
             title="Enterprise checkout risk modernization",
+            scan_line="Co-built a shadow-mode risk evaluator to validate checkout rules on live traffic before rollout, cutting false declines by 38%.",
             summary="Built a shadow-mode risk evaluator with Risk Engineering so teams could validate checkout rules on live traffic before enforcement—cutting false declines 38% across a European rollout.",
             approved=True,
         )
@@ -3633,6 +3874,7 @@ class CareerVault:
             episode_id=ep2["id"],
             tier="L2",
             title="Structured hiring & 90-day onboarding system across 40+ hires",
+            scan_line="Replaced ad-hoc interviews with calibrated rubrics and 90-day ramp plans across 42 hires, cutting hiring time from 34 to 19 days and lifting ramp scores to 4.5/5.",
             summary=(
                 "To fix 5-week hiring bottlenecks across Product and Operations, I partnered with Recruiting and 6 hiring managers "
                 "to replace ad-hoc loops with calibrated intake rubrics, work-sample scorecards, and 30-60-90 ramp plans—cutting "
@@ -3647,6 +3889,7 @@ class CareerVault:
             episode_id=ep2["id"],
             tier="L3",
             title="Structured hiring & onboarding at scale",
+            scan_line="Redesigned interview scorecards and 90-day onboarding across 42 hires, cutting hiring time by 44% while raising ramp scores.",
             summary="Redesigned interview scorecards and 90-day onboarding across 42 hires, cutting time-to-decision by 44% while raising new-hire ramp scores.",
             approved=True,
         )
