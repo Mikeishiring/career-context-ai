@@ -1728,7 +1728,7 @@ class TestCareerVaultV2(unittest.TestCase):
         self.assertIn("Safe Initiative 1", text)
         self.assertIn("Safe Initiative 2", text)
         self.assertIn("Safe Initiative 3", text)
-        self.assertNotIn("Safe Initiative 4", text)
+        self.assertNotIn("Safe Initiative 4", text)  # capped to top 3 stories
         self.assertIn("Partnered with platform SREs.", text)
         self.assertIn("## Background", text)
         self.assertIn("Staff Product Engineer, Northstar Payments", text)
@@ -1738,14 +1738,17 @@ class TestCareerVaultV2(unittest.TestCase):
         self.assertNotIn("AcmeBank", text)
         self.assertNotIn("$14.2M", text)
 
+        # Filename follows the versioned export convention
         self.assertEqual(
             export_filename("Maya Lin", "L2", "forwardable"),
             "maya-lin-career-confidential-safe-forwardable.md",
         )
 
+        # Sensitive term inside targets must be hard-blocked on L2
         with self.assertRaises(ValueError):
             export_vault(self.vault, tier="L2", fmt="forwardable", targets=["AcmeBank"])
 
+        # CLI export --format forwardable --target ...
         cli_out = self.root / "cli-forwardable.md"
         buf = io.StringIO()
         from contextlib import redirect_stdout
@@ -1760,6 +1763,7 @@ class TestCareerVaultV2(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertIn("- Uniswap", cli_out.read_text(encoding="utf-8"))
 
+        # Studio /api/export?tier=L2&format=forwardable&target=Helius
         app = StudioApp(self.db_path)
         try:
             status, hdrs, body = app.dispatch("GET", "/api/export?tier=L2&format=forwardable&target=Helius")
@@ -1775,6 +1779,334 @@ class TestCareerVaultV2(unittest.TestCase):
         ui_html = Path(__file__).with_name("ui.html").read_text(encoding="utf-8")
         self.assertIn("copyForwardable(SHARE_TIER)", ui_html)
         self.assertIn("format=forwardable&inline=true", ui_html)
+
+    def test_three_zoom_scan_lines_role_stats_and_leak_blocking(self) -> None:
+        self.vault.init(name="Jordan Lee", headline="Staff Engineer")
+        self.vault.add_sensitive_term("ProjectAtlas", replacement="an internal platform", category="customer")
+
+        role = self.vault.upsert_role(
+            role_id="eng-lead",
+            title="Staff Infrastructure Engineer",
+            organization="Vanguard Labs",
+            start_date="2023-01",
+            end_date="2025-12",
+            summary_l1="Private summary mentioning ProjectAtlas.",
+            scope_l2="Owned core payment infrastructure and reliability across 14 backend services.",
+            portfolio_stats=["99.98% uptime across 2 years", "38 production launches"],
+        )
+        self.assertEqual(role["portfolio_stats"], ["99.98% uptime across 2 years", "38 production launches"])
+
+        self.vault.upsert_episode(
+            episode_id="retry-storm",
+            role_id="eng-lead",
+            title="Stopped payment retry storms",
+            start_date="2024-06",
+            summary_l1="Payment workers saturated during ProjectAtlas bank timeouts.",
+            context_l1="Upstream timeouts caused cascading queue retries.",
+            contribution_l1="Profiled failure curve and shipped jittered backoff with a circuit breaker.",
+            decisions=["Shipped jittered backoff instead of scaling worker fleets."],
+            outcome_l1="Kept queues flat across two subsequent provider outages.",
+            importance=3,
+        )
+
+        # Sensitive terms in scan_line must be hard-blocked
+        with self.assertRaises(ValueError):
+            self.vault.set_tier_projection(
+                episode_id="retry-storm",
+                tier="L2",
+                title="Stopped payment retry storms",
+                scan_line="Stopped ProjectAtlas queue storms with jittered backoff.",
+                summary="Shipped jittered backoff.",
+            )
+
+        self.vault.set_tier_projection(
+            episode_id="retry-storm",
+            tier="L2",
+            title="Stopped payment retry storms",
+            scan_line="Stopped cascading payment queue storms without adding servers by shipping jittered backoff and a circuit breaker.",
+            summary="Upstream bank timeouts were saturating payment workers every outage. I profiled the retry curve and shipped jittered backoff with a circuit breaker instead of scaling hardware.",
+            outcome="Queues stayed flat through two subsequent provider outages.",
+            shared_credit="Partnered with Payments SRE.",
+            approved=True,
+        )
+
+        # Resume, forwardable, HTML, and agent_pack surface scan_line + role scope/stats cleanly without leaking summary_l1
+        res_md = export_vault(self.vault, tier="L2", fmt="resume")["content"]
+        self.assertIn("Owned core payment infrastructure", res_md)
+        self.assertIn("99.98% uptime across 2 years", res_md)
+        self.assertIn("Stopped cascading payment queue storms without adding servers", res_md)
+        self.assertNotIn("ProjectAtlas", res_md)
+
+        html_out = export_vault(self.vault, tier="L2", fmt="html")["content"]
+        self.assertIn("<details><summary", html_out)
+        self.assertIn("Stopped cascading payment queue storms without adding servers", html_out)
+        self.assertIn("99.98% uptime across 2 years", html_out)
+        self.assertNotIn("ProjectAtlas", html_out)
+
+        # Sensitive term inside role portfolio_stats must be blocked on strict L2 export
+        self.vault.upsert_role(
+            role_id="eng-lead",
+            title="Staff Infrastructure Engineer",
+            organization="Vanguard Labs",
+            start_date="2023-01",
+            end_date="2025-12",
+            scope_l2="Owned payment reliability.",
+            portfolio_stats=["Led ProjectAtlas migration"],
+        )
+        with self.assertRaises(ValueError):
+            export_vault(self.vault, tier="L2", fmt="resume")
+
+    def test_problem_delta_ranking_beats_paperwork_volume(self) -> None:
+        self.vault.init(name="Casey")
+        # 10 noisy routine sources linked to an admin card with no stakes/decisions/claims
+        admin_refs = [
+            self.vault.ingest_source(
+                title=f"Routine update {i}", raw_text=f"Signed off weekly checklist item {i}.",
+                channel="email", event_date="2025-05-01",
+            )["id"]
+            for i in range(10)
+        ]
+        self.vault.upsert_episode(
+            episode_id="routine-admin",
+            title="Weekly checklist sign-offs",
+            summary_l1="Completed recurring checklist updates across ten email threads.",
+            source_refs=admin_refs,
+        )
+
+        # High-judgment story with only 2 sources, but clear stakes, agency, decisions, outcome, and anchored claims
+        s1 = self.vault.ingest_source(
+            title="Vendor API review", raw_text="API mismatch dropped fields; rejected manual CSV workaround and capped sync.",
+            channel="slack", event_date="2025-06-01",
+        )["id"]
+        s2 = self.vault.ingest_source(
+            title="Leadership sign-off", raw_text="Approved capping vendor integration to core forecasts.",
+            channel="slack", event_date="2025-06-02",
+        )["id"]
+        self.vault.upsert_episode(
+            episode_id="vendor-cap",
+            title="Capped a brittle vendor integration",
+            summary_l1="Diagnosed API field mismatches and stopped a manual CSV busywork trap.",
+            context_l1="A month of broken vendor syncs threatened weekly manual data entry.",
+            contribution_l1="Called the vendor directly, rejected their manual workaround, and proposed capping scope.",
+            decisions=["Rejected error-prone manual CSV uploads.", "Capped sync to core forecasts only."],
+            outcome_l1="Leadership approved narrowing or dropping the integration.",
+            capabilities=["Vendor Judgment", "Systems Design"],
+            source_refs=[s1, s2],
+        )
+        self.vault.upsert_claim(
+            episode_id="vendor-cap",
+            statement="Rejected manual CSV workaround and capped brittle sync.",
+            evidence_quotes=[{"source_id": s1, "quote": "rejected manual CSV workaround and capped sync"}],
+        )
+        self.vault.upsert_claim(
+            episode_id="vendor-cap",
+            statement="Leadership approved capping vendor integration.",
+            evidence_quotes=[{"source_id": s2, "quote": "Approved capping vendor integration to core forecasts"}],
+        )
+
+        ranked = self.vault.rank_stories()["stories"]
+        self.assertEqual(ranked[0]["id"], "vendor-cap")
+        self.assertGreater(ranked[0]["score"], ranked[1]["score"])
+        self.assertEqual(ranked[0]["score"], sum(ranked[0]["parts"].values()))
+
+    def test_cross_discipline_writing_quality_detectors(self) -> None:
+        self.vault.init(name="Multi-Discipline Eval")
+        # Multi-year role missing portfolio_stats & scope_l2 across four disciplines
+        r_pm = self.vault.upsert_role(
+            role_id="pm-role", title="Product Manager", organization="Northstar",
+            start_date="2023-01", end_date="2025-06",
+        )
+        ep_jargon = self.vault.upsert_episode(
+            episode_id="pm-launch", role_id=r_pm["id"], title="Shipped internal platform",
+            start_date="2024-03", summary_l1="Built internal launch tracker.", outcome_l1="Used by teams.",
+        )
+        # Trigger all 4 detectors: insider jargon (DRI, CorePlatform BU, HeliosPortalOS, bare ZKP), bloated scan_line, legalese ("does not establish"), missing role stats
+        self.vault.set_tier_projection(
+            episode_id=ep_jargon["id"],
+            tier="L2",
+            title="Served as HeliosPortalOS DRI for CorePlatform BU ZKP launch",
+            scan_line=" ".join(["word"] * 52),
+            summary="Signed terms establish agreement. This rollout does not establish company-wide adoption across teams.",
+        )
+        g1 = self.vault.audit_gaps()
+        self.assertEqual(g1["summary"]["insider_jargon_hits_count"], 1)
+        self.assertEqual(g1["summary"]["bloated_scan_lines_count"], 1)
+        self.assertEqual(g1["summary"]["legalese_hits_count"], 1)
+        self.assertEqual(g1["summary"]["missing_role_portfolio_stats_count"], 1)
+        self.assertIn("insider_jargon_leaks", g1["deepening_loop"]["blocking_gap_ids"])
+        self.assertIn("bloated_scan_lines", g1["deepening_loop"]["blocking_gap_ids"])
+
+        # Now rewrite cleanly in plain English with an explained acronym "(ZKP)", crisp scan_line, and role portfolio_stats
+        self.vault.upsert_role(
+            role_id="pm-role", title="Product Manager", organization="Northstar",
+            start_date="2023-01", end_date="2025-06",
+            scope_l2="Owned developer platform roadmap across 12 releases.",
+            portfolio_stats=["12 production launches", "40% cut in onboarding time"],
+        )
+        self.vault.set_tier_projection(
+            episode_id=ep_jargon["id"],
+            tier="L2",
+            title="Launched privacy-preserving verification workflow",
+            scan_line="Cut partner onboarding friction by replacing manual checks with a zero-knowledge proof (ZKP) verification flow used across 12 launches.",
+            summary="Partner teams waited days for manual compliance checks. I scoped a zero-knowledge proof (ZKP) verification flow with engineering and shipped it across 12 launches.",
+            outcome="Reduced partner onboarding time by 40%.",
+            approved=True,
+        )
+        g2 = self.vault.audit_gaps()
+        self.assertEqual(g2["summary"]["insider_jargon_hits_count"], 0)
+        self.assertEqual(g2["summary"]["bloated_scan_lines_count"], 0)
+        self.assertEqual(g2["summary"]["legalese_hits_count"], 0)
+        self.assertEqual(g2["summary"]["missing_role_portfolio_stats_count"], 0)
+
+    def test_legacy_unmigrated_vault_readonly_migration_batch_sanitize_and_role_leaks(self) -> None:
+        # 1. Build a pre-upgrade SQLite DB missing roles.scope_l2, roles.portfolio_stats_json, and tier_projections.scan_line
+        legacy_path = self.root / "legacy.sqlite"
+        with CareerVault(legacy_path) as v:
+            v.init(name="Legacy User")
+            v.upsert_role(role_id="r1", title="Engineer", organization="Acme", start_date="2023-01", end_date="2025-01")
+            v.upsert_episode(episode_id="e1", role_id="r1", title="Built ETL pipeline", summary_l1="Moved data via RAG and JWT.")
+            v.set_tier_projection(
+                episode_id="e1", tier="L2", title="Built ETL pipeline",
+                summary="Shipped ETL, RAG, and JWT auth across 4 regions, lifting MAU and NRR.", approved=True,
+            )
+            # Drop the 3 new columns by recreating legacy tables
+            with v.conn:
+                v.conn.execute("PRAGMA foreign_keys = OFF")
+                v.conn.execute("ALTER TABLE roles RENAME TO roles_new")
+                v.conn.execute("""CREATE TABLE roles (
+                    id TEXT PRIMARY KEY, title TEXT NOT NULL, organization TEXT NOT NULL DEFAULT '',
+                    start_date TEXT NOT NULL DEFAULT '', end_date TEXT NOT NULL DEFAULT '',
+                    period_label TEXT NOT NULL DEFAULT '', is_current INTEGER NOT NULL DEFAULT 0,
+                    summary_l1 TEXT NOT NULL DEFAULT '', source_refs_json TEXT NOT NULL DEFAULT '[]',
+                    updated_at TEXT NOT NULL)""")
+                v.conn.execute("""INSERT INTO roles SELECT id,title,organization,start_date,end_date,
+                    period_label,is_current,summary_l1,source_refs_json,updated_at FROM roles_new""")
+                v.conn.execute("DROP TABLE roles_new")
+                v.conn.execute("ALTER TABLE tier_projections RENAME TO tp_new")
+                v.conn.execute("""CREATE TABLE tier_projections (
+                    episode_id TEXT NOT NULL REFERENCES episodes(id) ON DELETE CASCADE,
+                    tier TEXT NOT NULL CHECK (tier IN ('L2', 'L3')), title TEXT NOT NULL, summary TEXT NOT NULL,
+                    decisions_json TEXT NOT NULL DEFAULT '[]', outcome TEXT NOT NULL DEFAULT '',
+                    shared_credit TEXT NOT NULL DEFAULT '', public_links_json TEXT NOT NULL DEFAULT '[]',
+                    approved INTEGER NOT NULL DEFAULT 0, derived_from_sha256 TEXT NOT NULL,
+                    updated_at TEXT NOT NULL, PRIMARY KEY (episode_id, tier))""")
+                v.conn.execute("""INSERT INTO tier_projections SELECT episode_id,tier,title,summary,
+                    decisions_json,outcome,shared_credit,public_links_json,approved,derived_from_sha256,updated_at FROM tp_new""")
+                v.conn.execute("DROP TABLE tp_new")
+                v.conn.execute("PRAGMA foreign_keys = ON")
+
+        # 2. Read-only open on unmigrated DB must succeed across every read, gap audit, export, and L2 MCP call
+        with CareerVault(legacy_path, readonly=True) as ro:
+            self.assertEqual(ro.list_roles()[0]["portfolio_stats"], [])
+            self.assertEqual(ro.list_episodes()[0]["tiers"]["L2"]["scan_line"], "")
+            gaps_ro = ro.audit_gaps()
+            # Standard industry acronyms (ETL, RAG, JWT, MAU, NRR) must NOT trigger false positives
+            self.assertEqual(gaps_ro["summary"]["insider_jargon_hits_count"], 0)
+            for fmt in ("resume", "forwardable", "html", "agent_pack", "agent_json"):
+                self.assertTrue(export_vault(ro, tier="L2", fmt=fmt)["content"])
+        mcp_ro = CareerMCPServer(legacy_path, tier="L2", read_write=False)
+        try:
+            res = mcp_ro.call_tool("career_search", {"query": "ETL"})
+            self.assertEqual(len(res["hits"]), 1)
+        finally:
+            mcp_ro.close()
+
+        # 3. Reopen read-write: auto-migrates cleanly, preserves scan_line on batch-sanitize, and flags role_leaks in audit_tier_leaks
+        with CareerVault(legacy_path) as rw:
+            rw.add_sensitive_term("SecretPartner", replacement="a partner", category="customer")
+            rw.upsert_role(
+                role_id="r1", title="Engineer", organization="Acme", start_date="2023-01", end_date="2025-01",
+                scope_l2="Owned SecretPartner integration.", portfolio_stats=["10 launches"],
+            )
+            audit = rw.audit_tier_leaks("L2")
+            self.assertFalse(audit["clean"])
+            self.assertEqual(len(audit["role_leaks"]), 1)
+
+            rw.upsert_role(
+                role_id="r1", title="Engineer", organization="Acme", start_date="2023-01", end_date="2025-01",
+                scope_l2="Owned core data pipelines.", portfolio_stats=["10 launches"],
+            )
+            rw.set_tier_projection(
+                episode_id="e1", tier="L2", title="Built ETL pipeline",
+                scan_line="Shipped reliable multi-region ETL pipelines without downtime.",
+                summary="Shipped ETL, RAG, and JWT auth across 4 regions.", approved=True,
+            )
+
+        app = StudioApp(legacy_path)
+        try:
+            hdrs = {"Content-Type": "application/json", "X-Career-Token": app.token}
+            status, _, body = app.dispatch("POST", "/api/tier/batch-sanitize", hdrs, json.dumps({"tier": "L2", "overwrite": True}).encode())
+            self.assertEqual(status, 200)
+            self.assertIn("e1", json.loads(body)["saved"])
+            # Clean scan_line must be preserved after batch-sanitize
+            self.assertEqual(
+                app.vault.get_episode("e1")["tiers"]["L2"]["scan_line"],
+                "Shipped reliable multi-region ETL pipelines without downtime.",
+            )
+        finally:
+            app.close()
+
+    def test_hardening_cli_demo_vault_scan_hygiene_and_exporter_parity(self) -> None:
+        from contextlib import redirect_stdout
+        # 1. Demo vault passes all writing-calibration quality checks out of the box
+        demo_path = self.root / "demo-hardened.sqlite"
+        with CareerVault(demo_path) as demo:
+            demo.seed_demo_vault(force=True)
+            gd = demo.audit_gaps()
+            self.assertEqual(gd["summary"]["bloated_scan_lines_count"], 0)
+            self.assertEqual(gd["summary"]["insider_jargon_hits_count"], 0)
+            self.assertEqual(gd["summary"]["legalese_hits_count"], 0)
+            self.assertEqual(gd["summary"]["missing_role_portfolio_stats_count"], 0)
+            # Markdown and agent_pack exports surface scan_line and role portfolio_stats cleanly
+            md_out = export_vault(demo, tier="L2", fmt="markdown")["content"]
+            pack_out = export_vault(demo, tier="L2", fmt="agent_pack")["content"]
+            self.assertIn("38% drop in European false declines", md_out)
+            self.assertIn("**Summary:** Replaced blind checkout rule launches", md_out)
+            self.assertIn("**Scan Line:** Replaced blind checkout rule launches", pack_out)
+
+        # 2. CLI parity for upsert-role (--scope-l2, --portfolio-stat) and set-tier (--scan-line)
+        cli_db = self.root / "cli-hardened.sqlite"
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            self.assertEqual(career.main(["init", str(cli_db), "--name", "Sam"]), 0)
+            self.assertEqual(career.main([
+                "upsert-role", str(cli_db), "--id", "r-cli", "--title", "Ops Lead", "--org", "Orbit",
+                "--start", "2023-01", "--end", "2025-12",
+                "--scope-l2", "Owned operations across 4 global teams.",
+                "--portfolio-stat", "18 launches delivered", "--portfolio-stat", "$500K budget reconciled",
+            ]), 0)
+            self.assertEqual(career.main([
+                "upsert-episode", str(cli_db), "--id", "e-cli", "--role-id", "r-cli",
+                "--title", "Budget close", "--summary", "Reconciled the accelerator budget cleanly with Finance.",
+            ]), 0)
+            self.assertEqual(career.main([
+                "set-tier", str(cli_db), "e-cli", "--tier", "L2", "--title", "Budget close",
+                "--scan-line", "Reconciled a $500K programme budget cleanly with Finance across 18 partner payouts.",
+                "--summary", "Reconciled the accelerator budget with Finance and closed partner payouts.",
+                "--approved",
+            ]), 0)
+        with CareerVault(cli_db) as cv:
+            r = cv.get_role("r-cli")
+            self.assertEqual(r["scope_l2"], "Owned operations across 4 global teams.")
+            self.assertEqual(r["portfolio_stats"], ["18 launches delivered", "$500K budget reconciled"])
+            self.assertIn("Reconciled a $500K programme budget", cv.get_episode("e-cli")["tiers"]["L2"]["scan_line"])
+
+            # 3. scan_line hygiene: inline bold (**) and parenthetical date-salad (>=3 dates) both caught
+            cv.set_tier_projection(
+                episode_id="e-cli", tier="L2", title="Budget close",
+                scan_line="**Led delivery:** reconciled the budget cleanly.",
+                summary="Reconciled the accelerator budget cleanly.",
+            )
+            self.assertEqual(cv.audit_gaps()["summary"]["bloated_scan_lines_count"], 1)
+            cv.set_tier_projection(
+                episode_id="e-cli", tier="L2", title="Budget close",
+                scan_line="Ran event (Jul 2026), reconciled budget (Oct 2026), and shipped portal (Nov 2026).",
+                summary="Reconciled the accelerator budget cleanly.",
+            )
+            self.assertEqual(cv.audit_gaps()["summary"]["bloated_scan_lines_count"], 1)
+            # draft_sanitized_projection returns a clean starting scan_line
+            draft = cv.draft_sanitized_projection("e-cli", "L2")
+            self.assertTrue(draft["scan_line"])
 
 
 def load_tests(loader, tests, pattern):

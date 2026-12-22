@@ -22,7 +22,7 @@ PHASES = {
                    "attach_candidates", "unwritten_clusters", "thin_stories", "under_anchored_stories"),
     "structure": ("flat_story_sprawl", "misplaced_parenting", "overlapping_stories", "rank_hierarchy"),
     "polish": ("unverified_superlatives", "legalese_voice", "caveat_leaks", "meta_commentary",
-               "l2_readiness", "l3_readiness"),
+               "bloated_scan_lines", "insider_jargon_leaks", "l2_readiness", "l3_readiness"),
 }
 
 
@@ -209,12 +209,18 @@ def prompts(loop: Record, actions: list[Record]) -> Record:
     wider_ids = {*PHASES["collect"], "empty_roles", "channel_blindspots"}
     wide = [
         "Start GO WIDER. Sweep authorized channels by year and evidence layer, following every page, "
-        "thread, attachment and linked decision within scope. Record exhausted windows even for zero results."
+        "thread, attachment and linked decision within scope. Pull portfolio-level stats from trackers "
+        "and systems of record (ATS/roles, Notion/docs, outbound tools, GitHub/PRs, Linear/Jira, CRM) "
+        "so one well-logged thread never shrinks a multi-year remit. Record exhausted windows even for "
+        "zero results, and flag disconnected trackers explicitly."
     ]
     deep = [
         "Start GO DEEPER. Review unlinked and chapter-only sources, including short notes. Use "
         "career_triage_unlinked with next_cursor. Verify matches before linking. Anchor claims to quotes, "
-        "keep distinct stories, results and shared credit, and check for contradictory evidence."
+        "keep distinct stories, results and shared credit, and check for contradictory evidence. Follow "
+        "references/story-calibration/SKILL.md: assume the reader has zero company context (plain English, "
+        "Core point -> why it mattered -> concrete proof, translate internal names/acronyms, no courtroom "
+        "disclaimers) and establish portfolio-level scale before zooming into a single example."
     ]
     for action in actions:
         (wide if action["id"] in wider_ids else deep).append("- " + _describe(action))

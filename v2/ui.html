@@ -1141,6 +1141,10 @@ body.dark .ch-chip:not(.active) { background: var(--surface); }
       </div>
       <label for="r-summary">Private summary (optional)</label>
       <textarea id="r-summary" placeholder="Scope, team size, mandate"></textarea>
+      <label for="r-scope-l2">Shareable scope (L2, plain English)</label>
+      <textarea id="r-scope-l2" placeholder="Outsider-safe scope, zero internal jargon"></textarea>
+      <label for="r-stats">Portfolio stats, one per line</label>
+      <textarea id="r-stats" placeholder="34 of 42 company hires&#10;38 production launches"></textarea>
       <label class="check-label"><input id="r-curr" type="checkbox"> Current role</label>
       <div class="row" style="margin-top:1.25rem">
         <button class="btn" type="button" id="save-role">Save role</button>
@@ -1538,13 +1542,34 @@ function setProfileEditing(editing) {
   $("profile-edit-view").classList.toggle("hidden", !editing);
   if (editing) { setRoleFormOpen(false); $("p-name").focus(); } else requestAnimationFrame(fitOverview);
 }
-function setRoleFormOpen(open) {
-  document.getElementById("role-form").classList.toggle("hidden", !open);
+let EDITING_ROLE_ID = null;
+function setRoleFormOpen(open, role = null) {
+  const form = document.getElementById("role-form");
+  const head = form.querySelector(".sheet-head h3");
+  EDITING_ROLE_ID = open && role ? role.id : null;
+  if (open) {
+    if (head) head.textContent = role ? "Edit role" : "New role";
+    document.getElementById("r-title").value = role?.title || "";
+    document.getElementById("r-org").value = role?.organization || "";
+    document.getElementById("r-start").value = role?.start_date || "";
+    document.getElementById("r-end").value = role?.end_date || "";
+    document.getElementById("r-curr").checked = !!role?.is_current;
+    document.getElementById("r-summary").value = role?.summary_l1 || "";
+    document.getElementById("r-scope-l2").value = role?.scope_l2 || "";
+    document.getElementById("r-stats").value = (role?.portfolio_stats || []).join("\n");
+  }
+  form.classList.toggle("hidden", !open);
   if (open) { setProfileEditing(false); document.getElementById("r-title").focus(); }
 }
+window.editRole = (roleId) => {
+  const r = (STATE?.roles || []).find(x => x.id === roleId);
+  if (!r) return;
+  switchTab("career");
+  setRoleFormOpen(true, r);
+};
 document.getElementById("toggle-profile-edit").onclick = () => setProfileEditing(true);
 document.getElementById("cancel-profile-edit").onclick = () => { fillProfileForm(); setProfileEditing(false); };
-document.getElementById("toggle-role-form").onclick = () => setRoleFormOpen(true);
+document.getElementById("toggle-role-form").onclick = () => setRoleFormOpen(true, null);
 document.getElementById("cancel-role-form").onclick = () => setRoleFormOpen(false);
 
 /* A new choice starts at the top of its sheet. That means scrolling when the reader is already part-way down
@@ -1696,7 +1721,7 @@ window.copyWiderPrompt = async () => {
   try {
     const prompt = STATE?.gaps?.wider_prompt || STATE?.gaps?.deepening_prompt;
     if (!prompt) { return window.copyMcpSetup(); }
-    await navigator.clipboard.writeText("Follow SKILL.md.\n\n" + prompt);
+    await navigator.clipboard.writeText("Follow SKILL.md and references/story-calibration/SKILL.md.\n\n" + prompt);
     toast("Copied Go Wider prompt — paste into your assistant to continue collecting and reviewing.");
   } catch (err) { toast("Copy failed: " + err.message); }
 };
@@ -1705,7 +1730,7 @@ window.copyDeeperPrompt = async () => {
   try {
     const prompt = STATE?.gaps?.deeper_prompt || STATE?.gaps?.deepening_prompt;
     if (!prompt) { return window.copyMcpSetup(); }
-    await navigator.clipboard.writeText("Follow SKILL.md.\n\n" + prompt);
+    await navigator.clipboard.writeText("Follow SKILL.md and references/story-calibration/SKILL.md.\n\n" + prompt);
     toast("Copied Go Deeper prompt — paste into your assistant to continue reviewing and collecting.");
   } catch (err) { toast("Copy failed: " + err.message); }
 };
@@ -1730,11 +1755,12 @@ window.copyNoMcpPrompt = async () => {
   const txt = [
     "Help me turn my resume, work notes, and project memories into clean, honest career stories for my local Career Context vault.",
     "Rules:",
-    "- Write in a sharp, natural human voice (Stakes -> Key Decision -> Concrete Result). Avoid buzzwords like 'spearheaded transformative paradigm shifts'.",
-    "- Preserve shared credit honestly (who partnered with me vs. what I owned) and keep proposals, pilots, shipped work, and shelved prototypes distinct.",
+    "- Assume the reader has ZERO company context: they have never worked at my company and do not know internal project names, team acronyms, or org politics. Write in plain English: Core point first -> simple context (why it mattered) -> concrete proof.",
+    "- Establish portfolio-level scale first (total searches/roles, launches, PRs, deals, or budget across trackers) before zooming into one or two examples so a single detailed thread never shrinks a multi-year remit.",
+    "- Avoid corporate buzzwords AND avoid robotic legal disclaimers ('X does not establish Y'). Preserve shared credit honestly and keep proposals, pilots, shipped work, and dropped prototypes distinct.",
     "- Never invent metrics or copy proprietary source code / customer PII.",
-    "Work in batches. Keep a checklist of covered roles, dates and sources. Revisit missing periods, follow the evidence for each outcome, and record open questions between batches.",
-    "Start by asking me to paste my resume or describe 1–2 roles, then interview me with 3 focused questions per role to draft Flagship stories (Title, Period, Summary, 2–3 Key Decisions, Outcome, Shared Credit).",
+    "Work in batches. Keep a checklist of covered roles, dates, stats, and sources. Revisit missing periods and trackers, follow the evidence for each outcome, and record open gaps between batches.",
+    "Start by asking me to paste my resume or describe 1–2 roles (including overall volume/scale), then interview me with 3 focused questions per role to draft Flagship stories (Title, Period, Summary, 2–3 Key Decisions, Outcome, Shared Credit).",
   ].join("\n");
   try {
     await navigator.clipboard.writeText(txt);
@@ -1815,11 +1841,14 @@ function renderRoleSheet() {
           <h3>${esc(r.title)}${r.organization ? ` · ${esc(r.organization)}` : ""}</h3>
         </div>
         <div class="row">
+          <button class="btn secondary sm" type="button" onclick="editRole('${esc(r.id)}')">Edit role</button>
           <button class="btn secondary sm" type="button" onclick="startStoryForRole('${esc(r.id)}')">New story</button>
           <button class="btn danger sm" type="button" onclick="delRole('${esc(r.id)}')">Remove role</button>
         </div>
       </div>
       ${r.summary_l1 ? `<p class="story-lead">${esc(r.summary_l1)}</p>` : ""}
+      ${r.scope_l2 ? `<div class="field-label">Shareable scope (L2)</div><p>${esc(r.scope_l2)}</p>` : ""}
+      ${(r.portfolio_stats || []).length ? `<div class="field-label">Portfolio stats</div><ul class="decisions-list">${r.portfolio_stats.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}
       ${tops.length ? `<ol class="thread-list">${tops.map(ep => `<li><button class="thread-step" type="button" onclick="selectStory('${esc(ep.id)}')">
         <span class="thread-when">${esc(shortPeriod(ep.period_label))}</span>
         <span class="thread-what"><strong>${esc(ep.title)}</strong><span>${esc(cleanSnippet(ep.summary_l1, 200))}</span></span>
@@ -2710,7 +2739,8 @@ function renderTierSheet() {
     const links = (saved.public_links || []).filter(l => String(l.url || "").startsWith("https://"));
     host.innerHTML = `<div class="sheet-animate">${head(saved.title || ep.title)}
       ${note}
-      ${saved.summary ? `<p class="story-lead">${esc(saved.summary)}</p>` : ""}
+      ${saved.scan_line ? `<div class="field-label">Scan line</div><p class="story-lead">${esc(saved.scan_line)}</p>` : ""}
+      ${saved.summary ? `${saved.scan_line ? '<div class="field-label">Full story</div>' : ""}<p class="${saved.scan_line ? "" : "story-lead"}">${esc(saved.summary)}</p>` : ""}
       ${saved.outcome ? `<div class="story-outcome"><div class="field-label">Outcome</div><p>${esc(saved.outcome)}</p></div>` : ""}
       ${L2 && (saved.decisions || []).length ? `<div class="field-label">Key decisions</div><ul class="decisions-list">${saved.decisions.map(d => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}
       ${L2 && saved.shared_credit ? `<div class="story-credit"><div class="field-label">Shared credit</div><p>${esc(saved.shared_credit)}</p></div>` : ""}
@@ -2730,6 +2760,8 @@ function renderTierSheet() {
     </details>
     <label style="margin-top:0" for="tier-title">Title</label>
     <input id="tier-title" class="title-input" data-tier-field value="${esc(cur.title || "")}">
+    <div class="split" style="align-items:baseline"><label for="tier-scan-line">Scan line (plain English, zero company jargon)</label><span id="scan-word-count" class="meta"></span></div>
+    <textarea id="tier-scan-line" data-tier-field style="min-height:3lh" placeholder="Core point -> why it mattered -> concrete proof (<=45 words)">${esc(cur.scan_line || "")}</textarea>
     <label for="tier-summary">Story</label>
     <textarea id="tier-summary" data-tier-field style="min-height:8lh">${esc(cur.summary || "")}</textarea>
     <label for="tier-outcome">Outcome</label>
@@ -2747,12 +2779,23 @@ function renderTierSheet() {
       <button class="btn secondary sm" type="button" onclick="draftTier()">Redraft from the private version</button>
     </div>
   </div>`;
+  const scanEl = document.getElementById("tier-scan-line"), scanCt = document.getElementById("scan-word-count");
+  const syncScanCount = () => {
+    if (!scanEl || !scanCt) return;
+    const n = scanEl.value.trim() ? scanEl.value.trim().split(/\s+/).length : 0;
+    scanCt.textContent = n ? `${n} / 45 words` : "";
+    scanCt.style.color = n > 45 ? "var(--amber)" : "";
+  };
+  if (scanEl) { scanEl.addEventListener("input", syncScanCount); syncScanCount(); }
   mountTermCheck(ep);
 }
 
 window.draftTier = async () => {
   try {
+    const ep = STATE?.episodes.find(e => e.id === ACTIVE_STORY_ID);
+    const prevScan = ep?.tiers?.[STORY_TIER]?.scan_line || "";
     TIER_DRAFT = await api("/api/tier/draft", { episode_id: ACTIVE_STORY_ID, tier: STORY_TIER });
+    if (prevScan && !TIER_DRAFT.scan_line) TIER_DRAFT.scan_line = prevScan;
     TIER_EDIT = true;
     syncStoryPanel();
   } catch (err) { toast(err.message || "Could not draft this version"); }
@@ -2770,7 +2813,7 @@ window.saveTier = async () => {
   try {
     await api("/api/tier", {
       episode_id: ep.id, tier,
-      title: val("tier-title"), summary: val("tier-summary"), outcome: val("tier-outcome"),
+      title: val("tier-title"), scan_line: val("tier-scan-line"), summary: val("tier-summary"), outcome: val("tier-outcome"),
       decisions: tier === "L2" ? val("tier-decisions").split("\n").map(x => x.trim()).filter(Boolean) : (kept.decisions || []),
       shared_credit: tier === "L2" ? val("tier-credit") : (kept.shared_credit || ""),
       public_links: kept.public_links || [],
@@ -3782,17 +3825,24 @@ document.getElementById("save-person").onclick = async () => {
 document.getElementById("save-role").onclick = async () => {
   const title = document.getElementById("r-title").value.trim();
   if (!title) { toast("Please enter a role title"); return; }
-  const saved = await api("/api/roles", {
+  const payload = {
     title,
     organization: document.getElementById("r-org").value,
     start_date: document.getElementById("r-start").value,
     end_date: document.getElementById("r-end").value,
     is_current: document.getElementById("r-curr").checked,
     summary_l1: document.getElementById("r-summary").value,
-  });
+    scope_l2: document.getElementById("r-scope-l2").value,
+    portfolio_stats: document.getElementById("r-stats").value.split("\n").map(x => x.trim()).filter(Boolean),
+  };
+  if (EDITING_ROLE_ID) payload.role_id = EDITING_ROLE_ID;
+  const saved = await api("/api/roles", payload);
+  EDITING_ROLE_ID = null;
   document.getElementById("r-title").value = "";
   document.getElementById("r-org").value = "";
   document.getElementById("r-summary").value = "";
+  document.getElementById("r-scope-l2").value = "";
+  document.getElementById("r-stats").value = "";
   ACTIVE_ROLE_ID = saved.id || ACTIVE_ROLE_ID;
   setRoleFormOpen(false);
   toast("Saved role"); await refresh();

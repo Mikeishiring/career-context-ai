@@ -216,7 +216,7 @@ PRIVATE_RW_TOOLS = [
         "scope": {"type": "string"},
         "sensitivity": {"type": "string", "enum": ["L0", "L1", "L2", "L3"]},
     }, ["title", "raw_text"]),
-    _tool_def("career_upsert_role", "Create or update a career role/engagement.", {
+    _tool_def("career_upsert_role", "Create or update a career role/engagement. Record outsider-safe scope_l2 and portfolio_stats (aggregate counts/scale from trackers) so single examples never shrink a multi-year remit.", {
         "role_id": {"type": "string"},
         "title": {"type": "string"},
         "organization": {"type": "string"},
@@ -224,6 +224,8 @@ PRIVATE_RW_TOOLS = [
         "end_date": {"type": "string"},
         "is_current": {"type": "boolean"},
         "summary_l1": {"type": "string"},
+        "scope_l2": {"type": "string", "description": "Plain-English outsider-safe role scope for shareable L2 views (zero internal jargon, zero confidential details)."},
+        "portfolio_stats": {"type": "array", "items": {"type": "string"}, "description": "Aggregate role-level stats from trackers (e.g., total hires, launches, PRs, deals, or budget)."},
         "source_refs": {"type": "array", "items": {"type": "string"}},
     }, ["title"]),
     _tool_def("career_upsert_episode", "Create or update an L1 private career episode/project. Set parent_episode_id to nest a specialized task or supporting workstream (e.g., operational finance, sub-project, follow-up track) under its parent Major Story.", {
@@ -293,10 +295,11 @@ PRIVATE_RW_TOOLS = [
         "episode_id": {"type": "string"},
         "tier": {"type": "string", "enum": ["L2", "L3"]},
     }, ["episode_id", "tier"]),
-    _tool_def("career_set_tier", "Save a leak-checked L2 (confidential-safe) or L3 (public) summary for an episode.", {
+    _tool_def("career_set_tier", "Save a leak-checked L2 (confidential-safe) or L3 (public) projection for an episode. Provide scan_line (<=45 words, plain English, Core point -> why -> proof, zero insider jargon) alongside the fuller summary.", {
         "episode_id": {"type": "string"},
         "tier": {"type": "string", "enum": ["L2", "L3"]},
         "title": {"type": "string"},
+        "scan_line": {"type": "string", "description": "Zoom-1 plain-English 10-second scan line (Core point -> why it mattered -> concrete proof, <=45 words, zero unexplained company jargon)."},
         "summary": {"type": "string"},
         "decisions": {"type": "array", "items": {"type": "string"}},
         "outcome": {"type": "string"},
@@ -437,7 +440,7 @@ class CareerMCPServer:
             hits = []
             for ep in snapshot["episodes"]:
                 hay = " ".join([
-                    ep.get("title", ""), ep.get("summary", ""), ep.get("outcome", ""),
+                    ep.get("title", ""), ep.get("scan_line", ""), ep.get("summary", ""), ep.get("outcome", ""),
                     " ".join(ep.get("decisions", [])), " ".join(ep.get("tags", [])),
                 ]).lower()
                 score = sum(1 for t in tokens if t in hay)
