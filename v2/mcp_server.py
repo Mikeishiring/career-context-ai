@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from .db import CareerVault
-from .resume_policy import RESUME_GUIDANCE, RESUME_VERSION, resume_prompt
+from .resume_policy import RESUME_RULES, RESUME_VERSION, resume_prompt
 
 PROTOCOL_VERSION = "2025-11-25"
 MAX_LINE_BYTES = 262_144  # 256 KiB
@@ -304,6 +304,7 @@ PRIVATE_RW_TOOLS = [
         "decisions": {"type": "array", "items": {"type": "string"}},
         "outcome": {"type": "string"},
         "shared_credit": {"type": "string"},
+        "limits": {"type": "string", "description": "For the reader's AI only: what a figure covers, where someone could challenge it, such as a count that includes shared work. Word it as an instruction, since a model repeats any caveat it reads. Keep the result strong in the story itself. The result returns unstated_limits when a figure here is limited in the private record and nothing is written. Use 'none' when the story already reads true."},
         "approved": {"type": "boolean"},
     }, ["episode_id", "tier", "title", "summary"]),
     _tool_def("career_leak_check", "Audit all projections for a shareable tier (L2 or L3) for confidential leaks or staleness.", {
@@ -441,6 +442,7 @@ class CareerMCPServer:
             for ep in snapshot["episodes"]:
                 hay = " ".join([
                     ep.get("title", ""), ep.get("scan_line", ""), ep.get("summary", ""), ep.get("outcome", ""),
+                    ep.get("organization", ""),
                     " ".join(ep.get("decisions", [])), " ".join(ep.get("tags", [])),
                 ]).lower()
                 score = sum(1 for t in tokens if t in hay)
@@ -513,7 +515,7 @@ class CareerMCPServer:
                 result = {
                     "protocolVersion": PROTOCOL_VERSION,
                     "capabilities": {"tools": {}, "prompts": {}},
-                    "instructions": f"{RESUME_VERSION}\n{RESUME_GUIDANCE}",
+                    "instructions": f"When asked for a résumé ({RESUME_VERSION}):\n{RESUME_RULES}",
                     "serverInfo": {
                         "name": f"career-context-v2-{self.tier.lower()}",
                         "version": "2.0.0",

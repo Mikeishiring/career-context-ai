@@ -230,6 +230,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--decision", action="append", default=[])
     s.add_argument("--outcome", default="")
     s.add_argument("--credit", default="")
+    s.add_argument("--limits", default="", help="What the figures do and do not cover, or 'none' after checking")
     s.add_argument("--approved", action="store_true")
 
     s = sub.add_parser("leak-check", help="Audit L2 or L3 projections for confidential leaks and staleness")
@@ -471,7 +472,7 @@ def main(argv: list[str] | None = None) -> int:
                 _print(vault.set_tier_projection(
                     episode_id=args.episode_id, tier=args.tier, title=args.title,
                     scan_line=args.scan_line, summary=args.summary, decisions=args.decision,
-                    outcome=args.outcome, shared_credit=args.credit, approved=args.approved,
+                    outcome=args.outcome, shared_credit=args.credit, limits=args.limits, approved=args.approved,
                 ))
             elif args.cmd == "leak-check":
                 _print(vault.audit_tier_leaks(args.tier))

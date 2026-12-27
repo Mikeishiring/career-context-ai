@@ -37,10 +37,37 @@ EXPORTABLE_TIERS = ("L1", "L2", "L3")
 SHAREABLE_TIERS = ("L2", "L3")
 VALID_CLAIM_KINDS = {"fact", "self_report", "interpretation", "hypothesis", "correction"}
 VALID_CLAIM_STATUS = {"candidate", "supported", "qualified", "disputed", "rejected", "withdrawn"}
+# A figure in one of these claims should not be repeated in a shared story without its limit.
+LIMITED_CLAIM_STATUSES = {"qualified", "disputed", "rejected", "withdrawn"}
+# Saved as a shared story's limits once someone has checked that nothing changes how its figures read.
+NO_LIMITS = "none"
 VALID_RELATIONS = {"supports", "qualifies", "contradicts", "supersedes"}
 VALID_SENSITIVITY_CATEGORIES = {
     "customer", "metric", "proprietary", "person", "internal_id", "compensation", "other",
 }
+
+_MONTH = (r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|"
+          r"sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b\.?")
+_DATE_TEXT = re.compile(
+    rf"\b{_MONTH}\s+\d{{1,2}}(?:st|nd|rd|th)?\b|\b\d{{1,2}}(?:st|nd|rd|th)?\s+{_MONTH}"
+    r"|\b(?:19|20)\d\d(?:-\d\d){0,2}\b", re.I)
+_FIGURE = re.compile(r"(?<![\w.#])[$£€]?\d[\d,]*(?:\.\d+)?(?:[%x]|\s?per\s?cent\b)?", re.I)
+
+
+def _figures(text: str) -> set[str]:
+    """Figures stated as facts, such as '47%' or '1128'. Dates, '#130' and bare single digits are left out."""
+    found = set()
+    for match in _FIGURE.finditer(_DATE_TEXT.sub(" ", text)):
+        figure = re.sub(r"\s?per\s?cent$", "%", match[0].lower()).replace(",", "")
+        if len(re.sub(r"\D", "", figure)) > 1 or not figure.isdigit():
+            found.add(figure)
+    return found
+
+
+def _employer(role: dict[str, Any] | None) -> dict[str, str]:
+    """Where a story was done, carried on the story itself so it is never credited to another job."""
+    return {"role_title": role["title"] if role else "", "organization": role["organization"] if role else ""}
+
 
 CHUNK_SIZE = 1200
 CHUNK_OVERLAP = 150
@@ -324,6 +351,7 @@ CREATE TABLE IF NOT EXISTS tier_projections (
     decisions_json TEXT NOT NULL DEFAULT '[]',
     outcome TEXT NOT NULL DEFAULT '',
     shared_credit TEXT NOT NULL DEFAULT '',
+    limits TEXT NOT NULL DEFAULT '',
     public_links_json TEXT NOT NULL DEFAULT '[]',
     approved INTEGER NOT NULL DEFAULT 0,
     derived_from_sha256 TEXT NOT NULL,
@@ -488,11 +516,12 @@ class CareerVault:
         if not exists:
             return
         cols = {r["name"] for r in self.conn.execute("PRAGMA table_info(tier_projections)")}
-        if "scan_line" not in cols:
-            with self.conn:
-                self.conn.execute(
-                    "ALTER TABLE tier_projections ADD COLUMN scan_line TEXT NOT NULL DEFAULT ''"
-                )
+        for column in ("scan_line", "limits"):
+            if column not in cols:
+                with self.conn:
+                    self.conn.execute(
+                        f"ALTER TABLE tier_projections ADD COLUMN {column} TEXT NOT NULL DEFAULT ''"
+                    )
 
     def close(self) -> None:
         self.conn.close()
@@ -1250,8 +1279,10 @@ class CareerVault:
         r = self.conn.execute("SELECT * FROM episodes WHERE id = ?", (episode_id,)).fetchone()
         if not r:
             raise KeyError(f"Unknown episode_id: {episode_id}")
-        tiers = self._get_episode_tiers(r["id"], r["content_sha256"])
         claims = self.list_claims(episode_id=r["id"])
+        tiers = self._get_episode_tiers(
+            r["id"], r["content_sha256"], self._limited_figures(json.loads(r["limits_json"]), claims)
+        )
         artifacts = self._list_episode_artifacts(r["id"])
         has_parent_col = "parent_episode_id" in r.keys()
         parent_id = r["parent_episode_id"] if has_parent_col else None
@@ -1350,38 +1381,21 @@ class CareerVault:
 
         # Batch-load all tier projections, claims, and episode artifacts
         sha_by_ep = {r["id"]: r["content_sha256"] for r in ep_rows}
-        tiers_by_ep: dict[str, dict[str, dict[str, Any]]] = {}
-        for tr in self.conn.execute("SELECT * FROM tier_projections").fetchall():
-            eid = tr["episode_id"]
-            if eid not in sha_by_ep:
-                continue
-            tr_keys = set(tr.keys())
-            scan_line = tr["scan_line"] if "scan_line" in tr_keys else ""
-            decisions = json.loads(tr["decisions_json"])
-            links = json.loads(tr["public_links_json"])
-            combined = "\n".join([tr["title"], scan_line, tr["summary"], tr["outcome"], tr["shared_credit"], *decisions])
-            tiers_by_ep.setdefault(eid, {})[tr["tier"]] = {
-                "episode_id": eid,
-                "tier": tr["tier"],
-                "title": tr["title"],
-                "scan_line": scan_line,
-                "summary": tr["summary"],
-                "decisions": decisions,
-                "outcome": tr["outcome"],
-                "shared_credit": tr["shared_credit"],
-                "public_links": links,
-                "approved": bool(tr["approved"]),
-                "derived_from_sha256": tr["derived_from_sha256"],
-                "stale": tr["derived_from_sha256"] != sha_by_ep[eid],
-                "leaks": self.scan_leaks(combined),
-                "updated_at": tr["updated_at"],
-            }
-
+        limits_by_ep = {r["id"]: json.loads(r["limits_json"]) for r in ep_rows}
         claims_by_ep: dict[str, list[dict[str, Any]]] = {}
         for cl in self.list_claims():
             ceid = cl.get("episode_id")
             if ceid and ceid in sha_by_ep:
                 claims_by_ep.setdefault(ceid, []).append(cl)
+
+        tiers_by_ep: dict[str, dict[str, dict[str, Any]]] = {}
+        for tr in self.conn.execute("SELECT * FROM tier_projections").fetchall():
+            eid = tr["episode_id"]
+            if eid not in sha_by_ep:
+                continue
+            tiers_by_ep.setdefault(eid, {})[tr["tier"]] = self._tier_view(
+                tr, sha_by_ep[eid], self._limited_figures(limits_by_ep[eid], claims_by_ep.get(eid, []))
+            )
 
         arts_by_ep: dict[str, list[dict[str, Any]]] = {}
         for ar in self.conn.execute(
@@ -1806,17 +1820,24 @@ class CareerVault:
         if len(scan_words) > 40:
             scan_draft = " ".join(scan_words[:40]).rstrip(",;:-") + "."
 
+        title, outcome = scrub(ep["title"]), scrub(ep["outcome_l1"])
+        decisions = [scrub(d) for d in ep["decisions"]] if tier == "L2" else []
+        credit = scrub(ep["shared_credit_l1"]) if tier == "L2" else ""
+        # Carry over only the limits on a figure this version uses. The rest stay private.
+        used = _figures("\n".join([title, scan_draft, summary, outcome, credit, *decisions]))
+        limits = " ".join(scrub(limit) for limit in ep["limits"] if used & _figures(limit))
         return {
             "episode_id": episode_id,
             "tier": tier,
-            "title": scrub(ep["title"]),
+            "title": title,
             "scan_line": scan_draft,
             "summary": summary,
-            "decisions": [scrub(d) for d in ep["decisions"]] if tier == "L2" else [],
-            "outcome": scrub(ep["outcome_l1"]),
-            "shared_credit": scrub(ep["shared_credit_l1"]) if tier == "L2" else "",
+            "decisions": decisions,
+            "outcome": outcome,
+            "shared_credit": credit,
+            "limits": limits,
             "public_links": public_links,
-            "remaining_leaks": self.scan_leaks(f"{scrub(ep['title'])}\n{scan_draft}\n{summary}\n{scrub(ep['outcome_l1'])}"),
+            "remaining_leaks": self.scan_leaks(f"{title}\n{scan_draft}\n{summary}\n{outcome}\n{limits}"),
         }
 
     def set_tier_projection(
@@ -1830,6 +1851,7 @@ class CareerVault:
         decisions: list[str] | None = None,
         outcome: str = "",
         shared_credit: str = "",
+        limits: str = "",
         public_links: list[dict[str, str]] | None = None,
         approved: bool = False,
         allow_leaks: bool = False,
@@ -1840,7 +1862,10 @@ class CareerVault:
         ep = self.get_episode(episode_id)
         decisions_l = [d.strip() for d in (decisions or []) if d.strip()]
         links_l = public_links or []
-        combined = "\n".join([title, scan_line, summary, outcome, shared_credit, *decisions_l,
+        limits = limits.strip()
+        if limits.lower().rstrip(".") == NO_LIMITS:
+            limits = NO_LIMITS
+        combined = "\n".join([title, scan_line, summary, outcome, shared_credit, limits, *decisions_l,
                               *(f"{l.get('label','')} {l.get('url','')}" for l in links_l)])
         leaks = self.scan_leaks(combined)
         if leaks and not allow_leaks:
@@ -1853,51 +1878,65 @@ class CareerVault:
             self.conn.execute(
                 """INSERT INTO tier_projections(
                      episode_id, tier, title, scan_line, summary, decisions_json, outcome,
-                     shared_credit, public_links_json, approved, derived_from_sha256, updated_at
-                   ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+                     shared_credit, limits, public_links_json, approved, derived_from_sha256, updated_at
+                   ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
                    ON CONFLICT(episode_id, tier) DO UPDATE SET
                      title=excluded.title, scan_line=excluded.scan_line, summary=excluded.summary,
                      decisions_json=excluded.decisions_json, outcome=excluded.outcome,
-                     shared_credit=excluded.shared_credit, public_links_json=excluded.public_links_json,
+                     shared_credit=excluded.shared_credit, limits=excluded.limits,
+                     public_links_json=excluded.public_links_json,
                      approved=excluded.approved, derived_from_sha256=excluded.derived_from_sha256,
                      updated_at=excluded.updated_at""",
                 (episode_id, tier, title.strip(), scan_line.strip(), summary.strip(),
                  json.dumps(decisions_l, ensure_ascii=False), outcome.strip(),
-                 shared_credit.strip(), json.dumps(links_l, ensure_ascii=False),
+                 shared_credit.strip(), limits, json.dumps(links_l, ensure_ascii=False),
                  int(bool(approved)), ep["content_sha256"], ts),
             )
             self._log("set_tier_projection", {"episode_id": episode_id, "tier": tier, "approved": approved})
-        return self._get_episode_tiers(episode_id, ep["content_sha256"])[tier]
+        return self._get_episode_tiers(
+            episode_id, ep["content_sha256"], self._limited_figures(ep["limits"], ep["claims"])
+        )[tier]
 
-    def _get_episode_tiers(self, episode_id: str, current_sha: str) -> dict[str, dict[str, Any]]:
+    @staticmethod
+    def _limited_figures(limits: list[str], claims: list[dict[str, Any]]) -> set[str]:
+        """Figures the private record qualifies, disputes or withdraws."""
+        held = [c["statement"] for c in claims if c["status"] in LIMITED_CLAIM_STATUSES]
+        return _figures("\n".join([*limits, *held]))
+
+    def _tier_view(self, row: sqlite3.Row, current_sha: str, limited: set[str]) -> dict[str, Any]:
+        """One saved L2/L3 version. Older read-only vaults may lack the newer columns."""
+        keys = set(row.keys())
+        scan_line = row["scan_line"] if "scan_line" in keys else ""
+        limits = row["limits"] if "limits" in keys else ""
+        decisions = json.loads(row["decisions_json"])
+        told = "\n".join([row["title"], scan_line, row["summary"], row["outcome"]])
+        prose = "\n".join([told, row["shared_credit"], *decisions])
+        exported = prose if row["tier"] == "L2" else told  # The public version leaves out decisions and credit.
+        return {
+            "episode_id": row["episode_id"],
+            "tier": row["tier"],
+            "title": row["title"],
+            "scan_line": scan_line,
+            "summary": row["summary"],
+            "decisions": decisions,
+            "outcome": row["outcome"],
+            "shared_credit": row["shared_credit"],
+            "limits": limits,
+            # Figures used here that the private record qualifies, while no limit has been written.
+            "unstated_limits": [] if limits else sorted(_figures(exported) & limited),
+            "public_links": json.loads(row["public_links_json"]),
+            "approved": bool(row["approved"]),
+            "derived_from_sha256": row["derived_from_sha256"],
+            "stale": row["derived_from_sha256"] != current_sha,
+            "leaks": self.scan_leaks(f"{prose}\n{limits}"),
+            "updated_at": row["updated_at"],
+        }
+
+    def _get_episode_tiers(self, episode_id: str, current_sha: str, limited: set[str]) -> dict[str, dict[str, Any]]:
         rows = self.conn.execute(
             "SELECT * FROM tier_projections WHERE episode_id = ?", (episode_id,)
         ).fetchall()
-        out: dict[str, dict[str, Any]] = {}
-        for r in rows:
-            keys = set(r.keys())
-            scan_line = r["scan_line"] if "scan_line" in keys else ""
-            decisions = json.loads(r["decisions_json"])
-            links = json.loads(r["public_links_json"])
-            combined = "\n".join([r["title"], scan_line, r["summary"], r["outcome"], r["shared_credit"], *decisions])
-            leaks = self.scan_leaks(combined)
-            out[r["tier"]] = {
-                "episode_id": r["episode_id"],
-                "tier": r["tier"],
-                "title": r["title"],
-                "scan_line": scan_line,
-                "summary": r["summary"],
-                "decisions": decisions,
-                "outcome": r["outcome"],
-                "shared_credit": r["shared_credit"],
-                "public_links": links,
-                "approved": bool(r["approved"]),
-                "derived_from_sha256": r["derived_from_sha256"],
-                "stale": r["derived_from_sha256"] != current_sha,
-                "leaks": leaks,
-                "updated_at": r["updated_at"],
-            }
-        return out
+        return {r["tier"]: self._tier_view(r, current_sha, limited) for r in rows}
 
     def audit_tier_leaks(
         self,
@@ -2590,7 +2629,8 @@ class CareerVault:
         ("internal camelCase product/codename", re.compile(r"\b[A-Z][a-z]+[A-Z][A-Za-z0-9]*(?:OS|DB|Bot|Hub|Ops)\b")),
     ]
 
-    # Small-scale/unverified caveats belong in private L1 limits, not volunteered in shareable L2/L3 summaries.
+    # A shareable story leads with what happened. A limit on one of its figures goes in the version's own
+    # `limits` field, so it reaches the reader's AI without sitting in the middle of the story.
     _SELF_SABOTAGE_CAVEAT_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
         ("unverified adoption disclaimer", re.compile(r"\b(?:adoption\s+(?:remains|is)\s+(?:unverified|not\s+established)|unverified\s+adoption|no\s+demonstrated\s+uptake|unresolved\s+adoption\s+question)\b", re.I)),
         ("no measured impact disclaimer", re.compile(r"\b(?:no\s+measured\s+(?:time\s+saving|productivity|outcome|impact|gain)|not\s+independently\s+measured)\b", re.I)),
@@ -2777,6 +2817,7 @@ class CareerVault:
 
         legalese_hits: list[dict[str, Any]] = []
         caveat_leak_hits: list[dict[str, Any]] = []
+        unstated_limits: list[dict[str, Any]] = []
         meta_commentary_hits: list[dict[str, Any]] = []
         superlative_hits: list[dict[str, Any]] = []
         bloated_scan_lines: list[dict[str, Any]] = []
@@ -2802,6 +2843,17 @@ class CareerVault:
                 proj = ep["tiers"].get(tier_name)
                 if not proj:
                     continue
+                if proj["unstated_limits"]:
+                    figures = set(proj["unstated_limits"])
+                    unstated_limits.append({
+                        "episode_id": ep["id"],
+                        "title": ep["title"],
+                        "tier": tier_name,
+                        "figures": proj["unstated_limits"],
+                        "private_limits": [x for x in ep["limits"] if figures & _figures(x)],
+                        "claim_ids": [c["id"] for c in ep["claims"]
+                                      if c["status"] in LIMITED_CLAIM_STATUSES and figures & _figures(c["statement"])],
+                    })
                 scan_text = (proj.get("scan_line") or "").strip()
                 summary_text = (proj.get("summary") or "").strip()
                 blob = f"{proj.get('title', '')}\n{scan_text}\n{summary_text}\n{proj.get('outcome', '')}"
@@ -3179,10 +3231,22 @@ class CareerVault:
                 "severity": "medium",
                 "category": "narrative",
                 "title": f"{len(caveat_leak_hits)} shareable projection(s) volunteer small-scale caveats",
-                "detail": f"'{first_cav['title']}' ({first_cav['tier']}) contains {', '.join(first_cav['phrases'])}. Keep limits in private L1 limits and lead shareable L2/L3 summaries with concrete results while preserving shared-credit boundaries.",
+                "detail": f"'{first_cav['title']}' ({first_cav['tier']}) contains {', '.join(first_cav['phrases'])}. Lead the story with what happened. Move a limit that changes how a figure reads into this version's limits field and keep the rest private.",
                 "target_tab": "sharing",
                 "episode_id": first_cav["episode_id"],
                 "tier": first_cav["tier"],
+            })
+        if unstated_limits:
+            first_lim = unstated_limits[0]
+            next_actions.append({
+                "id": "unstated_limits",
+                "severity": "medium",
+                "category": "sharing",
+                "title": f"{len(unstated_limits)} shareable version(s) with figures the private record limits",
+                "detail": f"'{first_lim['title']}' ({first_lim['tier']}) uses {', '.join(first_lim['figures'])}. Say in this version's limits field what the figure covers, or save 'none' after checking that nothing changes how it reads.",
+                "target_tab": "sharing",
+                "episode_id": first_lim["episode_id"],
+                "tier": first_lim["tier"],
             })
         if meta_commentary_hits:
             first_meta = meta_commentary_hits[0]
@@ -3426,6 +3490,7 @@ class CareerVault:
                 "attach_candidates_count": attach_count,
                 "legalese_hits_count": len(legalese_hits),
                 "caveat_leak_hits_count": len(caveat_leak_hits),
+                "unstated_limits_count": len(unstated_limits),
                 "meta_commentary_hits_count": len(meta_commentary_hits),
                 "superlative_hits_count": len(superlative_hits),
                 "bloated_scan_lines_count": len(bloated_scan_lines),
@@ -3456,6 +3521,7 @@ class CareerVault:
             "hierarchy_issue": hierarchy_issue,
             "legalese_hits": legalese_hits[:max_examples],
             "caveat_leak_hits": caveat_leak_hits[:max_examples],
+            "unstated_limits": unstated_limits[:max_examples],
             "meta_commentary_hits": meta_commentary_hits[:max_examples],
             "superlative_hits": superlative_hits[:max_examples],
             "bloated_scan_lines": bloated_scan_lines[:max_examples],
@@ -3488,6 +3554,7 @@ class CareerVault:
 
         if tier == "L1":
             roles = self.list_roles()
+            roles_by_id = {r["id"]: r for r in roles}
             return {
                 "schema": "career-snapshot/v2",
                 "tier": "L1",
@@ -3495,7 +3562,7 @@ class CareerVault:
                 "generated_at": now_iso(),
                 "person": person,
                 "roles": roles,
-                "episodes": episodes,
+                "episodes": [{**e, **_employer(roles_by_id.get(e["role_id"]))} for e in episodes],
                 "claims": self.list_claims(),
                 "sensitive_terms_count": len(self.list_sensitive_terms()),
                 "timeline": self.get_timeline(_roles=roles, _episodes=episodes),
@@ -3508,6 +3575,8 @@ class CareerVault:
             raise ValueError(f"Blocked {tier} export: person overview contains sensitive terms: {matched}")
 
         share_key = "share_l2" if tier == "L2" else "share_l3"
+        all_roles = self.list_roles()
+        roles_by_id = {r["id"]: r for r in all_roles if not self.scan_leaks(f"{r['title']}\n{r['organization']}")}
         exported_episodes = []
         skipped_episodes = []
         for ep in episodes:
@@ -3549,6 +3618,7 @@ class CareerVault:
             entry: dict[str, Any] = {
                 "id": ep["id"],
                 "parent_episode_id": ep.get("parent_episode_id"),
+                **_employer(roles_by_id.get(ep["role_id"])),
                 "period": safe_period,
                 "status": ep["status"],
                 "importance": ep["importance"],
@@ -3564,10 +3634,17 @@ class CareerVault:
             if tier == "L2":
                 entry["decisions"] = proj["decisions"]
                 entry["shared_credit"] = proj["shared_credit"]
+            if proj["limits"] and proj["limits"] != NO_LIMITS:
+                entry["limits"] = proj["limits"]
+            if proj["unstated_limits"]:
+                entry["limits_note"] = (
+                    f"Not written yet for {', '.join(proj['unstated_limits'])}. Use the story's own wording, "
+                    "without claiming sole credit or adding a cause."
+                )
             exported_episodes.append(entry)
 
         roles_safe = []
-        for r in self.list_roles():
+        for r in all_roles:
             scope_val = (r.get("scope_l2") or "").strip() if tier == "L2" else ""
             stats_val = [s for s in (r.get("portfolio_stats") or []) if str(s).strip()] if tier == "L2" else []
             if strict_leaks:

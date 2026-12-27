@@ -133,7 +133,7 @@ python -m v2.career mcp ~/.career-context/career.sqlite --tier L1 --rw
 python -m v2.career mcp ~/.career-context/career.sqlite --tier L2
 ```
 
-Studio’s résumé prompt, the AI context packs and the MCP prompt named `career_resume` use the same five writing rules. Pass the optional `job` argument to tailor a draft. The prompt alone contains no vault data. Supply the selected evidence at the appropriate privacy tier. The writer establishes the scope of each role before selecting examples. The opening and first line of each role should make the responsibility clear even without the metrics. When ownership is unknown, the draft describes the documented contribution. It must keep any context that affects the meaning of a claim or omit the claim.
+Studio’s résumé prompt and the MCP prompt named `career_resume` send the same short brief. The AI context packs carry the evidence and how to read it, so the brief is not repeated. Pass the optional `job` argument to tailor a draft. The prompt alone contains no vault data. Supply the selected evidence at the appropriate privacy tier. The brief leaves the writing to the model and sets four limits: facts come from the notes, work stays with its employer, team and pilot results are described that way, and a figure with a limit is worded so it stays true.
 
 The Markdown résumé export formats the selected evidence directly. It keeps results and shared credit together without embedding AI instructions. Use the writing prompt when you want an assistant to tailor the wording.
 
@@ -152,7 +152,7 @@ Give your assistant the [customisation prompt](docs/TEMPLATE.md) and ask it to i
 | Path | What it is |
 |---|---|
 | `v2/` | The product: local SQLite vault (`db.py`), Studio (one self-contained `ui.html`, served by `server.py`), launcher, dual-mode MCP server, importers, exporters, assessment, and unit tests. |
-| `SKILL.md` | Concise instructions for your AI assistant covering iterative Go Wider / Go Deeper rounds, Major Story grouping, Five Rules framing, and `career_audit_gaps`. |
+| `SKILL.md` | Concise instructions for your AI assistant covering iterative Go Wider / Go Deeper rounds, Major Story grouping, the résumé brief, and `career_audit_gaps`. |
 | `pyproject.toml` | Zero-dependency Python package configuration (`career-studio` and `career-context` entrypoints). |
 | `docs/career-template.html` and `docs/TEMPLATE.md` | Standalone fictional career-page starter and customization prompt. |
 | `docs/index.html` | The playable experiment, published with GitHub Pages. |
