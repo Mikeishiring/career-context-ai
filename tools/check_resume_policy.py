@@ -24,19 +24,14 @@ def main() -> None:
     args = parser.parse_args()
     policy = python_constants(ROOT / "v2/resume_policy.py")
     version, rules = policy["RESUME_VERSION"], policy["RESUME_RULES"]
-    line_check = policy["RESUME_LINE_CHECK"]
     resume = json.loads((args.talent / "shared/my-search-workflows.json").read_text(encoding="utf8"))["resume"]
     if (resume["version"], resume["instructions"]) != (version, rules):
         parser.error("Talent Intelligence version or wording differs from Career Context")
     arena = python_constants(args.arena / "generate_organic.py")
     if (arena["RESUME_VERSION"], arena["RESUME_RULES"]) != (version, rules):
         parser.error("Hiring Arena recipe version or wording differs from Career Context")
-    coaching = json.loads((args.talent / "shared/candidate-document-coaching.json").read_text(encoding="utf8"))
-    if "".join(coaching["resume_draft_checks"]).count(line_check) != 1:
-        parser.error("Talent Intelligence line review differs from Career Context")
     for path in (ROOT / "SKILL.md", args.talent / ".agents/skills/my-search-resume/SKILL.md"):
-        content = path.read_text(encoding="utf8")
-        if content.count(rules) != 1 or content.count(line_check) != 1:
+        if path.read_text(encoding="utf8").count(rules) != 1:
             parser.error(f"Expected one copy of the current instructions in {path}")
     print(f"{version} matches across all three projects.")
 

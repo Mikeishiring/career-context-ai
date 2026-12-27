@@ -13,7 +13,6 @@ from pathlib import Path
 from typing import Any
 
 from .db import CareerVault
-from .resume_policy import RESUME_GUIDANCE, RESUME_VERSION
 
 STATIC_CSS = """
 :root {
@@ -103,6 +102,20 @@ def _esc(val: Any) -> str:
     return html.escape(str(val or ""), quote=True)
 
 
+def _where(ep: dict[str, Any], roles: list[dict[str, Any]]) -> str:
+    """The employer a reader needs beside a story. Nothing when every role is at the same place."""
+    return ep.get("organization", "") if len({r.get("organization", "") for r in roles}) > 1 else ""
+
+
+def _limits(ep: dict[str, Any], tier: str) -> str:
+    """What the story's figures do and do not cover. Private stories hold a list, shared ones a line.
+
+    A shared line is for the reader's AI, so pages made for people never print it.
+    """
+    limits = ep.get("limits") or ""
+    return " ".join(" ".join(x.split()) for x in limits) if tier == "L1" else " ".join(limits.split())
+
+
 def _group_episode_hierarchy(
     episodes: list[dict[str, Any]],
 ) -> tuple[list[dict[str, Any]], dict[str, list[dict[str, Any]]]]:
@@ -122,12 +135,12 @@ def _group_episode_hierarchy(
     return top_level, children_by_parent
 
 
-def _render_md_episode(ep: dict[str, Any], tier: str, heading_prefix: str = "###") -> list[str]:
+def _render_md_episode(ep: dict[str, Any], tier: str, heading_prefix: str = "###", where: str = "") -> list[str]:
     out: list[str] = []
     period = ep.get("period_label") or ep.get("period") or ""
     status = ep.get("status", "")
     out.append(f"{heading_prefix} {ep['title']}")
-    out.append(f"*{period} · {status}*")
+    out.append(f"*{' · '.join(x for x in (where, period, status) if x)}*")
     out.append("")
     scan_line = (ep.get("scan_line") or "").strip() if tier != "L1" else ""
     if scan_line:
@@ -186,9 +199,9 @@ def render_markdown(snapshot: dict[str, Any]) -> str:
         top_level, children_by_parent = _group_episode_hierarchy(episodes)
         lines += ["## Work & Knowledge Highlights", ""]
         for ep in top_level:
-            lines.extend(_render_md_episode(ep, tier, "###"))
+            lines.extend(_render_md_episode(ep, tier, "###", _where(ep, roles)))
             for child in children_by_parent.get(ep.get("id", ""), []):
-                lines.extend(_render_md_episode(child, tier, "#### Supporting work:"))
+                lines.extend(_render_md_episode(child, tier, "#### Supporting work:", _where(child, roles)))
     return "\n".join(lines).strip() + "\n"
 
 
@@ -246,8 +259,10 @@ def render_resume_markdown(snapshot: dict[str, Any]) -> str:
     # its attribution together, even for supporting work. Never infer ownership.
     def append_work(item: dict[str, Any], indent: str = "") -> None:
         suffix = "_l1" if tier == "L1" else ""
-        date = item.get("period_label") or item.get("period")
-        heading = f"{indent}- {item['title']}" + (f" ({date})" if date else "")
+        place = ", ".join(
+            x for x in (_where(item, snapshot.get("roles") or []), item.get("period_label") or item.get("period")) if x
+        )
+        heading = f"{indent}- {item['title']}" + (f" ({place})" if place else "")
         parts = []
         scan_line = " ".join((item.get("scan_line") or "").split()) if tier != "L1" else ""
         if scan_line:
@@ -265,8 +280,8 @@ def render_resume_markdown(snapshot: dict[str, Any]) -> str:
                 if key == "outcome" and parts and _restates(fact, parts[0]):
                     continue
                 parts.append(fact)
-        if tier == "L1":
-            parts.extend(" ".join(limit.split()) for limit in item.get("limits", []) if limit not in parts)
+        if tier == "L1" and (limits := _limits(item, tier)):
+            parts.append(limits)
         lines.append(f"{heading}: {' '.join(parts)}" if parts else heading)
 
     for ep in top_level:
@@ -311,8 +326,10 @@ def render_forwardable_markdown(
     if selected:
         lines.extend(["## Selected Proof", ""])
         for ep in selected:
-            date = ep.get("period_label") or ep.get("period")
-            heading = f"- {ep['title']}" + (f" ({date})" if date else "")
+            place = ", ".join(
+                x for x in (_where(ep, snapshot.get("roles") or []), ep.get("period_label") or ep.get("period")) if x
+            )
+            heading = f"- {ep['title']}" + (f" ({place})" if place else "")
             parts: list[str] = []
             scan_line = " ".join((ep.get("scan_line") or "").split()) if tier != "L1" else ""
             if scan_line:
@@ -377,7 +394,8 @@ def render_static_html(snapshot: dict[str, Any]) -> str:
     overview = person.get("overview_l1") if tier == "L1" else person.get("overview", "")
 
     def meta_line(item: dict[str, Any]) -> str:
-        parts = [item.get("period_label") or item.get("period") or "", item.get("status") or ""]
+        parts = [_where(item, snapshot.get("roles") or []), item.get("period_label") or item.get("period") or "",
+                 item.get("status") or ""]
         return " · ".join(_esc(p) for p in parts if p)
 
     role_blocks = []
@@ -516,6 +534,15 @@ def render_static_html(snapshot: dict[str, Any]) -> str:
 """
 
 
+# How to read the evidence, for any use of it. How to write a résumé belongs to the résumé prompt.
+EVIDENCE_NOTES = (
+    "Use only what is written here. Where it says nothing, do not guess.",
+    "Each story names who it was done for. Keep the work with that employer.",
+    "Keep scope exact: what the person led, co-built, proposed, piloted or shipped.",
+    "A story's limits apply wherever its figures are used. Word the figure so it stays true.",
+)
+
+
 def render_agent_pack_markdown(snapshot: dict[str, Any], knowledge: dict[str, Any] | None = None) -> str:
     """Markdown for the selected tier. Only shareable tiers have been leak-checked."""
     person = snapshot["person"]
@@ -530,15 +557,8 @@ def render_agent_pack_markdown(snapshot: dict[str, Any], knowledge: dict[str, An
         "",
         "## Instructions for Receiving AI Agents",
         f"- {disclosure}",
-        "- Read all sections before answering questions—depth is intentional so you do not have to guess.",
-        "- Keep scope and shared credit exact: distinguish what the person led, co-built, proposed, piloted, or shipped.",
-        "- Assume the reader has zero company context: translate internal project names and acronyms into plain English, leading with the core point and why it mattered before the proof.",
-        "- Establish portfolio-level scale before zooming into a single example so one well-logged story never shrinks a broader multi-year remit.",
-        "- Do not extrapolate confidential names, exact internal revenue, or metrics that are not stated here.",
+        *(f"- {note}" for note in EVIDENCE_NOTES),
         f"- Privacy tier: `{tier}` — {snapshot['privacy_notice']}",
-        "",
-        f"**Résumé guidance ({RESUME_VERSION})**",
-        RESUME_GUIDANCE,
         "",
         "---",
         "",
@@ -589,6 +609,8 @@ def render_agent_pack_markdown(snapshot: dict[str, Any], knowledge: dict[str, An
         lines.extend(["", f"{prefix} {ep['title']}"])
         if meta:
             lines.append(f"*{meta}*")
+        done_for = ", ".join(x for x in (ep.get("role_title"), ep.get("organization")) if x)
+        lines.append(f"**Done for:** {done_for or 'not recorded'}")
         if tier != "L1" and (scan_line := (ep.get("scan_line") or "").strip()):
             lines.extend(["", f"**Scan Line:** {scan_line}"])
         if summary := ep.get("summary" + suffix):
@@ -601,8 +623,8 @@ def render_agent_pack_markdown(snapshot: dict[str, Any], knowledge: dict[str, An
             lines.append(f"\n**Outcome / Scope:** {outcome}")
         if credit := ep.get("shared_credit" + suffix):
             lines.append(f"\n**Collaboration / Shared Credit:** {credit}")
-        if tier == "L1" and ep.get("limits"):
-            lines.append(f"\n**Limits:** {' '.join(ep['limits'])}")
+        if limits := _limits(ep, tier) or ep.get("limits_note"):
+            lines.append(f"\n**Limits:** {limits}")
         if ep.get("tags"):
             lines.append(f"\n**Tags:** {', '.join(ep['tags'])}")
         links = [l for l in (ep.get("public_links") or []) if str(l.get("url", "")).startswith("https://")]
@@ -670,13 +692,7 @@ def export_vault(
         pack = {
             **snapshot,
             "export_mode": "exhaustive_agent_pack",
-            "ai_reader_instructions": (
-                "Preserve exact scope, shared credit and stopping points. "
-                "Assume zero company context: use plain English (core point -> why -> proof) and establish "
-                "portfolio-level scale before giving single examples. "
-                "Do not infer redacted names or internal metrics.\n" + RESUME_GUIDANCE
-            ),
-            "resume_policy_version": RESUME_VERSION,
+            "ai_reader_instructions": " ".join(EVIDENCE_NOTES),
             "major_stories": major_stories,
             "capabilities": safe_caps,
             "themes": safe_themes,

@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
-from .db import CareerVault
+from .db import NO_LIMITS, CareerVault
 from .exporters import export_filename, export_vault
 from .importers import import_uploaded_file
 from .mcp_server import build_mcp_config
@@ -381,12 +381,17 @@ class StudioApp:
                         keep_scan = (existing.get("scan_line") or "").strip() if existing else ""
                         if keep_scan and self.vault.scan_leaks(keep_scan):
                             keep_scan = ""
+                        # A written limit is kept. "None" was only ever checked against the older story.
+                        written = (existing.get("limits") or "").strip() if existing else ""
+                        if written == NO_LIMITS:
+                            written = ""
                         try:
                             self.vault.set_tier_projection(
                                 episode_id=ep["id"], tier=tier, title=draft["title"],
                                 scan_line=keep_scan, summary=draft["summary"],
                                 decisions=draft["decisions"], outcome=draft["outcome"],
-                                shared_credit=draft["shared_credit"], public_links=draft["public_links"],
+                                shared_credit=draft["shared_credit"], limits=written or draft["limits"],
+                                public_links=draft["public_links"],
                                 approved=False,
                             )
                             saved.append(ep["id"])

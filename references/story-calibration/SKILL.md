@@ -69,7 +69,7 @@ Raw archives hide great stories inside scattered threads. During Go Wider / Go D
 Keep the **selling narrative**, the **scannable proof**, and the **full story** at their right zoom level—a stranger should be able to scan the surface in 10 seconds and think *"Oh, they know their stuff,"* then click deeper only where they want full context:
 
 - **The Larger Story (4–5 sentences):** Tailored to a specific goal or reader. States the recurring pattern of hard problems the person solves and only claims patterns backed by the proof underneath.
-- **Zoom 1 — Plain-Language Proof Block (~25–40 words, 2 short sentences):** For resumes, career briefs, and top-level cards. Follow one simple structure:
+- **Zoom 1 — Plain-Language Proof Block (~25–40 words, 2 short sentences):** For career briefs and top-level cards. (Résumés follow the brief in the main `SKILL.md`.) Follow one simple structure:
   1. **Core point first** (plain sentence stating what this proves about the person—no clever slogans or corporate jargon).
   2. **Context (why) + concrete proof** (one plain sentence giving an outsider enough context to understand why it mattered and what happened).
   **Zero unexplained internal jargon** on top-level surfaces: translate internal project names, org acronyms, and niche abbreviations into plain English (e.g., *"our internal accelerator programme"* instead of *"FalconOS / Platform BU"*; *"zero-knowledge proof (ZKP) engineers"* instead of bare *"ZKP"*). Keep internal product names and deep technical mechanics in Zoom 2/3. One idea per bullet—never jam four unrelated projects into one sentence.
@@ -91,7 +91,7 @@ Do **not** default to handing the user homework questions, and do **not** use ad
 2. **Challenge passive framing ("Where did *you* push this forward?"):**
    Read the full thread to see the exact move the person drove—running the audit, forcing a spec reset, proposing a bridge, rejecting a brittle workaround, or standing up a new route. Credit collaborators naturally and accurately **without** sidelining the person's own agency or handing the opening of their story to someone else.
 3. **Challenge weak punchlines ("What happened next—and why does it prove judgment?"):**
-   Search downstream threads for outcomes, earned trust, reuse, or sharp lessons so stories land cleanly. Keep minor operational blemishes or routine footnotes in private L1 `limits`—do not let an incidental flaw hijack the ending of a strong story unless omitting it would genuinely mislead a reader.
+   Search downstream threads for outcomes, earned trust, reuse, or sharp lessons so stories land cleanly. Keep minor operational blemishes or routine footnotes in private L1 `limits`—do not let an incidental flaw hijack the ending of a strong story. Where someone could challenge a number, keep the result strong and note what it covers in the shareable version's own `limits` field, which only the reader's AI sees.
 4. **Challenge bloat & fragmentation ("Does this earn its slot—or belong inside a bigger arc?"):**
    Read as a busy hiring manager or founder. Merge fragmented pieces of one real remit, compress sharp experiments into 2-sentence vignettes, and move routine admin to Archive so flagship stories carry full weight.
 
@@ -114,11 +114,11 @@ Run fact-checking and storytelling as **two separate passes**:
 - Confidential compensation, internal handles, and colleague/candidate names stay out of shareable L2/L3 prose.
 
 ### Gate B — Peer-over-Coffee & 10-Second Scan Gate (Prose Check)
-- **Pass the 10-second scan:** On resumes and summary cards, keep bullets to ~18–28 words (one clear point, one strongest proof, zero parenthetical date clutter). If a reader has to work through three semicolons to figure out whether the person is good, cut the extra detail back down to Zoom 2/3.
+- **Pass the 10-second scan:** On summary cards, keep bullets to ~18–28 words (one clear point, one strongest proof, zero parenthetical date clutter). If a reader has to work through three semicolons to figure out whether the person is good, cut the extra detail back down to Zoom 2/3.
 - **Open on recognizable friction and agency**, not a title, artifact list, or someone else's observation.
 - **Timeline & era clarity (zero date mashups):** Put the timeline in clearly dated chapter/role headers—never stuff 3–4 separate years into a single bullet. When a person's remit evolved significantly inside one company (e.g., Recruiting → Programme/Product/AI Delivery, or IC → Lead), split the company into clearly dated chapters with a 1-line bridge explaining *when and why* the remit shifted. Read *only* the headings and dates top-to-bottom—a stranger should grasp the entire progression in 10 seconds.
 - **Read aloud:** Would a sharp peer in the field say this sentence out loud over coffee? Cut courtroom phrasing (*"Signed terms establish agreement, not payment or subsequent performance"*, *"This does not establish organisation-wide completion"*).
-- **Proportion over disclaimers:** State what actually happened cleanly. Include a caveat *only* when omitting it would genuinely mislead a reasonable reader about ownership, scale, or whether something worked. Store exhaustive epistemic limits in structured `limits` / `claims`, not appended to every paragraph.
+- **Proportion over disclaimers:** State what actually happened cleanly. Include a caveat *only* when omitting it would genuinely mislead a reasonable reader about ownership, scale, or whether something worked. Keep the rest in the private `limits` and `claims`. What a challengeable figure covers goes in the shareable version's `limits` field, not in its prose.
 
 ### Cross-Discipline Calibration Pairs (Audit Voice → Calibrated Voice)
 

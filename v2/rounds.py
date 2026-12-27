@@ -21,8 +21,8 @@ PHASES = {
     "synthesize": ("add_roles", "no_stories", "substantive_unlinked", "period_only_sources",
                    "attach_candidates", "unwritten_clusters", "thin_stories", "under_anchored_stories"),
     "structure": ("flat_story_sprawl", "misplaced_parenting", "overlapping_stories", "rank_hierarchy"),
-    "polish": ("unverified_superlatives", "legalese_voice", "caveat_leaks", "meta_commentary",
-               "bloated_scan_lines", "insider_jargon_leaks", "l2_readiness", "l3_readiness"),
+    "polish": ("unverified_superlatives", "legalese_voice", "caveat_leaks", "unstated_limits",
+               "meta_commentary", "bloated_scan_lines", "insider_jargon_leaks", "l2_readiness", "l3_readiness"),
 }
 
 

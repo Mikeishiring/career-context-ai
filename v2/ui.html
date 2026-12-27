@@ -2735,7 +2735,8 @@ function renderTierSheet() {
     }
     const leaks = [...new Set((saved.leaks || []).map(f => f.matched))];
     const note = leaks.length ? `<p class="tier-note danger">Held back: ${esc(leaks.join(", "))} ${leaks.length === 1 ? "is a blocked term" : "are blocked terms"}.</p>`
-      : saved.stale ? '<p class="tier-note warn">The private version has changed since this was written.</p>' : "";
+      : saved.stale ? '<p class="tier-note warn">The private version has changed since this was written.</p>'
+      : (saved.unstated_limits || []).length ? `<p class="tier-note warn">Your private notes limit ${esc(saved.unstated_limits.join(", "))}. This version does not say how.</p>` : "";
     const links = (saved.public_links || []).filter(l => String(l.url || "").startsWith("https://"));
     host.innerHTML = `<div class="sheet-animate">${head(saved.title || ep.title)}
       ${note}
@@ -2744,6 +2745,7 @@ function renderTierSheet() {
       ${saved.outcome ? `<div class="story-outcome"><div class="field-label">Outcome</div><p>${esc(saved.outcome)}</p></div>` : ""}
       ${L2 && (saved.decisions || []).length ? `<div class="field-label">Key decisions</div><ul class="decisions-list">${saved.decisions.map(d => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}
       ${L2 && saved.shared_credit ? `<div class="story-credit"><div class="field-label">Shared credit</div><p>${esc(saved.shared_credit)}</p></div>` : ""}
+      ${saved.limits && saved.limits !== "none" ? `<div class="story-credit"><div class="field-label">Limits</div><p>${esc(saved.limits)}</p></div>` : ""}
       ${links.length ? `<div class="thread-links">${links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label || l.url)}</a>`).join("")}</div>` : ""}
     </div>`;
     return;
@@ -2751,12 +2753,14 @@ function renderTierSheet() {
 
   // Writing: the saved version, or a draft made from the private one.
   const cur = TIER_DRAFT || saved || {};
+  const held = [...(ep.limits || []), ...(ep.claims || []).filter(c => ["qualified", "disputed", "rejected", "withdrawn"].includes(c.status)).map(c => c.statement)];
   host.innerHTML = `<div class="sheet-animate tier-canvas">
     <div class="sheet-head"><div style="min-width:0;flex:1"><div class="sheet-meta">${esc(ep.title)}</div><h3>${name} version</h3></div></div>
     <details class="l1-ref-details">
       <summary><span class="ref-label">Private version</span><span class="ref-preview">${esc(cleanSnippet(ep.summary_l1, 95))}</span></summary>
       <p>${esc(ep.summary_l1)}</p>
       ${ep.outcome_l1 ? `<p><strong>Outcome:</strong> ${esc(ep.outcome_l1)}</p>` : ""}
+      ${held.length ? `<p><strong>Limits:</strong> ${esc(held.join(" "))}</p>` : ""}
     </details>
     <label style="margin-top:0" for="tier-title">Title</label>
     <input id="tier-title" class="title-input" data-tier-field value="${esc(cur.title || "")}">
@@ -2770,6 +2774,8 @@ function renderTierSheet() {
     <textarea id="tier-decisions" data-tier-field>${esc((cur.decisions || []).join("\n"))}</textarea>
     <label for="tier-credit">Shared credit</label>
     <textarea id="tier-credit" data-tier-field style="min-height:2.6lh">${esc(cur.shared_credit || "")}</textarea>` : ""}
+    <label for="tier-limits">Limits</label>
+    <textarea id="tier-limits" data-tier-field style="min-height:2.6lh" placeholder="What the figures do and do not cover">${esc(cur.limits || "")}</textarea>
     <div class="term-check" id="term-check" aria-live="polite"></div>
     <div class="split" style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--line);align-items:center">
       <div class="row">
@@ -2793,9 +2799,10 @@ function renderTierSheet() {
 window.draftTier = async () => {
   try {
     const ep = STATE?.episodes.find(e => e.id === ACTIVE_STORY_ID);
-    const prevScan = ep?.tiers?.[STORY_TIER]?.scan_line || "";
+    const prevScan = ep?.tiers?.[STORY_TIER]?.scan_line || "", prevLimits = ep?.tiers?.[STORY_TIER]?.limits || "";
     TIER_DRAFT = await api("/api/tier/draft", { episode_id: ACTIVE_STORY_ID, tier: STORY_TIER });
     if (prevScan && !TIER_DRAFT.scan_line) TIER_DRAFT.scan_line = prevScan;
+    if (prevLimits && prevLimits !== "none") TIER_DRAFT.limits = prevLimits;
     TIER_EDIT = true;
     syncStoryPanel();
   } catch (err) { toast(err.message || "Could not draft this version"); }
@@ -2816,6 +2823,7 @@ window.saveTier = async () => {
       title: val("tier-title"), scan_line: val("tier-scan-line"), summary: val("tier-summary"), outcome: val("tier-outcome"),
       decisions: tier === "L2" ? val("tier-decisions").split("\n").map(x => x.trim()).filter(Boolean) : (kept.decisions || []),
       shared_credit: tier === "L2" ? val("tier-credit") : (kept.shared_credit || ""),
+      limits: val("tier-limits"),
       public_links: kept.public_links || [],
       approved: true,
     });

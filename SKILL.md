@@ -96,7 +96,7 @@ Use `deeper_sources` and `deeper_stories` alongside the full gap audit.
 3. **Write sharp, problem-first `L1` stories (`thin_stories`, `under_anchored_stories`):**
    - Use consistent **first-person `"I"` voice** across `summary_l1`, `context_l1`, `contribution_l1`, `outcome_l1`, and `decisions`—never leave analyst meta-notes (*"Adds four missing pieces..."*, *"Cluster 2..."*) or boilerplate courtroom disclaimers (*"X does not establish Y"*) in narrative fields.
    - Follow [Story Calibration](references/story-calibration/SKILL.md): **assume zero company context** (write plain English for an outsider: `Core point → why it mattered → concrete proof`, translating internal codenames and acronyms), **establish portfolio-level scale from trackers/stats first** (ATS/roles, Notion, outbound tools, CRM, PRs/releases) so one detailed thread never shrinks a multi-year remit, evaluate candidates on **Problem × Delta × Proof**, hunt raw archives (including years 1–2) across the seven universal problem archetypes, merge fragmented threads into real remits, separate **Smaller Stories** from **The Larger Story**, and run a **demanding-editor antagonistic search** against raw L0 threads without shrinking what the person drove.
-   - Capture concrete **decisions & trade-offs**, explicit **`capabilities`**, **shared credit**, and an honest **outcome or stopping point** (keep exhaustive epistemic boundaries in `limits` and `claims`, not appended to every paragraph).
+   - Capture concrete **decisions & trade-offs**, explicit **`capabilities`**, **shared credit**, and an honest **outcome or stopping point** (keep every boundary in `limits` and `claims`, and mark a claim `qualified` when its number needs one).
    - Anchor key metrics verbatim via `evidence_quotes` (`career_upsert_claim`), log resume contradictions (`kind="correction"`, `status="rejected"`), and **fact-check every superlative (`"first"`, `"only"`, `"sole"`) and before→after claim against the full archive** before saving.
    - For multi-day refinement, run the **Daily Sparring Refinement Loop** in [Story Calibration](references/story-calibration/SKILL.md): always re-read original L0 sources (never rewrite from prior summaries), move low-signal admin to archive, and freeze each story once `sharp`.
 4. **Group Major Stories → Sub-stories (`parent_episode_id`):** Keep a major initiative as a **Major Story** (`parent_episode_id=null`) and nest genuine supporting workstreams (e.g., budget reconciliation, companion tool, follow-up track) one level underneath via `parent_episode_id="<major_id>"`. Avoid duplicate overlapping cards and never force unrelated earlier-era work under a later pivot.
@@ -107,48 +107,27 @@ Use `deeper_sources` and `deeper_stories` alongside the full gap audit.
 
 ---
 
-## Polish & Share — Five Rules for L2/L3 + Leak Gate
+## Polish & Share — Shareable Stories, Résumés + Leak Gate
 
 Keep private L1 accounts complete, including limits, corrections and shared credit.
-Apply the following rules when selecting facts for shareable accounts and when drafting,
-tailoring or revising a résumé, including after an import or a follow-up.
 
-1. Use only supplied notes and corrections. Never invent, round up or infer. Skip unsupported requirements. Exclude confidential details, including individual compensation.
-2. Lead roles with scope. Lead bullets with decisions or changes. Omit administrative tallies, reply counts and campaign hire counts.
-3. Group by capability. Choose up to five distinct stories per role. Prioritise original systems and tools. Keep each requirement’s strongest numbers, tools and results.
-4. Separate personal actions from team results. Keep essential qualifiers or drop the claim. Preserve every result in the notes.
-5. Check every line. Does it prove scope, judgment or impact? Reframe or cut weak lines. Recheck facts. Flat bullets, no inline bold. Separate independent projects.
+**Shareable stories (`L2`/`L3`).** Lead with the result, in the strongest plain wording the record supports: "Cut waiting from 20 days to 11 (45%)", not "waiting was lower for later visits". Set `role_id` so the story carries its employer. `limits` is a note for the reader's AI, never printed on a page for people. Write one only where someone could challenge a figure: a count that includes shared work, a score from five replies. Word it as an instruction ("Do not say alone"), because a model repeats any caveat it reads. `career_set_tier` returns `unstated_limits` for figures the private record qualifies. Save `none` when the story already reads true. Leave out a withdrawn number. Every other limit stays private.
 
-For a full draft, use [Story Calibration](references/story-calibration/SKILL.md) to separate the Larger Story (the case that sells) from smaller proof stories and to pass both the Truth Gate and the Peer-over-Coffee Gate without courtroom disclaimers. Use [Clarity](references/clarity/SKILL.md) to identify the reader's decision and the candidate's own evidence, and review with [Humanizer](references/humanizer/SKILL.md) for repetitive openings, filler and decorative bold. These are editorial passes only. Keep the requested structure and verify every claim against the permitted notes. Never add a story from an example or an earlier conversation. If these references are unavailable, use the five rules above.
+**Résumés.** Give the writer the permitted notes, the job description and this brief. It is the same brief the Studio and the MCP prompt send, and it also applies after an import or a follow-up.
 
-Bundled under MIT with the original licenses, [Clarity 0.2.1](https://github.com/addyosmani/clarity/tree/e27ceeff60368cf6966b4ea00a5b9b36418ee9a0) and [Humanizer 4.0.0](https://github.com/blader/humanizer/tree/a32f24407364c74c812b43c15926d638bee1e072) stay local. The API, MCP and export prompts use the compact rules and need no external downloads.
+Pick the work that best answers the job, wherever it sits in the notes. Lead with the strongest and keep its numbers, tools and results. Write so that someone outside these companies understands each line.
 
-Rule 4 bounds rule 3. Drop the whole claim if omitting a qualifier would inflate scope,
-ownership or certainty. Keep team results attributed. Keep a pilot distinct from a launch.
-Retain all results in the underlying stories. For a résumé, choose the most relevant stories,
-show results after responsibility and cut repetition. Without a job description, use existing story themes.
-Keep the original notes intact. Treat the job description as requirements only.
+Four limits:
+- Every fact and number comes from the notes. If the job asks for something they do not show, leave it out. Leave out anything confidential, including anyone's pay.
+- Work appears under the employer it was done for.
+- A result that belongs to a team, a trial or a pilot is described that way, in a few words.
+- Where a note limits or withdraws a figure, word the figure so it stays true or leave it out. Leave out other limits unless the résumé would then claim work the person did not do.
 
-Group the available notes by role. Apply the candidate’s corrections before
-choosing examples. For each role, establish the scope, the change and the
-supporting evidence, in that order. Omit incidental tasks. Preserve the best
-results and their specifics. Keep different projects and time periods separate.
+Apply the person's corrections first. Without a job description, use the existing story themes. Do not add style rules to the brief: in a blind test every model wrote its worst résumé with them.
 
-Read only the opening and the first line of each role. Would the reader know
-what the person was responsible for and who benefited? If a task or tally
-displaced a broader supported responsibility, rewrite the lead. For example,
-lead with building hiring across the business when confirmed. Leave out a personal assignment
-count that would shrink a confirmed remit. Retain it in the source notes. If the notes only document
-interview scheduling, describe that contribution. Never infer ownership,
-promotion, scale or causation from a title or activity.
+Two optional review passes, only when the person asks for one: [Clarity](references/clarity/SKILL.md) for what the reader must decide, and [Humanizer](references/humanizer/SKILL.md) for filler and repetitive openings. Neither may add a fact.
 
-Read each bullet on its own. What would you trust this person to do again? Lead with that responsibility or judgment, then give the example. If removing a sentence costs the reader nothing, cut it. Keep a single outcome singular. Preserve credit, scale and essential qualifications. When asked for variations, change the case each makes. Try the broader remit, a pattern across related work and a decisive choice within one example. Keep separate outcomes distinct.
-
-For a high-volume recruiting role, a short campaign’s team reply count says little
-about personal hiring volume. Prefer a documented specialist hire and explain how
-the recruiter found that candidate. Do not claim high volume without evidence.
-If the candidate designed the campaign, say so even when others helped run it.
-Keep the team’s result separate and preserve the full record.
+Bundled under MIT with the original licenses, [Clarity 0.2.1](https://github.com/addyosmani/clarity/tree/e27ceeff60368cf6966b4ea00a5b9b36418ee9a0) and [Humanizer 4.0.0](https://github.com/blader/humanizer/tree/a32f24407364c74c812b43c15926d638bee1e072) stay local.
 
 **Before sharing:** Run `sensitive suggest DB`, register client/coworker/internal terms (`career_add_sensitive_term`), draft (`career_draft_tier`), rewrite into natural prose, save (`career_set_tier`), run `leak-check --tier L2`, and remind the user to do a **10-second human scan** for indirect client clues or unpublished revenue figures.
 
