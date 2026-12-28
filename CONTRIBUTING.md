@@ -33,9 +33,10 @@ python tools/check_resume_policy.py /path/to/talent-intelligence /path/to/ai-sty
 ## The Studio
 
 - Five places: Home, Career, Stories, Share and Sources. Add to one of them before adding a sixth.
-- The Studio shows what the assistant built over MCP and hands over the next prompt to run. Give a page one main action and put occasional ones under More.
+- The Studio shows what the assistant built over MCP and hands over the next prompt to run. Give a page one main action and put occasional ones under More. Its first screen should say what the page is for within two seconds: one idea at a time, labelled, with room around it. Fold long text and secondary detail rather than shrinking them.
 - Labels use plain words (Private, Confidential-safe, Public). The tier codes `L0` to `L3` appear only where the tiers are explained and in technical output.
-- Surfaces are flat and lists are ruled rows. The frame is neutral: ink marks the primary action, the current item and focus. Colour means a source channel or a state that needs a look, and nothing else.
+- Surfaces are flat and lists are ruled rows. The frame is neutral: ink marks the primary action, the current item and focus. Colour means a source channel or a state that needs a look, and nothing else; the channel or state is always named beside it.
+- A chosen row looks the same in every list (a rounded ground, heavier type). Links are underlined and buttons are not.
 - Every view has an address (`#/story/…`, `#/share/L2/resume`). Navigate with `go(path(…))` so back, reload and bookmarks keep working.
 - Check a change at 1440, 768, 375 and 320 pixels wide, in light and dark, and on both a sample vault (`--demo`) and a new empty one.
 
