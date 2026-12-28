@@ -14,7 +14,7 @@ from .db import CareerVault
 from .exporters import export_vault
 from .importers import import_v1
 from .mcp_server import CareerMCPServer
-from .server import StudioApp, build_provider_request, extract_provider_text
+from .server import StudioApp, build_provider_request, extract_provider_text, studio_page
 
 
 def run_holdout_assessment(repo_root: Path, model_dir: Path | None) -> dict[str, Any]:
@@ -180,8 +180,8 @@ def run_integrity_and_browser_audit(repo_root: Path) -> dict[str, Any]:
     u_g, _, _ = build_provider_request(provider="gemini", model="gem", api_key="k", system_prompt="s", user_prompt="u")
     checks["multi_provider_adapters"] = ("anthropic.com" in u_a and h_a["x-api-key"] == "k" and "generativelanguage" in u_g and extract_provider_text("gemini", {"candidates": [{"content": {"parts": [{"text": "ok"}]}}]}) == "ok")
 
-    # JS syntax check on v2/ui.html
-    html = (repo_root / "v2/ui.html").read_text(encoding="utf-8")
+    # JS syntax check on the Studio as it is served: v2/ui.html with v2/views.js set inside it
+    html = studio_page()
     js = re.search(r"<script>(.*)</script>", html, re.S).group(1)
     with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as f:
         f.write(js)

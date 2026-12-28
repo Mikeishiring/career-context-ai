@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import importlib.util
 import json
+import re
 import secrets
 import urllib.error
 import urllib.request
@@ -27,6 +28,17 @@ from .mcp_server import build_mcp_config
 from .resume_policy import resume_prompt
 
 UI_PATH = Path(__file__).with_name("ui.html")
+
+
+def studio_page() -> str:
+    """The Studio as one page: ui.html with the shared Career and Stories views (views.css, views.js) set inside it.
+
+    views.js is a module so that other apps can import it. Here it sits at the top of the page's own script.
+    """
+    page = UI_PATH.read_text(encoding="utf-8")
+    script = re.sub(r"^export ", "", UI_PATH.with_name("views.js").read_text(encoding="utf-8"), flags=re.M)
+    styles = UI_PATH.with_name("views.css").read_text(encoding="utf-8")
+    return page.replace("/*@@VIEWS_CSS@@*/", styles).replace("/*@@VIEWS_JS@@*/", script)
 MAX_UPLOAD_BYTES = 24 * 1024 * 1024  # 24 MiB
 
 
@@ -113,7 +125,7 @@ class StudioApp:
     def __init__(self, db_path: str | Path, *, model_dir: str | Path | None = None) -> None:
         self.vault = CareerVault(db_path, readonly=False)
         self.token = secrets.token_hex(24)
-        self.ui_template = UI_PATH.read_text(encoding="utf-8").replace(
+        self.ui_template = studio_page().replace(
             '"@@RESUME_PROMPT@@"', json.dumps(resume_prompt("{tier}")).replace("<", "\\u003c")
         )
         default_model = Path(".semantic-model")

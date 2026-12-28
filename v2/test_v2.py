@@ -27,7 +27,7 @@ from v2.importers import (
     import_x,
 )
 from v2.mcp_server import CareerMCPServer, build_mcp_config, install_mcp_client_config
-from v2.server import StudioApp, build_provider_request, extract_provider_text
+from v2.server import StudioApp, build_provider_request, extract_provider_text, studio_page
 
 
 class TestCareerVaultV2(unittest.TestCase):
@@ -1054,7 +1054,7 @@ class TestCareerVaultV2(unittest.TestCase):
             self.assertIn("meta_commentary", action_ids)
             self.assertIn("overlapping_stories", action_ids)
 
-        ui_html = Path(__file__).with_name("ui.html").read_text(encoding="utf-8")
+        ui_html = studio_page()
         self.assertIn("5-minute verification question", ui_html)
 
     def test_story_parenting_migration_relay_and_exports(self) -> None:
@@ -1240,7 +1240,7 @@ class TestCareerVaultV2(unittest.TestCase):
         finally:
             app.close()
 
-        ui_html = Path(__file__).with_name("ui.html").read_text(encoding="utf-8")
+        ui_html = studio_page()
         self.assertIn('data-group="major"', ui_html)
         self.assertIn('id="ep-parent"', ui_html)
         self.assertIn("Supporting sub-stories &amp; tasks", ui_html)
@@ -1672,7 +1672,7 @@ class TestCareerVaultV2(unittest.TestCase):
         self.assertIn("GO DEEPER", gaps["deeper_prompt"])
         self.assertIn("unlinked", gaps["deeper_prompt"].lower())
 
-        ui_html = Path(__file__).with_name("ui.html").read_text(encoding="utf-8")
+        ui_html = studio_page()
         self.assertIn("copyWiderPrompt()", ui_html)
         self.assertIn("copyDeeperPrompt()", ui_html)
         self.assertIn("copyClaudeCodeCmd()", ui_html)
@@ -1776,7 +1776,7 @@ class TestCareerVaultV2(unittest.TestCase):
         finally:
             app.close()
 
-        ui_html = Path(__file__).with_name("ui.html").read_text(encoding="utf-8")
+        ui_html = studio_page()
         self.assertIn("copyForwardable(SHARE_TIER)", ui_html)
         self.assertIn("format=forwardable&inline=true", ui_html)
 

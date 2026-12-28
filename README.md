@@ -153,7 +153,7 @@ Give your assistant the [customisation prompt](docs/TEMPLATE.md) and ask it to i
 
 | Path | What it is |
 |---|---|
-| `v2/` | The product: local SQLite vault (`db.py`), Studio (one self-contained `ui.html`, served by `server.py`), launcher, dual-mode MCP server, importers, exporters, assessment, and unit tests. |
+| `v2/` | The product: local SQLite vault (`db.py`), Studio (`ui.html`, with the Career and Stories pages in `views.js` and `views.css`, served as one page by `server.py`), launcher, dual-mode MCP server, importers, exporters, assessment, and unit tests. |
 | `SKILL.md` | Concise instructions for your AI assistant covering iterative Go Wider / Go Deeper rounds, Major Story grouping, the résumé brief, and `career_audit_gaps`. |
 | `pyproject.toml` | Zero-dependency Python package configuration (`career-studio` and `career-context` entrypoints). |
 | `docs/career-template.html` and `docs/TEMPLATE.md` | Standalone fictional career-page starter and customization prompt. |
