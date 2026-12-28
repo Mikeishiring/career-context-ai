@@ -71,11 +71,13 @@ Replace `DB` with your vault path and `CURSOR` with the preceding page's `next_c
 
 Runs at **`http://127.0.0.1:8765/`** directly over your local SQLite file (always open the URL the launcher prints rather than opening `v2/ui.html` directly):
 
-- **Home:** the next round to run (**Go wider** or **Go deeper**, one click to copy), the five phases, a flow figure tracing every source channel into the stories it became and on to what can be shared, and the open gaps with the depth score.
+- **Home:** the next round to run (**Go wider** or **Go deeper**, one click to copy), a figure tracing every source channel into the stories it became and on to what can be shared, and the open gaps with the depth score.
 - **Career:** what the vault understands about the career as a whole: your profile, a time map of roles, eras, chapters, every major story with its sub-stories and the source stream beneath them, then the roles, eras, themes and skills the work has been grouped into. Each one opens its stories.
-- **Stories:** the ranked list of major stories and their sub-stories beside the story you are reading, with its Private / Confidential-safe / Public versions as tabs, direct parent and sub-story links, sources, verified quotes and the stack rank.
-- **Share:** a live preview of the page a reader gets, for each of the three versions, with one-click download. Under **More**: the résumé, **AI Context Packs**, nested `major_stories` JSON, the read-only `L2` MCP config and prompts to hand to an AI. Blocked terms and their safe replacements sit below the preview, and a version that still contains one is held back with a link to each place it appears.
-- **Sources:** instant SQLite FTS5 search (~20 ms across 1,500+ sources), unlinked inbox triage, drag-and-drop file uploads (`.pdf`, `.docx`, `.md`, exports), and the work-channel ledger.
+- **Stories:** the ranked list of major stories and their sub-stories, the story you are reading with its Private / Confidential-safe / Public versions as tabs, and the evidence beside it: which channels it rests on, when that material was written, and every verified quote. A quote opens the document it came from at the exact words.
+- **Share:** pick a version and a format (web page, résumé, forwardable summary, **AI context pack** or nested `major_stories` JSON) and see exactly what the reader gets, then copy or download it. The prompts to hand to an AI, the read-only `L2` MCP config and the blocked terms sit in the same panel. A version that still contains a blocked term is held back with a link to each place it appears.
+- **Sources:** every document by month and channel, search as you type over titles and full text (SQLite FTS5), inbox triage for unlinked material, file uploads (`.pdf`, `.docx`, `.md`, exports) dropped anywhere on the page, and the work-channel ledger.
+
+Press **Ctrl K** (**⌘K** on a Mac) or **/** anywhere to find a story, role, theme, skill, source or command. Every story, version, theme and source has its own address, so back, reload and bookmarks work.
 
 The Studio is the visual record of what your AI builds over MCP: it shows the state of the vault and hands you the next prompt to run, and the drafting itself happens in the AI tool you already use.
 

@@ -16,54 +16,72 @@ from .db import CareerVault
 
 STATIC_CSS = """
 :root {
-  --serif: "Iowan Old Style", "Sitka Heading", "Palatino Linotype", "Book Antiqua", Georgia, "Times New Roman", serif;
-  --sans: "Segoe UI Variable Text", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --bg: #f5f2ea; --ink: #1c1a16; --muted: #686357;
-  --line: #dfd9ca; --line-strong: #c6bfad; --accent: #a84a26; --accent-fill: #cb6a45; --danger: #a8372b;
+  color-scheme: light;
+  --sans: "Segoe UI Variable Text", -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  --display: "Segoe UI Variable Display", -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  --paper: #fff; --ink: #101417; --ink-2: #3a434a; --muted: #5e6870; --line: #e2e5e8; --line-strong: #c2c9ce; --danger: #bb2a2a;
+  --side: 11rem; --gap: 2.5rem;
 }
 * { box-sizing: border-box; }
-body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--ink); line-height: 1.62; overflow-x: hidden; overflow-wrap: anywhere; -webkit-text-size-adjust: 100%; }
-main { max-width: 800px; margin: 0 auto; padding: clamp(2.4rem, 7vw, 4.4rem) 1.5rem 4rem; }
-.mark { margin: 0 0 1.1rem; font-size: 0.82rem; font-weight: 600; color: var(--danger); }
-h1 { margin: 0 0 0.5rem; font: 500 clamp(2.1rem, 5.2vw, 3.1rem)/1.06 var(--serif); letter-spacing: -0.028em; text-wrap: balance; }
-.headline { margin: 0 0 1.25rem; max-width: 60ch; color: var(--accent); font-size: 1.08rem; font-weight: 600; line-height: 1.4; }
-.overview { margin: 0; max-width: 66ch; font-size: 1.08rem; line-height: 1.66; white-space: pre-line; }
-h2 { margin: 3.4rem 0 0; padding-bottom: 0.65rem; border-bottom: 1px solid var(--line-strong); font: 600 0.84rem/1.4 var(--sans); color: var(--muted); }
-.meta { font-size: 0.84rem; line-height: 1.4; color: var(--muted); font-variant-numeric: tabular-nums; }
-.label, .sub-stories-label { margin: 1.5rem 0 0.4rem; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
-.card { padding: 1.9rem 0 2rem; border-bottom: 1px solid var(--line); }
+body { margin: 0; font: 1rem/1.62 var(--sans); background: var(--paper); color: var(--ink); overflow-x: hidden; overflow-wrap: anywhere; -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased; }
+main { max-width: 1000px; margin: 0 auto; padding: clamp(2.4rem, 7vw, 5rem) clamp(1.25rem, 5vw, 3rem) 4rem; }
+.mark { margin: 0 0 1rem; font-size: 0.86rem; font-weight: 600; color: var(--danger); }
+h1, h2, h3, h4 { font-family: var(--display); font-weight: 600; }
+h1 { margin: 0; font-size: clamp(2.3rem, 6vw, 3.8rem); line-height: 1; letter-spacing: -0.045em; text-wrap: balance; }
+.headline { margin: 1rem 0 0; max-width: 40ch; font: 450 1.3rem/1.35 var(--display); letter-spacing: -0.015em; color: var(--ink-2); text-wrap: pretty; }
+.overview { margin: 1.8rem 0 0; max-width: 70ch; font-size: 1.04rem; line-height: 1.66; white-space: pre-line; }
+h2 { margin: 4rem 0 0; padding-bottom: 0.7rem; border-bottom: 1px solid var(--ink); font-size: 1.1rem; line-height: 1.3; letter-spacing: -0.015em; }
+.meta { font-size: 0.86rem; line-height: 1.45; color: var(--muted); font-variant-numeric: tabular-nums; }
+.label, .sub-stories-label { margin: 1.6rem 0 0.45rem; font-size: 0.92rem; font-weight: 600; }
+/* Where and when sits beside the story, so the titles read down one edge */
+.card { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); column-gap: var(--gap); padding: 2rem 0 2.2rem; border-bottom: 1px solid var(--line); }
+.card > * { grid-column: 2; min-width: 0; }
+.card > .meta:first-child { grid-column: 1; grid-row: 1 / span 2; padding-top: 0.35rem; }
 section .card:last-child { border-bottom: 0; padding-bottom: 0; }
-.card h3 { margin: 0.3rem 0 0; font: 500 clamp(1.3rem, 2.6vw, 1.6rem)/1.2 var(--serif); letter-spacing: -0.018em; text-wrap: balance; }
-.card p { margin: 0.9rem 0 0; max-width: 68ch; }
+.card h3 { margin: 0; font-size: clamp(1.3rem, 2.4vw, 1.55rem); line-height: 1.2; letter-spacing: -0.028em; text-wrap: balance; }
+.card p { margin: 0.8rem 0 0; max-width: 68ch; }
 .card .label + p { margin-top: 0; }
-.outcome { max-width: 68ch; margin: 1.5rem 0 0; padding: 0.1rem 0 0.15rem 1.1rem; border-left: 2px solid var(--accent-fill); }
+.outcome { max-width: 68ch; margin: 1.4rem 0 0; }
 .outcome .label { margin: 0; }
-.card .outcome p { margin: 0.2rem 0 0; font: 500 1.1rem/1.5 var(--serif); letter-spacing: -0.005em; }
-ul { max-width: 70ch; margin: 0; padding: 0; list-style: none; }
-li { margin-bottom: 0.55rem; padding-left: 0.95rem; border-left: 1px solid var(--line-strong); font-size: 0.96rem; line-height: 1.5; }
+.card .outcome p { margin: 0.2rem 0 0; font: 500 1.08rem/1.5 var(--display); letter-spacing: -0.01em; }
+ul { max-width: 70ch; margin: 0; padding: 0 0 0 1.1rem; }
+li { margin-bottom: 0.5rem; padding-left: 0.2rem; line-height: 1.52; }
+li::marker { color: var(--muted); }
 li:last-child { margin-bottom: 0; }
+summary { display: inline-block; margin-top: 0.8rem; font-weight: 600; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary:hover { color: var(--ink); text-decoration-color: currentColor; }
 figure { margin: 1.3rem 0 0; }
 figure img { max-width: 100%; border: 1px solid var(--line); border-radius: 10px; }
 figcaption { margin-top: 0.35rem; }
-.links { font-size: 0.96rem; }
-a { color: var(--accent); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; font-weight: 600; }
+a { color: inherit; font-weight: 600; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
 a:hover { text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 3px; }
 .tags { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; margin-top: 1.2rem; }
-.tag { font-size: 0.8rem; color: var(--muted); }
-.sub-stories { margin-top: 1.9rem; }
-.sub-stories-label { margin: 0 0 0.2rem; }
-.sub-card { margin-top: 1rem; padding: 0.05rem 0 0.2rem 1.1rem; border-left: 1px solid var(--line-strong); }
-.sub-card h4 { margin: 0.15rem 0 0; font: 500 1.1rem/1.3 var(--serif); letter-spacing: -0.01em; }
+.tag { font-size: 0.84rem; color: var(--muted); }
+.sub-stories { margin-top: 1.8rem; }
+.sub-stories-label { margin: 0 0 0.6rem; }
+.sub-card { padding: 1rem 0 1.1rem; border-top: 1px solid var(--line); }
+.sub-card h4 { margin: 0.2rem 0 0; font-size: 1.06rem; line-height: 1.32; letter-spacing: -0.012em; }
 .sub-card p { margin-top: 0.5rem; font-size: 0.96rem; }
-.sub-card ul { margin-top: 0.7rem; }
-.role-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1.2rem; padding: 0.8rem 0; border-bottom: 1px solid var(--line); }
-.role-row strong { font: 500 1.05rem/1.3 var(--serif); letter-spacing: -0.01em; }
-.role-row .org { margin-left: 0.35rem; font-size: 0.9rem; color: var(--muted); }
-.role-row .meta { flex: none; white-space: nowrap; }
-footer { margin-top: 3.2rem; padding-top: 1.1rem; border-top: 1px solid var(--line); font-size: 0.82rem; color: var(--muted); }
+.sub-card ul { margin-top: 0.6rem; font-size: 0.96rem; }
+.role-row { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: baseline; gap: var(--gap); padding: 0.9rem 0; border-bottom: 1px solid var(--line); }
+.role-row > div { min-width: 0; max-width: 72ch; }
+.role-row > .meta { flex: none; width: var(--side); }
+.role-row strong { font-weight: 600; }
+.role-row .org { margin-left: 0.5rem; color: var(--muted); }
+footer { margin-top: 4rem; padding-top: 1.1rem; border-top: 1px solid var(--line); font-size: 0.84rem; color: var(--muted); }
+@media (max-width: 720px) {
+  .card { display: block; padding: 1.7rem 0 1.8rem; }
+  .card > .meta:first-child { padding: 0 0 0.35rem; }
+  .role-row { flex-direction: column-reverse; gap: 0.15rem; }
+  .role-row > .meta { width: auto; }
+}
 @media print {
-  body { background: #fff; color: #000; }
+  :root { --side: 8.5rem; --gap: 1.5rem; }
+  body { color: #000; font-size: 10.5pt; }
   main { max-width: none; padding: 0; }
+  h2 { margin-top: 2rem; }
   h2, h3, h4, .label { break-after: avoid; }
   .sub-card, .role-row, .outcome, figure { break-inside: avoid; }
 }
