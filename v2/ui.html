@@ -6,111 +6,18 @@
 <title>Career Context Studio</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke-linecap='round' stroke-width='3.4'%3E%3Cpath d='M3 6C13 6 11 14 19 14' stroke='%233559e0'/%3E%3Cpath d='M3 22C13 22 11 14 19 14' stroke='%2300ac8e'/%3E%3Cpath d='M3 14H19' stroke='%23f26a35'/%3E%3Ccircle cx='22.5' cy='14' r='4' fill='%23808a92'/%3E%3C/svg%3E">
 <style>
-/* The frame is neutral so that colour always means something: which work channel a piece of evidence came
-   from, or a state that needs a look. Selection, focus and the filled action are ink.
-   Channel colours are one ordered set, checked for colour-blind separation on both grounds; each is also
-   named wherever it is drawn. Panes are divided by one hairline; nothing sits in a box inside a box. */
-:root {
-  color-scheme: light;
-  --ground: #f6f7f8;
-  --paper: #ffffff;
-  --sunk: #eef0f2;
-  --hover: #e7eaed;
-  --ink: #101417;
-  --ink-2: #3a434a;
-  --muted: #5e6870;
-  --line: #e2e5e8;
-  --line-strong: #c2c9ce;
-  --bar-rest: #a9b2b9;
-  --on-ink: #ffffff;
-  --ink-hover: #2c343a;
-  --good: #0b7048;
-  --good-bg: #dcf2e7;
-  --warn: #875300;
-  --warn-bg: #fdefd2;
-  --bad: #bb2a2a;
-  --bad-bg: #fde8e6;
-  --mark: #ffe48a;
-  --shade: 16, 22, 28;
-  --ch-slack: #3559e0;
-  --ch-notion: #f26a35;
-  --ch-gdoc: #00ac8e;
-  --ch-github: #eda100;
-  --ch-gmail: #e87aa9;
-  --ch-transcript: #1c8732;
-  --ch-calendar: #8450dc;
-  --ch-slides: #e04848;
-  --ch-linear: #5f6f9c;
-  --ch-linkedin: #8494a4;
-  --ch-substack: #a08a6c;
-  --ch-x: #6b747c;
-  --ch-other: #a3abb2;
-  --bar: 56px;
-  --r: 8px;
-  --r-lg: 14px;
-  --ease: cubic-bezier(0.23, 1, 0.32, 1);
-  --edge: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 2px rgba(16, 22, 28, 0.22);
-  --sans: "Segoe UI Variable Text", -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
-  --display: "Segoe UI Variable Display", -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
-  --mono: "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
-body.dark {
-  color-scheme: dark;
-  --ground: #0b0d0f;
-  --paper: #111417;
-  --sunk: #191d21;
-  --hover: #21262b;
-  --ink: #eff2f4;
-  --ink-2: #c5ccd2;
-  --muted: #949ea7;
-  --line: #22272c;
-  --line-strong: #414a52;
-  --bar-rest: #59636c;
-  --on-ink: #0d1012;
-  --ink-hover: #d5dbe0;
-  --good: #6fd6a4;
-  --good-bg: #12301f;
-  --warn: #f0bd63;
-  --warn-bg: #35270c;
-  --bad: #ff9a92;
-  --bad-bg: #401b19;
-  --mark: #6a5310;
-  --shade: 0, 0, 0;
-  --edge: inset 0 -1px 0 rgba(0, 0, 0, 0.16);
-  --ch-slack: #5b7cf5;
-  --ch-notion: #ea6a34;
-  --ch-gdoc: #00a78c;
-  --ch-github: #cf9010;
-  --ch-gmail: #e2589a;
-  --ch-transcript: #22a53c;
-  --ch-calendar: #a17cf0;
-  --ch-slides: #e85a5c;
-  --ch-linear: #7d8dbb;
-  --ch-linkedin: #8796a5;
-  --ch-substack: #a9936f;
-  --ch-x: #8b949c;
-  --ch-other: #727b83;
-}
+/*@@VIEWS_CSS@@*/
+:root { --bar: 56px; }
 
-* { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; min-height: 100dvh; background: var(--ground); color: var(--ink);
   font: 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
 }
-h1, h2, h3, h4, p { margin: 0; }
-h2, h3, h4 { font-family: var(--display); font-weight: 600; letter-spacing: -0.015em; line-height: 1.2; }
-button, input, select, textarea { font: inherit; color: inherit; }
-button { cursor: pointer; }
-a { color: inherit; }
 main:focus { outline: none; }
-:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
-::selection { background: var(--ink); color: var(--on-ink); }
 mark { background: var(--mark); color: var(--ink); border-radius: 2px; padding: 0 1px; }
-.hidden, [hidden] { display: none !important; }
 .skip { position: fixed; left: 12px; top: -60px; z-index: 90; }
 .skip:focus { top: 10px; }
-.meta { font-size: 0.84rem; color: var(--muted); }
 
 /* ===== TOP BAR ===== */
 .bar {
@@ -143,28 +50,11 @@ mark { background: var(--mark); color: var(--ink); border-radius: 2px; padding: 
 kbd { padding: 1px 6px; border-radius: 5px; background: var(--sunk); color: var(--muted); font: 500 0.74rem/1.5 var(--sans); }
 
 /* ===== CONTROLS ===== */
-.ic { width: 18px; height: 18px; flex: none; display: block; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.ic * { transform-box: view-box; transform-origin: 10px 10px; transition: transform 200ms var(--ease), opacity 160ms ease; }
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 40px; padding: 0 16px;
-  border: 1px solid transparent; border-radius: 10px; background: var(--ink); background-clip: padding-box; color: var(--on-ink); box-shadow: var(--edge);
-  font: 600 0.9rem/1.2 var(--sans); letter-spacing: -0.005em; text-decoration: none; white-space: nowrap;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 120ms ease, transform 100ms var(--ease);
-}
-.btn:hover { background-color: var(--ink-hover); }
-/* Pressed, a button goes down and loses its edge */
-.btn:active { transform: translateY(1px); box-shadow: none; }
-.btn.secondary { background-color: var(--paper); background-clip: border-box; color: var(--ink); border-color: var(--line-strong); box-shadow: 0 1px 0 rgba(var(--shade), 0.05); }
-body.dark .btn.secondary { background-color: var(--sunk); }
-.btn.secondary:hover { background-color: var(--sunk); border-color: var(--muted); }
-body.dark .btn.secondary:hover { background-color: var(--hover); }
 .btn.danger { background: none; color: var(--bad); border-color: transparent; box-shadow: none; }
 .btn.danger:hover { background: var(--bad-bg); }
 .btn.solid-danger { background: var(--bad); color: var(--paper); }
-.btn.sm { min-height: 34px; padding: 0 12px; border-radius: 9px; font-size: 0.84rem; }
 .btn.wide { width: 100%; }
 .btn[aria-disabled="true"], .btn:disabled { opacity: 0.4; pointer-events: none; }
-.btn .ic { width: 18px; height: 18px; }
 /* The button that hands over a prompt: its icon sits in a tile, which turns green once the prompt is copied */
 .btn.act { min-height: 52px; padding: 0 20px 0 7px; gap: 13px; border-radius: 13px; font-size: 0.97rem; }
 .btn.act .ic { width: 36px; height: 36px; padding: 9px; border-radius: 8px; background: color-mix(in srgb, currentColor 13%, transparent); transition: background-color 160ms ease, color 160ms ease; }
@@ -179,31 +69,15 @@ body.dark .btn.act.secondary .ic { background: var(--hover); }
 .btn-split :is(.btn:hover, .btn:focus-visible) { position: relative; z-index: 1; }
 .btn-split details[open] > summary .ic { transform: rotate(180deg); }
 .btn-split summary .ic { width: 16px; height: 16px; transition: transform 200ms var(--ease); }
-.icon-btn { display: inline-grid; place-items: center; width: 36px; height: 36px; flex: none; padding: 0; border: 0; border-radius: var(--r); background: none; color: var(--muted); list-style: none; cursor: pointer; transition: background-color 120ms ease, color 120ms ease; }
-.icon-btn:hover, details[open] > .icon-btn { background: var(--hover); color: var(--ink); }
-.icon-btn:active .ic { transform: scale(0.9); }
-.icon-btn::-webkit-details-marker { display: none; }
-.link-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--ink); font: 600 0.86rem/1.3 var(--sans); text-align: left; text-decoration: underline; text-decoration-color: var(--line-strong); text-decoration-thickness: 1px; text-underline-offset: 4px; transition: text-decoration-color 120ms ease; }
-.link-btn:hover { text-decoration-color: currentColor; }
-/* A link is underlined; a button that only does something small is not, and answers with a ground */
-button.link-btn { margin: 0 -10px; padding: 0 10px; border-radius: var(--r); text-decoration: none; transition: background-color 120ms ease; }
-button.link-btn:hover { background: var(--hover); }
-.link-btn .ic { width: 16px; height: 16px; }
-.row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .split { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; }
 
 /* An icon answers the pointer with what its button is about to do */
 @media (hover: hover) {
   .btn:hover .i-front { transform: translate(1.5px, 1.5px); }
   .btn:hover :is(.i-drop, .i-chev) { transform: translateY(1.8px); }
-  .btn:hover .i-plus, .icon-btn:hover .i-plus { transform: rotate(90deg); }
   .btn:hover .i-out { transform: translate(1.5px, -1.5px); }
   .find-btn:hover .i-lens { transform: translate(-0.8px, -0.8px) scale(1.06); }
-  .icon-btn:hover .i-dot1 { transform: translateX(-1.4px); }
-  .icon-btn:hover .i-dot3 { transform: translateX(1.4px); }
   .icon-btn:hover .i-x { transform: rotate(90deg); }
-  .icon-btn:hover .i-prev { transform: translateX(-1.6px); }
-  .icon-btn:hover .i-next { transform: translateX(1.6px); }
   .brand a:hover .brand-mark circle { transform: translateX(2px); }
 }
 .brand-mark circle { transition: transform 200ms var(--ease); }
@@ -223,29 +97,10 @@ button.link-btn:hover { background: var(--hover); }
 .i-sun, body.dark .i-moon { opacity: 0; transform: rotate(-60deg) scale(0.6); }
 body.dark .i-sun { opacity: 1; transform: none; }
 
-.seg { position: relative; isolation: isolate; display: inline-grid; grid-auto-flow: column; grid-auto-columns: auto; padding: 3px; border-radius: 11px; background: var(--sunk); }
-.seg.full { display: grid; grid-auto-columns: 1fr; }
-.seg-thumb { position: absolute; z-index: 0; top: 3px; bottom: 3px; left: 0; border-radius: 8px; background: var(--paper); box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px rgba(var(--shade), 0.08); transition: transform 140ms var(--ease), width 140ms var(--ease); pointer-events: none; opacity: 0; }
-body.dark .seg-thumb { background: var(--hover); }
-.seg button { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 0 15px; border: 0; border-radius: 8px; background: none; color: var(--muted); font: 600 0.86rem/1.2 var(--sans); white-space: nowrap; transition: color 120ms ease; }
-.seg button:hover, .seg button.active { color: var(--ink); }
-.seg button span { font-weight: 450; color: var(--muted); font-variant-numeric: tabular-nums; }
 .seg button .flag { font: 600 0.75rem/1 var(--sans); color: var(--warn); }
 .seg button .flag.bad { color: var(--bad); }
 
-.more { position: relative; }
-.more-list {
-  position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; min-width: 236px; padding: 6px; display: grid;
-  background: var(--paper); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: 0 16px 40px rgba(var(--shade), 0.16);
-}
-.more-list :is(button, a) { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 40px; padding: 0 11px; border: 0; border-radius: 7px; background: none; font: 500 0.88rem/1.2 var(--sans); text-align: left; text-decoration: none; white-space: nowrap; }
-.more-list :is(button, a):hover { background: var(--sunk); }
-.more-list .ic { width: 16px; height: 16px; color: var(--muted); }
 .more-list .i-check { opacity: 0; }
-.more-list :hover > .ic { color: var(--ink); }
-.more-list :is(button, a):focus-visible { outline-offset: -2px; }
-@media (prefers-reduced-motion: no-preference) { .more[open] > .more-list { animation: pop 160ms var(--ease); transform-origin: 100% 0; } }
-@keyframes pop { from { opacity: 0; transform: scale(0.97) translateY(-3px); } }
 
 input:not([type="checkbox"]):not([type="radio"]), textarea, select {
   width: 100%; min-width: 0; min-height: 40px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--r);
@@ -269,31 +124,12 @@ label, .field-label { display: block; margin: 14px 0 5px; font-size: 0.83rem; fo
 .tag.ok { background: var(--good-bg); color: var(--good); }
 .tag.warn { background: var(--warn-bg); color: var(--warn); }
 .tag.bad { background: var(--bad-bg); color: var(--bad); }
-.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 11px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--paper); font: 500 0.84rem/1.25 var(--sans); text-align: left; transition: border-color 120ms ease, background-color 120ms ease; }
-.chip:hover { border-color: var(--muted); background: var(--sunk); }
-.chip span { color: var(--muted); font-variant-numeric: tabular-nums; }
-.chips { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
 
-.fold { border-top: 1px solid var(--line); }
-.fold > summary { display: flex; align-items: center; gap: 8px; min-height: 60px; cursor: pointer; list-style: none; font-weight: 600; font-size: 0.93rem; }
-.fold > summary::-webkit-details-marker { display: none; }
-.fold > summary::after, .chan-fold > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: -3px 4px 0 auto; border: solid var(--muted); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); transition: transform 200ms var(--ease), border-color 120ms ease; }
-.fold[open] > summary::after, .chan-fold[open] > summary::after { transform: translateY(4px) rotate(225deg); }
-.fold > summary:hover::after { border-color: var(--ink); }
-.fold > summary span { font-weight: 450; color: var(--muted); font-variant-numeric: tabular-nums; }
-.fold > .fold-body { padding: 0 0 20px; }
-.folds { margin-top: 56px; border-bottom: 1px solid var(--line); }
+.chan-fold > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: -3px 4px 0 auto; border: solid var(--muted); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); transition: transform 200ms var(--ease), border-color 120ms ease; }
+.chan-fold[open] > summary::after { transform: translateY(4px) rotate(225deg); }
 
 /* ===== PLACES ===== */
 .page { max-width: 1136px; margin: 0 auto; padding: 64px clamp(16px, 4.4vw, 48px) 128px; }
-.block { margin-top: 96px; }
-.block > h3, .block-head h3 { font-size: 1.35rem; letter-spacing: -0.025em; }
-.block > h3 { margin-bottom: 20px; }
-.block-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px 24px; margin-bottom: 28px; }
-/* Long text shows its opening lines until it is asked for in full */
-.long { --lines: 4; }
-.long.clamp > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines); overflow: hidden; }
-.long > .link-btn { margin-top: 8px; }
 .offline-note { margin: 18px 20px; font-size: 0.92rem; }
 .offline-note code { font: 0.86rem var(--mono); }
 .page-empty { padding: 64px 20px; text-align: center; color: var(--muted); }
@@ -387,78 +223,10 @@ label, .field-label { display: block; margin: 14px 0 5px; font-size: 0.83rem; fo
 @keyframes wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 @keyframes fade { from { opacity: 0; } }
 
-/* ===== CAREER ===== */
-.who { position: relative; padding-right: 60px; }
-.who .more { position: absolute; right: 0; top: 0; }
-.who h2 { font-size: clamp(2.3rem, 5vw, 3.6rem); line-height: 1.02; letter-spacing: -0.045em; text-wrap: balance; overflow-wrap: anywhere; }
-.who-line { margin-top: 16px; max-width: 44ch; font-size: 1.3rem; line-height: 1.4; color: var(--ink-2); text-wrap: pretty; }
-.who-text { --lines: 3; margin-top: 28px; max-width: 72ch; }
-.who-text p { font-size: 1rem; line-height: 1.7; white-space: pre-line; color: var(--ink-2); }
-.cmap:empty { display: none; }
-.cm-grid { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(9rem, 32%) minmax(0, 1fr); column-gap: 36px; }
-.cm-rules { grid-column: 2; grid-row: 1 / span var(--n); position: relative; z-index: -1; pointer-events: none; }
-.cm-rules i { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
-.cm-row { grid-column: 1 / -1; grid-row: var(--row); display: grid; grid-template-columns: subgrid; align-items: center; min-width: 0; }
-.cm-line { min-height: 68px; padding: 12px 0; text-decoration: none; }
-.cm-name { display: grid; gap: 3px; min-width: 0; }
-.cm-name b { font-weight: 550; font-size: 1rem; line-height: 1.34; text-wrap: pretty; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.cm-name small { font-size: 0.88rem; line-height: 1.4; color: var(--muted); font-variant-numeric: tabular-nums; }
-.cm-name .cm-date { display: none; }
-.cm-line:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.cm-track { position: relative; min-width: 0; }
-.cm-line .cm-track { height: 22px; }
-.cm-bar { position: absolute; top: 0; bottom: 0; min-width: 8px; border-radius: 5px; background: var(--bar-rest); transition: background-color 120ms ease; }
-.cm-line.now .cm-bar, .cm-line:hover .cm-bar { background: var(--ink); }
-.cm-when { position: absolute; top: 0; padding: 0 4px; margin: 0 -4px; background: var(--ground); font-size: 0.86rem; line-height: 22px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.cm-when.in { background: none; color: var(--ink); font-weight: 550; }
-:is(.cm-line.now, .cm-line:hover) .cm-when.in { color: var(--on-ink); }
-.cm-rows { display: contents; }
-.cm-top { align-items: stretch; margin-bottom: 12px; }
-.cm-side { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 24px; min-width: 0; }
-.cm-side .seg:first-child { margin-top: auto; }
-.cm-stream svg { display: block; width: 100%; height: 280px; overflow: visible; }
-.cm-stream path { opacity: 0.92; transition: opacity 160ms ease; }
-.cm-stream path.off { opacity: 0.12; }
-.cm-stream rect { fill: transparent; }
-.cm-stream rect:hover { fill: var(--ink); opacity: 0.08; }
-.cm-axis { height: 40px; }
-.cm-stream + .cm-axis { border-top: 1px solid var(--line-strong); }
-.cm-year { position: absolute; top: 0; bottom: 0; padding: 0 0 0 8px; border: 0; background: none; color: var(--muted); font: 550 0.88rem/40px var(--sans); font-variant-numeric: tabular-nums; text-align: left; white-space: nowrap; overflow: hidden; }
-button.cm-year:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-.stream-key { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.2rem, 1fr)); gap: 0 16px; width: 100%; }
-.stream-key .meta { grid-column: 1 / -1; margin-top: 8px; }
-.key { display: inline-flex; align-items: center; gap: 9px; min-height: 30px; font-size: 0.92rem; color: var(--ink-2); white-space: nowrap; text-decoration: none; }
-.key:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-.sw { width: 10px; height: 10px; flex: none; border-radius: 3px; background: var(--c); }
-
-.yr { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) auto; align-items: baseline; gap: 6px 24px; padding: 20px 0; border-top: 1px solid var(--line); text-decoration: none; }
-.yr time { font: 600 1.35rem/1.2 var(--display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.yr b { font-weight: 500; font-size: 1.05rem; line-height: 1.4; text-wrap: pretty; }
-.yr small, .theme small { font-size: 0.88rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-:is(.yr, .theme):hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.strip { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(250px, 31%, 360px); margin: 0; padding: 0; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; }
-.strip::-webkit-scrollbar { display: none; }
-.strip.more-right { mask-image: linear-gradient(90deg, #000 calc(100% - 72px), transparent); }
-.strip.more-left { mask-image: linear-gradient(90deg, transparent, #000 20px); }
-.strip.more-left.more-right { mask-image: linear-gradient(90deg, transparent, #000 20px calc(100% - 72px), transparent); }
-.strip > li { display: grid; scroll-snap-align: start; border-left: 1px solid var(--line); }
-.strip-go { display: flex; gap: 4px; }
-.strip-go[hidden] { display: none; }
-.strip-go .icon-btn:disabled { opacity: 0.35; pointer-events: none; }
-.theme { display: grid; grid-template-rows: auto 1fr auto; gap: 12px; padding: 4px 28px 8px 22px; text-decoration: none; }
-.theme:focus-visible { outline-offset: -3px; }
-.theme b { font-weight: 600; font-size: 1.12rem; line-height: 1.32; letter-spacing: -0.015em; text-wrap: balance; }
-.theme span { font-size: 0.95rem; line-height: 1.58; color: var(--ink-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; align-self: start; }
-.theme small { margin-top: 6px; }
 .row-btn { display: grid; gap: 2px; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; }
 .row-btn strong { font-weight: 550; font-size: 0.95rem; line-height: 1.35; text-wrap: pretty; }
 .row-btn:hover strong { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .row-btn span { font-size: 0.83rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-#p-arcs { margin-top: 80px; }
-.arc-group { margin-top: 18px; max-width: 82ch; }
-.arc { padding: 12px 0; border-top: 1px solid var(--line); font-size: 0.93rem; }
-.arc strong { display: block; }
-.arc p { margin-top: 5px; }
 
 /* ===== WORKING PLACES: full-height panes that scroll on their own ===== */
 .bench { display: grid; height: calc(100dvh - var(--bar)); overflow: hidden; }
@@ -471,97 +239,21 @@ button.cm-year:hover { color: var(--ink); text-decoration: underline; text-under
 .pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--ground); }
 .pane-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 60px; padding: 16px 12px 8px 20px; }
 .pane-head h2 { font-size: 1.3rem; letter-spacing: -0.025em; }
-.pane-tools { padding: 4px 20px 14px; }
-.pane-tools:first-child { padding-top: 18px; }
 .scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 .reader { min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 348px; background: var(--paper); }
 .reader.no-ev { grid-template-columns: minmax(0, 1fr); }
 .reader.no-ev .ev { display: none; }
 .doc { min-width: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.doc-in > div > p { max-width: 70ch; font-size: 1rem; line-height: 1.68; }
 .doc-in { max-width: 780px; margin: 0 auto; padding: 48px clamp(18px, 4vw, 48px) 112px; }
 .doc-bar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 10px clamp(18px, 3.4vw, 44px); background: var(--paper); border-bottom: 1px solid var(--line); }
 .back-btn { display: none; }
 
 .index-group { position: sticky; top: 0; z-index: 2; padding: 22px 20px 8px; background: var(--ground); font-size: 0.8rem; font-weight: 600; color: var(--muted); }
-.index-item { position: relative; display: grid; gap: 5px; margin: 0 8px 4px; padding: 12px 12px 13px; border-radius: var(--r); text-decoration: none; }
-.index-item:hover { background: var(--sunk); }
-.index-item.active { background: var(--hover); }
-.index-item:focus-visible { outline-offset: -3px; }
-.index-title { font-size: 0.95rem; font-weight: 500; line-height: 1.4; text-wrap: pretty; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.index-item.active .index-title { font-weight: 650; }
-.index-sub { display: flex; align-items: center; gap: 1px 10px; flex-wrap: wrap; font-size: 0.84rem; line-height: 1.35; color: var(--muted); font-variant-numeric: tabular-nums; }
-.index-sub .flagged { font-weight: 600; color: var(--warn); }
-.index-sub .flagged.bad { color: var(--bad); }
-.index-item.sub-item { margin-left: 30px; }
-.index-item.sub-item::before { content: ""; position: absolute; left: -9px; top: 0; bottom: -2px; width: 1px; background: var(--line-strong); }
-.index-item.sub-item .index-title { font-size: 0.9rem; font-weight: 450; }
-.index-item.sub-item.active .index-title { font-weight: 600; }
 
-.index-none { padding: 14px 20px; color: var(--muted); font-size: 0.9rem; }
-.index-clear { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 0 20px; padding: 10px 0 12px; border-top: 1px solid var(--line); }
-.index-scope { padding: 0; border: 0; background: none; text-align: left; font-weight: 600; font-size: 0.92rem; line-height: 1.35; }
-.index-scope:hover { text-decoration: underline; text-underline-offset: 3px; }
-.index-scope i { display: block; margin-bottom: 3px; font-style: normal; font-weight: 450; font-size: 0.8rem; color: var(--muted); }
-.index-clear .link-btn { min-height: 0; flex: none; font-size: 0.82rem; }
-
-/* A story: the result first, then how it happened */
-.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-bottom: 40px; }
-.sheet-head > .more { margin: -8px -8px 0 0; }
-.sheet-head > :first-child { flex: 1; min-width: min(100%, 260px); }
-.sheet-head h3 { font-size: clamp(1.7rem, 3vw, 2.3rem); line-height: 1.14; letter-spacing: -0.032em; text-wrap: balance; overflow-wrap: anywhere; }
-.sheet-meta { margin-bottom: 12px; font-size: 0.92rem; line-height: 1.45; color: var(--muted); }
-.sheet-meta b { font-weight: 600; color: var(--ink); }
-.sheet-meta button { min-height: 24px; padding: 0; border: 0; background: none; color: inherit; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
-.sheet-meta button:hover { color: var(--ink); }
-.relay-parent-btn { display: inline-flex; gap: 6px; margin-bottom: 12px; padding: 0; border: 0; background: none; color: var(--muted); font: 500 0.86rem/1.4 var(--sans); text-align: left; }
-.relay-parent-btn:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-.story-outcome { margin: 0; font: 450 1.24rem/1.52 var(--display); letter-spacing: -0.012em; text-wrap: pretty; }
-.story-outcome + .story-lead { margin-top: 28px; }
-.lead-with { margin: 18px 0 0; font-size: 0.94rem; line-height: 1.5; color: var(--ink-2); }
-.lead-with b { font-weight: 600; color: var(--ink); }
-.lead-with b::after { content: "."; }
-.story-outcome b { font-weight: 700; color: var(--ink); }
-.story-lead, .doc-in > div > p { max-width: 70ch; font-size: 1rem; line-height: 1.68; }
-.story-lead { white-space: pre-line; }
-.part { margin-top: 48px; }
-.sheet-head + .part { margin-top: 0; }
-.part > h4, .part-h { margin: 0 0 14px; font-size: 1.12rem; letter-spacing: -0.015em; }
-.part > h4 span { font-weight: 450; color: var(--muted); font-variant-numeric: tabular-nums; }
-.part p { max-width: 70ch; line-height: 1.7; }
-.part .story-outcome { line-height: 1.52; }
-.part p + p { margin-top: 10px; }
-.decisions-list { margin: 0; padding: 0; list-style: none; counter-reset: d; max-width: 74ch; }
-.decisions-list li { counter-increment: d; position: relative; padding: 14px 0 14px 32px; border-top: 1px solid var(--line); line-height: 1.52; }
-.decisions-list li:first-child { border-top: 0; padding-top: 0; }
-.decisions-list li:first-child::before { top: 0; }
-.decisions-list li::before { content: counter(d); position: absolute; left: 0; top: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
-ul.plain { margin: 0; padding-left: 18px; max-width: 74ch; }
-ul.plain li { margin-bottom: 10px; line-height: 1.6; }
-ul.plain li::marker { color: var(--line-strong); }
 .tier-note { margin: 0 0 20px; padding: 11px 14px; border-radius: var(--r); background: var(--sunk); font-size: 0.9rem; font-weight: 550; line-height: 1.45; }
 .tier-note.warn { background: var(--warn-bg); color: var(--warn); }
 .tier-note.danger { background: var(--bad-bg); color: var(--bad); }
-.thread-list { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
-.thread-step { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 3px 20px; width: 100%; padding: 17px 0; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; }
-.thread-list li:first-child .thread-step { border-top-color: var(--line-strong); }
-.thread-when { padding-top: 1px; font-size: 0.83rem; line-height: 1.4; color: var(--muted); font-variant-numeric: tabular-nums; }
-.thread-what { display: grid; gap: 4px; min-width: 0; }
-.thread-what strong { font-weight: 550; line-height: 1.36; text-wrap: pretty; }
-.thread-what > span { font-size: 0.89rem; line-height: 1.5; color: var(--muted); }
-.thread-step:hover strong { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.thread-links { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 12px 0 0; font-size: 0.86rem; color: var(--muted); }
-.thread-links .pill, .pill.clickable { min-height: 30px; padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: 7px; background: none; color: var(--ink); font: 500 0.83rem/1.3 var(--sans); text-align: left; }
-.pill.clickable:hover { background: var(--sunk); border-color: var(--muted); }
-.thread-more { margin-top: 14px; }
-.thread-more > summary { min-height: 34px; display: inline-flex; align-items: center; font-size: 0.89rem; font-weight: 600; cursor: pointer; }
-.thread-more ul { margin: 6px 0 0; padding-left: 18px; font-size: 0.92rem; line-height: 1.55; }
-.thread-more li { margin-bottom: 6px; }
-.telling > p { margin: 6px 0; font-size: 0.92rem; line-height: 1.6; max-width: 72ch; }
-.chapter > p { max-width: 72ch; margin-bottom: 14px; line-height: 1.68; }
-.chapters { border-bottom: 1px solid var(--line); }
-.chapters summary small { flex: 0 0 9rem; font-size: 0.86rem; font-weight: 450; color: var(--muted); font-variant-numeric: tabular-nums; }
-.callout-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px 28px; margin: 16px 0; font-size: 0.93rem; }
-.callout-strip strong { display: block; margin-bottom: 3px; }
 .thumb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 18px; }
 .thumb-img { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--sunk); cursor: zoom-in; }
 .thumb-img img { display: block; width: 100%; height: 140px; object-fit: cover; }
@@ -722,9 +414,6 @@ ul.plain li::marker { color: var(--line-strong); }
   #tab-vault:not([data-open="true"]) .index-item:not(:has(.hit)) .index-sub { grid-column: 3; }
 }
 .index-sub .hit { flex-basis: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
-.search-field { position: relative; }
-.search-field .ic { position: absolute; left: 11px; top: 50%; margin-top: -9px; color: var(--muted); pointer-events: none; }
-.search-field input { min-height: 36px !important; padding-block: 5px !important; padding-left: 37px !important; }
 .attach-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: -12px 0 40px; }
 .attach-bar select { flex: 1 1 200px; width: auto; max-width: 380px; min-height: 34px; padding: 4px 10px; font-size: 0.86rem; }
 .linked { display: inline-flex; align-items: center; max-width: 100%; border-radius: 7px; background: var(--sunk); font-size: 0.86rem; font-weight: 500; }
@@ -777,8 +466,6 @@ body.dropping::after { content: "Drop to add to Sources"; position: fixed; inset
 .finder-item .ic { width: 16px; height: 16px; color: var(--muted); }
 .finder-none { padding: 22px 12px; color: var(--muted); }
 
-#tip { position: fixed; z-index: 99; left: 0; top: 0; max-width: 280px; padding: 7px 10px; border-radius: 7px; background: var(--ink); color: var(--on-ink); font-size: 0.81rem; line-height: 1.42; white-space: pre-line; pointer-events: none; opacity: 0; transition: opacity 100ms ease; font-variant-numeric: tabular-nums; }
-#tip.show { opacity: 1; }
 .toast { position: fixed; left: 50%; bottom: 22px; z-index: 100; max-width: min(520px, calc(100vw - 24px)); padding: 11px 17px; border-radius: 10px; background: var(--ink); color: var(--on-ink); font: 550 0.89rem/1.4 var(--sans); opacity: 0; transform: translate(-50%, 8px); pointer-events: none; transition: opacity 160ms ease, transform 200ms var(--ease); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
@@ -809,7 +496,6 @@ body.dropping::after { content: "Drop to add to Sources"; position: fixed; inset
   .bar-end { grid-row: 1; grid-column: 2; }
   .find-btn { width: 40px; height: 40px; padding: 0; justify-content: center; border: 0; }
   .find-btn span, .find-btn kbd { display: none; }
-  .icon-btn { width: 40px; height: 40px; }
   /* One pane at a time: the list, then what was chosen from it */
   .bench { display: block; height: auto; overflow: visible; }
   .pane { border-right: 0; }
@@ -823,28 +509,13 @@ body.dropping::after { content: "Drop to add to Sources"; position: fixed; inset
   .chan-list li { flex: none; }
   .chan-list li.rule, .chan-list small, .chan-fold { display: none; }
   .chan-list a { grid-template-columns: auto auto auto; border: 1px solid var(--line-strong); padding: 0 11px; min-height: 40px; }
-  .cm-grid { grid-template-columns: minmax(0, 1fr); }
-  .cm-rules { display: none; }
-  .cm-row { gap: 12px; }
-  .cm-line { padding: 16px 0 18px; }
-  .cm-line .cm-track { height: 8px; border-radius: 4px; background: var(--sunk); }
-  .cm-when { display: none; }
-  .cm-name .cm-date { display: block; }
   .opt, .hand-row, .chan-fold summary { min-height: 44px; }
-  .cm-stream svg { height: 200px; }
-  .cm-top { display: flex; flex-direction: column; gap: 20px; }
-  .cm-side { display: contents; }
-  .cm-main { order: -1; }
-  .stream-key { display: flex; flex-wrap: wrap; gap: 0 20px; }
   .share-stage { height: 80dvh; padding: 16px 0 0; }
   .share-sheet { border-radius: 0; }
-  .btn:not(.sm, .act), .more-list :is(button, a), .seg button { min-height: 44px; }
-  .btn.sm { min-height: 40px; }
   .peek { top: 0; z-index: 70; }
 }
 @media (max-width: 640px) {
   .page { padding: 36px 20px 80px; }
-  .block { margin-top: 72px; }
   .home-top { flex-direction: column; }
   .home-top .more-list { left: auto; }
   .score { grid-template-columns: minmax(0, 1fr); margin-top: 48px; }
@@ -855,12 +526,7 @@ body.dropping::after { content: "Drop to add to Sources"; position: fixed; inset
   .score-part.end .score-tip { left: 0; right: auto; }
   .rounds { grid-template-columns: minmax(0, 1fr); margin-top: 56px; }
   .btn.act { width: 100%; justify-content: flex-start; }
-  .yr { grid-template-columns: minmax(0, 1fr) auto; }
-  .yr time { grid-column: 1; }
-  .yr small { grid-column: 2; grid-row: 1; }
-  .yr b { grid-column: 1 / -1; }
   .owner { display: none; }
-  .thread-step { grid-template-columns: minmax(0, 1fr); }
   .rank-row { grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: 8px; }
   .rank-score, .rank-cols { display: none; }
   .term-add { grid-template-columns: 1fr 1fr; }
@@ -868,16 +534,11 @@ body.dropping::after { content: "Drop to add to Sources"; position: fixed; inset
   .flow-ch i { font-size: 0.78rem; }
   .flow-st b { font-size: 0.87rem; }
   .flow-st small { font-size: 0.8rem; }
-  .seg button { padding: 0 10px; font-size: 0.8rem; }
   .seg button .flag { width: 7px; height: 7px; border-radius: 50%; background: currentColor; font-size: 0; }
   .form-dialog { max-height: calc(100dvh - 24px); }
   .finder-item > small { grid-column: 2 / -1; }
-  .sheet-meta button { min-height: 26px; }
   .dialog-head { padding-left: 18px; }
   .dialog-body { padding: 0 18px 18px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
 }
 @media (max-width: 900px) {
   /* The list stands alone here, so nothing in it is open yet */
@@ -964,25 +625,8 @@ body.dropping::after { content: "Drop to add to Sources"; position: fixed; inset
 
   <!-- CAREER: what the vault understands about the career as a whole. Each part of it opens in Stories. -->
   <section id="tab-career" class="page hidden">
-    <div class="who">
-      <h2 id="p-name-view">Career</h2>
-      <p class="who-line" id="p-headline-view"></p>
-      <div class="who-text long">
-        <p id="p-l1-view"></p>
-        <button class="link-btn" type="button" data-long aria-expanded="false" hidden>Read all</button>
-      </div>
-      <details class="more">
-        <summary class="icon-btn" aria-label="More"><i data-ic="dots"></i></summary>
-        <div class="more-list">
-          <button type="button" id="toggle-profile-edit">Edit profile</button>
-          <button type="button" id="toggle-role-form">New role</button>
-        </div>
-      </details>
-    </div>
+    <div id="career-view"></div>
     <p class="page-empty hidden" id="career-empty">Nothing here yet. <a class="link-btn" href="#/">Start on Home</a></p>
-    <section class="cmap block" id="career-timeline" aria-label="Career over time"></section>
-    <div id="career-lenses"></div>
-    <div id="p-arcs"></div>
   </section>
 
   <!-- STORIES: the list in rank order, one story in its three versions, and the evidence it rests on. A role,
@@ -999,9 +643,7 @@ body.dropping::after { content: "Drop to add to Sources"; position: fixed; inset
           </div>
         </details>
       </div>
-      <div class="pane-tools" id="story-tools"><div class="search-field"><i data-ic="lens"></i><input id="story-filter-q" type="search" placeholder="Filter" aria-label="Filter stories"></div></div>
-      <div id="story-index-scope"></div>
-      <div id="story-index-list" class="scroll" data-group="major"></div>
+      <div id="story-index"></div>
     </aside>
 
     <div class="reader" id="story-reader">
@@ -1230,12 +872,11 @@ body.dropping::after { content: "Drop to add to Sources"; position: fixed; inset
   <img id="lightbox-img" alt="">
 </dialog>
 
-<div id="tip" role="tooltip"></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script>
+/*@@VIEWS_JS@@*/
 const CSRF = "@@CSRF_TOKEN@@";
-let STATE = null;
 let STATE_TEXT = "";        // the last state as it arrived, so an unchanged vault is not drawn again
 let STATE_AT = 0, STATE_N = 0;   // when the vault was last read, and how many times it has been different
 let PLACE = "home";
@@ -1265,44 +906,22 @@ let VAULT_DOC_MONO = false;
 let EDITING_ROLE_ID = null;
 
 const $ = (id) => document.getElementById(id);
-const nf = (n) => Number(n || 0).toLocaleString("en-US");
-const plural = (n, one, many = one + "s") => `${nf(n)} ${n === 1 ? one : many}`;
 const CALM = matchMedia("(prefers-reduced-motion: reduce)");
 const NARROW = matchMedia("(max-width: 900px)");
 
-function esc(s) {
-  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
-}
-function cleanSnippet(s, maxLen = 180) {
-  const t = String(s || "").replace(/<[^>]*>/g, " ").replace(/<[^\s>]*$/g, " ").replace(/\s+/g, " ").trim();
-  if (t.length <= maxLen) return t;
-  return t.slice(0, maxLen).replace(/\s+\S*$/, "").replace(/[\s,;:.\-–—]+$/, "") + "…";
-}
-const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-// "2024-08-03" reads as "3 Aug 2024", wherever it sits in a longer label.
-const sayDate = (d) => String(d || "").replace(/\b(\d{4})-(0[1-9]|1[0-2])(?:-(\d{2}))?(?:T[\d:.]+Z?)?\b/g, (_, y, m, day) => `${day ? +day + " " : ""}${MON[+m - 1]} ${y}`);
-const shortPeriod = (p) => sayDate((p || "Undated").split(/[·;]/)[0].trim());
-const briefPeriod = (p) => shortPeriod(p).replace(/\b(January|February|March|April|June|July|August|September|October|November|December)\b/g, (m) => m.slice(0, 3));
-
 /* ===== ICONS ===== */
-const ic = (inner) => `<svg class="ic" viewBox="0 0 20 20" aria-hidden="true">${inner}</svg>`;
-const ICON = {
+Object.assign(ICON, {
   copy: ic('<path class="i-back" d="M12.4 4.9v-.6a1.8 1.8 0 0 0-1.8-1.8H4.3a1.8 1.8 0 0 0-1.8 1.8v6.3a1.8 1.8 0 0 0 1.8 1.8h.6"/><rect class="i-front" x="7.3" y="7.3" width="10.2" height="10.2" rx="1.8"/><path class="i-check" d="M4 10.6l4 4 8-9"/>'),
   down: ic('<path class="i-drop" d="M10 3v9.4M6.2 8.8L10 12.6l3.8-3.8"/><path d="M3.5 13.6v1.6a1.6 1.6 0 0 0 1.6 1.6h9.8a1.6 1.6 0 0 0 1.6-1.6v-1.6"/>'),
-  plus: ic('<path class="i-plus" d="M10 4v12M4 10h12"/>'),
   out: ic('<path class="i-out" d="M8.4 4.4h7.2v7.2M15.2 4.8L5 15"/>'),
-  lens: ic('<g class="i-lens"><circle cx="8.8" cy="8.8" r="5.3"/><path d="M12.8 12.8l4 4"/></g>'),
-  dots: ic('<g fill="currentColor" stroke="none"><circle class="i-dot1" cx="4.6" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle class="i-dot3" cx="15.4" cy="10" r="1.5"/></g>'),
   check: ic('<path d="M4.4 10.4l3.7 3.7 7.5-8.2"/>'),
   chev: ic('<path class="i-chev" d="M5.5 8l4.5 4.5L14.5 8"/>'),
   x: ic('<path class="i-x" d="M5 5l10 10M15 5L5 15"/>'),
   back: ic('<path d="M12 4.5L6.5 10l5.5 5.5"/>'),
-  prev: ic('<path class="i-prev" d="M12 4.5L6.5 10l5.5 5.5"/>'),
-  next: ic('<path class="i-next" d="M8 4.5l5.5 5.5L8 15.5"/>'),
   story: ic('<path d="M4 4.5h12M4 8.2h12M4 11.9h12M4 15.6h7"/>'),
   group: ic('<circle cx="6" cy="6" r="2.6"/><circle cx="14" cy="6" r="2.6"/><circle cx="10" cy="13.6" r="2.6"/>'),
   go: ic('<path d="M4 10h11.5M11 5.5l4.5 4.5-4.5 4.5"/>'),
-};
+});
 document.querySelectorAll("[data-ic]").forEach(el => { el.outerHTML = ICON[el.dataset.ic]; });
 
 /* ===== TALKING BACK ===== */
@@ -1396,42 +1015,18 @@ document.querySelectorAll("dialog").forEach(d => {
   });
   d.addEventListener("close", () => { if (d.contains($("toast"))) document.body.append($("toast")); });
 });
-document.addEventListener("click", (e) => {
-  document.querySelectorAll("details.more[open]").forEach((d) => { if (!d.contains(e.target) || e.target.closest(".more-list :is(button, a)")) d.open = false; });
-});
-
-/* What a mark in a figure stands for, said beside the pointer */
-document.addEventListener("pointerover", (e) => {
-  const el = e.pointerType === "touch" ? null : e.target.closest?.("[data-tip]"), tip = $("tip");
-  if (!el) return tip.classList.remove("show");
-  tip.textContent = el.dataset.tip;
-  tip.classList.add("show");
-});
-document.addEventListener("pointermove", (e) => {
-  const tip = $("tip");
-  if (!tip.classList.contains("show")) return;
-  const w = tip.offsetWidth, h = tip.offsetHeight;
-  const x = Math.min(Math.max(8, e.clientX + 14), innerWidth - w - 8), y = e.clientY + 18 + h > innerHeight ? e.clientY - h - 12 : e.clientY + 18;
-  tip.style.transform = `translate(${x}px, ${y}px)`;
-});
-document.addEventListener("scroll", () => $("tip").classList.remove("show"), true);
-
-/* The sliding marker behind the current choice in a segmented control */
-function slide(box, active, marker) {
-  if (!box || !active || !marker || !active.offsetWidth) return;
-  const first = marker.style.opacity !== "1";
-  if (first) marker.style.transition = "none";
-  marker.style.width = active.offsetWidth + "px";
-  marker.style.transform = `translateX(${active.offsetLeft}px)`;
-  marker.style.opacity = "1";
-  if (first) { void marker.offsetWidth; marker.style.transition = ""; }
-}
-const syncSeg = (seg) => slide(seg, seg.querySelector("button.active"), seg.querySelector(".seg-thumb"));
-function syncMarkers() {
-  document.querySelectorAll(".seg").forEach(syncSeg);
-}
-addEventListener("resize", () => { syncMarkers(); fitLong(); });
-document.fonts?.ready.then(syncMarkers);
+/* What the views in views.js ask the Studio to do. Their links are plain addresses, so those need nothing here. */
+const ACTS = {
+  "edit-profile": () => editProfile(),
+  "new-role": () => openRoleForm(),
+  "edit-role": (id) => editRole(id),
+  "remove-role": (id) => delRole(id),
+  "story-in-role": (id) => startStoryForRole(id),
+  "add-part": (id) => startSubStory(id),
+  "clear-scope": () => clearScope(),
+};
+watchViews(document.body, { act: (name, id) => ACTS[name]?.(id) });
+const syncMarkers = () => document.querySelectorAll(".seg").forEach(syncSeg);
 
 /* Light or dark. The first visit follows the system; a choice made here is kept. */
 function applyTheme(dark, keep = true) {
@@ -1467,7 +1062,6 @@ const LIST_Y = {};          // how far down each list was when something was ope
 let ROUTE = null;           // the address now on screen
 let STORIES_DRAWN = "";     // what Stories last drew; drawing anything else in it clears this
 
-const path = (...parts) => "#/" + parts.filter(x => x !== "" && x != null).map(x => encodeURIComponent(x)).join("/");
 function readRoute() {
   return location.hash.replace(/^#\/?/, "").split("/").map(x => { try { return decodeURIComponent(x); } catch (_) { return x; } });
 }
@@ -1641,14 +1235,13 @@ async function refresh({ quiet = false } = {}) {
   const first = !STATE;
   STATE_TEXT = text;
   STATE_N += 1;
-  STATE = JSON.parse(text);
+  setCareer(JSON.parse(text), { can: Object.keys(ACTS) });
   $("offline-note").hidden = true;
   const { person, status, roles, episodes } = STATE;
 
   if (ACTIVE_STORY_ID && !episodes.some(e => e.id === ACTIVE_STORY_ID)) ACTIVE_STORY_ID = null;
   if (!ACTIVE_STORY_ID) ACTIVE_STORY_ID = topStoryId();
   if (ACTIVE_ROLE_ID && !roles.some(r => r.id === ACTIVE_ROLE_ID)) ACTIVE_ROLE_ID = null;
-  SKILLS = null;
 
   $("owner-name").textContent = person.name || "";
   $("triage-btn").textContent = status.counts.pending_sources ? `Inbox triage (${nf(status.counts.pending_sources)})` : "Inbox triage";
@@ -1671,9 +1264,8 @@ async function catchUp() {
 addEventListener("focus", catchUp);
 document.addEventListener("visibilitychange", catchUp);
 
-/* ===== CHANNELS: ONE NAME AND ONE COLOUR EACH =====
-   A source's channel is whatever its importer wrote ("gdocs", "voice_note", "email"). These fold the spellings
-   into one set, and give each a short name and a colour it keeps wherever it is drawn. */
+/* ===== CHANNELS: THEIR OWN MARKS =====
+   Their names and colours are in views.js, where the timeline draws with them. */
 const BRAND_ICONS = {
   slack: `<svg viewBox="0 0 24 24" fill="none"><path d="M6 15a2 2 0 1 1-2-2h2v2zm1 0a2 2 0 0 1 4 0v5a2 2 0 1 1-4 0v-5z" fill="#E01E5A"/><path d="M9 6a2 2 0 1 1 2-2v2H9zm0 1a2 2 0 0 1 0 4H4a2 2 0 1 1 0-4h5z" fill="#36C5F0"/><path d="M18 9a2 2 0 1 1 2 2h-2V9zm-1 0a2 2 0 0 1-4 0V4a2 2 0 1 1 4 0v5z" fill="#2EB67D"/><path d="M15 18a2 2 0 1 1-2 2v-2h2zm0-1a2 2 0 0 1 0-4h5a2 2 0 1 1 0 4h-5z" fill="#ECB22E"/></svg>`,
   notion: `<svg viewBox="0 0 24 24" fill="none"><path d="M4.8 4.4L15.4 3.6c1.2-.1 1.5.3 2.3.9l2.4 1.7c.4.3.5.4.5.8v12.8c0 .8-.3 1.3-1.3 1.4L7.7 21.9c-.8.1-1.2-.1-1.6-.6l-2.3-3c-.4-.6-.6-1-.6-1.6V5.7c0-.7.3-1.2 1.6-1.3z" fill="#fff" stroke="#182643" stroke-width="1.6"/><path d="M8.8 9.2v8.2l1.6-.1v-5.3l4.2 5.1 1.7-.1V8.8l-1.6.1v5.2l-4.1-5-1.8.1z" fill="#182643"/></svg>`,
@@ -1688,34 +1280,6 @@ const BRAND_ICONS = {
   substack: `<svg viewBox="0 0 24 24" fill="none"><rect x="4.5" y="3.5" width="15" height="2.4" rx="0.8" fill="#FF6719"/><rect x="4.5" y="7.5" width="15" height="2.4" rx="0.8" fill="#FF6719"/><path d="M4.5 11.5h15v9l-7.5-4.3-7.5 4.3v-9z" fill="#FF6719"/></svg>`,
   x: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.2 3.5h2.9l-6.4 7.3 7.5 9.7h-5.9l-4.6-6-5.2 6H3.6l6.8-7.8L3.2 3.5h6l4.1 5.5 4.9-5.5zm-1 15.2h1.6L8.3 5.2H6.6l10.6 13.5z"/></svg>`,
 };
-// In the order the colours were checked in: neighbours in this list stay apart for every kind of colour vision.
-const CHANNELS = [
-  { key: "slack", label: "Slack", match: ["slack", "chat", "teams", "discord"] },
-  { key: "notion", label: "Notion", match: ["notion", "wiki", "confluence"] },
-  { key: "gdoc", label: "Docs & files", match: ["gdoc", "gdocs", "docs", "drive", "doc", "resume", "note"] },
-  { key: "github", label: "GitHub", match: ["github", "git"] },
-  { key: "gmail", label: "Email", match: ["gmail", "email", "mail"] },
-  { key: "transcript", label: "Transcripts & voice", match: ["transcript", "transcripts", "meeting", "voice_note", "granola", "gong", "fireflies", "otter", "zoom"] },
-  { key: "calendar", label: "Calendar", match: ["calendar"] },
-  { key: "slides", label: "Slides & Figma", match: ["slides", "figma"] },
-  { key: "linear", label: "Linear & Jira", match: ["linear", "jira"] },
-  { key: "linkedin", label: "LinkedIn", match: ["linkedin"] },
-  { key: "substack", label: "Writing", match: ["substack", "blog", "youtube"] },
-  { key: "x", label: "X", match: ["x", "twitter"] },
-];
-const CH_KEY = new Map(), CH_AT = new Map();
-CHANNELS.forEach((c, i) => { CH_AT.set(c.key, i); c.match.forEach(k => CH_KEY.set(k, c.key)); });
-function chanKey(raw) {
-  const k = String(raw || "").toLowerCase().trim();
-  return CH_KEY.get(k) || k || "other";
-}
-function chanName(key) {
-  const known = CHANNELS.find(c => c.key === key);
-  if (known) return known.label;
-  const scan = (STATE?.channel_scans || []).find(c => String(c.channel).toLowerCase() === key);
-  return scan?.label || key.replace(/[_-]+/g, " ").replace(/^\w/, c => c.toUpperCase());
-}
-const chanHue = (key) => `var(--ch-${CH_AT.has(key) ? key : "other"})`;
 const chanIcon = (raw) => `<span class="bi">${BRAND_ICONS[chanKey(raw)] || BRAND_ICONS.gdoc}</span>`;
 // How many of these sources came from each channel, always in the same channel order.
 function mixOf(sources) {
@@ -2126,86 +1690,11 @@ const FLOW = (() => {
   return { update() { M = build(); drawnW = 0; draw(false); }, draw };
 })();
 
-/* ===== CAREER: ROLES, THEMES, YEARS AND SKILLS ===== */
-const NOW_M = new Date().getFullYear() * 12 + new Date().getMonth();
-// "2024-03" -> a month count; a bare year reads as its first month, or its last when it ends a span.
-function ym(s, asEnd = false) {
-  const m = /^(\d{4})(?:-(\d{2}))?/.exec(s || "");
-  return m ? +m[1] * 12 + (m[2] ? +m[2] - 1 : (asEnd ? 11 : 0)) : null;
-}
-// [first month, month after the last] for a role, story or chapter; null when undated.
-function careerSpan(item) {
-  const a = ym(item.start_date);
-  if (a == null) return null;
-  let b = ym(item.end_date, true);
-  if (b == null) {
-    const open = item.is_current || item.status === "ongoing" || /present|ongoing/i.test(item.period_label || "");
-    b = open ? Math.max(NOW_M, a) : a;
-  }
-  return [a, Math.max(a, b) + 1];
-}
-// A source's date as a month count: "2024-03", "2024 Q2" (its middle month) or a bare year (its middle).
-function srcMonth(d) {
-  const m = /^(\d{4})(?:-(\d{2})|\s*Q([1-4]))?/.exec(d || "");
-  if (!m) return null;
-  return +m[1] * 12 + (m[2] ? +m[2] - 1 : m[3] ? (+m[3] - 1) * 3 + 1 : 6);
-}
-const byStart = (a, b) => (a.start_date || "9999").localeCompare(b.start_date || "9999");
-const careerOf = (kind) => (STATE?.narratives || []).filter(n => n.kind === kind);
-const careerThemes = () => careerOf("theme");
-const careerEras = () => careerOf("era").sort(byStart);
-const eraWord = (n) => /^\d{4}$/.test(n?.period_label || "") ? "Year" : "Era";
-const careerChapters = () => careerOf("period").sort(byStart);
-
-// Skills as recorded on stories: each with the stories that show it and how it was applied there.
-let SKILLS = null;
-function careerSkills() {
-  if (SKILLS) return SKILLS;
-  const map = new Map();
-  (STATE?.episodes || []).forEach(ep => (ep.capabilities || []).forEach(raw => {
-    const cap = typeof raw === "string" ? { name: raw } : (raw || {});
-    const name = (cap.name || "").trim();
-    if (!name) return;
-    const entry = map.get(name.toLowerCase()) || { name, kind: cap.kind || "", uses: [] };
-    entry.uses.push({ ep, cap });
-    map.set(name.toLowerCase(), entry);
-  }));
-  return SKILLS = [...map.values()].sort((a, b) => b.uses.length - a.uses.length || a.name.localeCompare(b.name));
-}
-
-// The stories a role, theme, skill, era, chapter or year takes in.
-function scopeStories(kind, id) {
-  const eps = STATE?.episodes || [];
-  const within = (span) => !span ? [] : eps.filter(ep => { const sp = careerSpan(ep); return !!sp && sp[0] < span[1] && sp[1] > span[0]; });
-  if (kind === "role") return eps.filter(ep => ep.role_id === id);
-  if (kind === "theme") { const n = careerThemes().find(x => x.id === id); return n ? eps.filter(ep => n.episode_ids.includes(ep.id)) : []; }
-  if (kind === "skill") { const sk = careerSkills().find(x => x.name === id); return sk ? [...new Set(sk.uses.map(u => u.ep))] : []; }
-  if (kind === "era") { const n = careerEras().find(x => x.id === id); return n ? within(careerSpan(n)) : []; }
-  if (kind === "period") {
-    const n = careerChapters().find(x => x.id === id);
-    const own = n ? eps.filter(ep => n.episode_ids.includes(ep.id)) : [];
-    return own.length || !n ? own : within(careerSpan(n));
-  }
-  if (kind === "year") return within([+id * 12, (+id + 1) * 12]);
-  return [];
-}
-// What the list is narrowed to, in words: ["Theme", its title]. Null when it no longer exists.
-function scopeLabel(sc) {
-  if (!sc || !STATE) return null;
-  const { kind, id } = sc, named = (word, n) => n ? [word, n.title] : null;
-  if (kind === "role") { const r = (STATE.roles || []).find(x => x.id === id); return r ? ["Role", [r.title, r.organization].filter(Boolean).join(" · ")] : null; }
-  if (kind === "theme") return named("Theme", careerThemes().find(x => x.id === id));
-  if (kind === "skill") { const sk = careerSkills().find(x => x.name === id); return sk ? ["Skill", sk.name] : null; }
-  if (kind === "era") { const n = careerEras().find(x => x.id === id); return named(eraWord(n), n); }
-  if (kind === "period") return named("Chapter", careerChapters().find(x => x.id === id));
-  if (kind === "year") return id ? ["Year", String(id)] : null;
-  return null;
-}
+/* ===== CAREER AND STORIES: WAYS IN ===== */
 window.selectRole = (id) => go(path("role", id));
 window.selectThread = (kind, id) => go(kind === "rank" ? "#/rank" : path(kind, id));
 window.selectStory = (id) => go(path("story", id));
 window.openStoryTier = (id, tier) => go(path("story", id, tier === "L1" ? "" : tier));
-window.openScope = () => { if (STORY_SCOPE) go(path(STORY_SCOPE.kind, STORY_SCOPE.id)); };
 window.clearScope = () => {
   STORY_SCOPE = null;
   if (STORY_FOCUS === "story" && !NARROW.matches) return rerenderStories();
@@ -2213,270 +1702,18 @@ window.clearScope = () => {
   go("#/stories");
 };
 $("open-rank-btn").onclick = () => go("#/rank");
-$("main").addEventListener("click", (e) => {
-  const el = e.target.closest("[data-thread-kind]");
-  if (el) selectThread(el.dataset.threadKind, el.dataset.threadId);
-});
-
-/* ===== CAREER: THE LONG VIEW =====
-   One time axis: the sources by channel in colour, and under them the roles or the major stories, newest first.
-   Quiet years are drawn narrow so the busy ones have room. */
-let TIMELINE = "";   // "roles" | "stories"; the first that has something to show until one is picked
-const CM_NARROW = matchMedia("(max-width: 760px)");
-CM_NARROW.addEventListener("change", () => { if (STATE) renderCareerTimeline(); });
-
-// Layers of a stacked area, smoothed between points. X and Y map a slot and a value to the drawing.
-function stackedPaths(layers, X, Y, x0, x1, H) {
-  const below = new Array(layers[0]?.[1].length || 0).fill(0);
-  const line = (vals, back) => {
-    const pts = [[x0, H], ...vals.map((v, i) => [X(i), Y(v)]), [x1, H]];
-    if (back) pts.reverse();
-    return pts.map((p, i) => {
-      if (!i) return `${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
-      const a = pts[i - 1], mx = ((a[0] + p[0]) / 2).toFixed(1);
-      return `C${mx} ${a[1].toFixed(1)} ${mx} ${p[1].toFixed(1)} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
-    }).join("");
-  };
-  return layers.map(([k, arr]) => {
-    const lower = [...below];
-    arr.forEach((n, i) => { below[i] += n; });
-    return `<path data-ch="${esc(k)}" style="fill:${chanHue(k)}" d="M${line(below, false)}L${line(lower, true)}Z"/>`;
-  }).join("");
-}
-const quarterSay = (q) => `${Math.floor(q / 4)} Q${(q % 4) + 1}`;
-const mixSay = (mix) => [...mix].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${chanName(k)} ${nf(n)}`).join("\n");
-
-function renderCareerTimeline() {
-  const host = $("career-timeline");
-  const roles = (STATE.roles || []).map(r => ({ r, span: careerSpan(r) })).filter(x => x.span);
-  const eps = STATE.episodes.map(ep => ({ ep, span: careerSpan(ep) })).filter(x => x.span);
-  const chapters = careerChapters().map(n => ({ n, span: careerSpan(n) })).filter(x => x.span);
-  const spans = [...roles, ...eps, ...chapters].map(x => x.span);
-  if (!spans.length) { host.innerHTML = ""; return; }
-  const lo = Math.min(...spans.map(sp => sp[0])), hi = Math.max(NOW_M + 1, ...spans.map(sp => sp[1]));
-  const y0 = Math.floor(lo / 12), y1 = Math.floor((hi - 1) / 12);
-  const dated = (STATE.sources || []).map(s => ({ s, m: srcMonth(s.event_date) }))
-    .filter(x => x.m != null && x.m >= y0 * 12 && x.m < (y1 + 1) * 12);
-
-  // Years with dated work get full width; years that only carry a long role are drawn narrower.
-  const startsIn = (x, y, maxLen) => Math.floor(x.span[0] / 12) === y && x.span[1] - x.span[0] <= maxLen;
-  const years = [];
-  for (let y = y0; y <= y1; y++) {
-    years.push({ y, dense: dated.some(x => Math.floor(x.m / 12) === y) || eps.some(x => startsIn(x, y, 36)) || chapters.some(x => startsIn(x, y, 6)) });
-  }
-  const anyDense = years.some(v => v.dense);
-  const narrow = CM_NARROW.matches, quiet = narrow ? 0.12 : 0.18;
-  let total = 0;
-  years.forEach(v => { v.w = !anyDense || v.dense ? 1 : quiet; v.at = total; total += v.w; });
-  const pos = (m) => {
-    const v = years[Math.min(Math.max(Math.floor(m / 12) - y0, 0), years.length - 1)];
-    return ((v.at + v.w * Math.min(Math.max((m - v.y * 12) / 12, 0), 1)) / total) * 100;
-  };
-  const place = (span) => `left:${pos(span[0]).toFixed(3)}%;width:calc(${(pos(span[1]) - pos(span[0])).toFixed(3)}% - 2px)`;
-  const pct = (n) => ((n / total) * 100).toFixed(3);
-  const short = (y) => "’" + String(y).slice(2);
-  const tip = (...parts) => esc(parts.filter(Boolean).join("\n"));
-
-  const byId = new Map(STATE.episodes.map(e => [e.id, e])), majors = STATE.episodes.filter(e => !e.parent_episode_id || !byId.has(e.parent_episode_id));
-  const views = [["roles", "Roles", roles.length], ["stories", "Stories", eps.length]].filter(v => v[2]);
-  const view = views.some(v => v[0] === TIMELINE) ? TIMELINE : views[0]?.[0];
-  const axis = `<div class="cm-track cm-axis">${years.map((v, i) => {
-    if (v.w < 1) {
-      // One label for a whole run of quiet years.
-      if (i && years[i - 1].w < 1) return "";
-      let j = i;
-      while (j + 1 < years.length && years[j + 1].w < 1) j++;
-      return `<span class="cm-year" style="left:${pct(v.at)}%;width:${pct(years[j].at + years[j].w - v.at)}%">${short(v.y)}${j > i ? "–" + short(years[j].y) : ""}</span>`;
-    }
-    return `<button type="button" class="cm-year" style="left:${pct(v.at)}%;width:${pct(v.w)}%" aria-label="${v.y}" data-thread-kind="year" data-thread-id="${v.y}">${narrow && years.length > 6 ? short(v.y) : v.y}</button>`;
-  }).join("")}</div>`;
-  let stream = "", key = "";
-
-  // Sources by quarter, one layer per channel.
-  if (dated.length > 1) {
-    const q0 = y0 * 4, nq = (y1 + 1) * 4 - q0, byCh = new Map(), totals = new Array(nq).fill(0);
-    dated.forEach(x => {
-      const k = chanKey(x.s.channel), arr = byCh.get(k) || new Array(nq).fill(0), q = Math.floor(x.m / 3) - q0;
-      arr[q] += 1;
-      totals[q] += 1;
-      byCh.set(k, arr);
-    });
-    const sum = (arr) => arr.reduce((s, n) => s + n, 0), max = Math.max(...totals), H = 280;
-    const layers = [...byCh.entries()].sort((a, b) => sum(b[1]) - sum(a[1]));
-    const first = totals.findIndex(n => n > 0), last = totals.length - 1 - [...totals].reverse().findIndex(n => n > 0);
-    const cut = layers.map(([k, arr]) => [k, arr.slice(first, last + 1)]);
-    const paths = stackedPaths(cut, (i) => pos((q0 + first + i) * 3 + 1.5) * 10, (n) => H - (n / max) * (H - 4), pos((q0 + first) * 3) * 10, pos((q0 + last + 1) * 3) * 10, H);
-    const cols = totals.map((n, q) => !n ? "" : `<rect x="${(pos((q0 + q) * 3) * 10).toFixed(1)}" y="0" width="${((pos((q0 + q + 1) * 3) - pos((q0 + q) * 3)) * 10).toFixed(1)}" height="${H}"
-      data-tip="${tip(`${quarterSay(q0 + q)} · ${plural(n, "source")}`, mixSay(layers.map(([k, arr]) => [k, arr[q]]).filter(x => x[1])))}"/>`).join("");
-    const undated = STATE.sources.length - dated.length;
-    stream = `<div class="cm-track cm-stream" role="img" aria-label="${dated.length} dated sources by quarter"><svg viewBox="0 0 1000 ${H}" preserveAspectRatio="none">${paths}${cols}</svg></div>`;
-    key = `<div class="stream-key">${layers.map(([k]) => `<a class="key" href="${esc(path("sources", k))}" data-key="${esc(k)}"><i class="sw" style="--c:${chanHue(k)}"></i>${esc(chanName(k))}</a>`).join("")}${undated ? `<span class="meta">${nf(undated)} undated, not shown</span>` : ""}</div>`;
-  }
-
-  // One bar each, over the span of the work beneath it, with its dates beside the bar where there is room.
-  const newest = (a, b) => b.span[1] - a.span[1] || b.span[0] - a.span[0];
-  const beside = (span) => {
-    const a = pos(span[0]), b = pos(span[1]);
-    return b < 74 ? ["", `left:calc(${b.toFixed(2)}% + 10px)`] : a > 26 ? ["", `right:calc(${(100 - a).toFixed(2)}% + 12px)`] : [" in", `left:calc(${a.toFixed(2)}% + 12px)`];
-  };
-  let rows = [];
-  const line = (href, title, sub, period, span, now) => {
-    const at = span ? beside(span) : ["", "left:0"];
-    rows.push(`<a class="cm-row cm-line${now ? " now" : ""}" href="${esc(href)}">
-      <span class="cm-name"><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}<small class="cm-date">${esc(briefPeriod(period))}</small></span>
-      <span class="cm-track">${span ? `<i class="cm-bar" style="${place(span)}"></i>` : ""}<span class="cm-when${at[0]}" style="${at[1]}">${esc(briefPeriod(period))}</span></span></a>`);
-  };
-  const draw = {
-    roles() {
-      const drawn = new Set(roles.map(x => x.r.id)), undated = (STATE.roles || []).filter(r => !drawn.has(r.id)).map(r => ({ r, span: null }));
-      [...roles.sort(newest), ...undated].forEach(({ r, span }) => line(path("role", r.id), r.organization || r.title, r.organization ? r.title : "", r.period_label, span, r.is_current));
-    },
-    stories() {
-      const spanOf = new Map(eps.map(x => [x.ep.id, x.span])), LANES = 14;
-      const lanes = majors.map(ep => {
-        const all = [ep, ...STATE.episodes.filter(k => k.parent_episode_id === ep.id)].map(e => spanOf.get(e.id)).filter(Boolean);
-        return all.length ? { ep, span: [Math.min(...all.map(sp => sp[0])), Math.max(...all.map(sp => sp[1]))] } : null;
-      }).filter(Boolean).sort(newest);
-      lanes.slice(0, LANES).forEach(({ ep, span }) => line(path("story", ep.id), ep.title, "", ep.period_label, span, false));
-      if (lanes.length > LANES) rows.push(`<div class="cm-row"><div><a class="link-btn" href="#/stories">${lanes.length - LANES} more in Stories</a></div></div>`);
-    },
-  };
-  // One rule for a run of quiet years, and one for each year with room of its own.
-  const rules = years.filter((v, i) => v.w === 1 || !i || years[i - 1].w === 1);
-  host.innerHTML = `<h3>Timeline</h3><div class="cm-grid"><div class="cm-rules">${rules.map(v => `<i style="left:${pct(v.at)}%"></i>`).join("")}</div>
-    <div class="cm-row cm-top" style="--row:1"><div class="cm-side">${key}${views.length > 1 ? `<div class="seg" role="group" aria-label="Show on the timeline"><span class="seg-thumb"></span>${views.map(v =>
-      `<button type="button" data-timeline="${v[0]}">${v[1]}</button>`).join("")}</div>` : ""}</div><div class="cm-main">${stream}${axis}</div></div>
-    <div class="cm-rows"></div></div>`;
-  // Only the rows change with the choice; the sources above them stay as they are.
-  const show = (which) => {
-    TIMELINE = which;
-    rows = [];
-    draw[which]?.();
-    host.querySelector(".cm-grid").style.setProperty("--n", rows.length + 1);
-    host.querySelector(".cm-rows").innerHTML = rows.map((html, i) => html.replace(/class="/, `style="--row:${i + 2}" class="`)).join("");
-    host.querySelectorAll("[data-timeline]").forEach(b => {
-      b.classList.toggle("active", b.dataset.timeline === which);
-      b.setAttribute("aria-pressed", b.dataset.timeline === which);
-      b.onclick = () => show(b.dataset.timeline);
-    });
-    host.querySelectorAll(".seg").forEach(syncSeg);
-  };
-  show(view);
-  // A channel in the key picks its own layer out of the chart.
-  host.querySelectorAll("[data-key]").forEach(a => ["pointerenter", "pointerleave", "focus", "blur"].forEach(ev => a.addEventListener(ev, () => {
-    const on = ev === "pointerenter" || ev === "focus";
-    host.querySelectorAll(".cm-stream path").forEach(p => p.classList.toggle("off", on && p.dataset.ch !== a.dataset.key));
-  })));
-  requestAnimationFrame(syncMarkers);
-}
-
 /* ===== CAREER: WHAT THE VAULT UNDERSTANDS =====
    Who this is, the long view of the work, and the ways the work has been grouped. */
 function renderCareerPage() {
   const person = STATE.person || {};
-  $("p-name-view").textContent = person.name || "Career";
-  $("p-headline-view").textContent = person.headline || "";
-  $("p-l1-view").textContent = person.overview_l1 || "";
   if (!$("profile-dialog").open) fillProfileForm();
   ["L2", "L3"].forEach(t => {
     const found = [...new Set((STATE.audit?.[t]?.overview_leaks || []).map(f => f.matched || f.term))];
     $("overview-check-" + t).textContent = found.length ? `Blocked ${found.length === 1 ? "term" : "terms"} in the saved text: ${found.join(", ")}` : "";
   });
-  renderCareerTimeline();
-  renderCareerLenses();
-  renderCareerArcs();
+  drawCareer($("career-view"));
   const bare = !(person.headline || person.overview_l1 || (STATE.roles || []).length || STATE.episodes.length || (STATE.narratives || []).length);
   $("career-empty").classList.toggle("hidden", !bare);
-}
-
-/* Long text shows its opening lines until it is asked for in full. */
-const longText = (text) => `<div class="long"><p class="story-lead">${esc(text)}</p><button class="link-btn" type="button" data-long aria-expanded="false" hidden>Read all</button></div>`;
-function fitLong() {
-  document.querySelectorAll(".long").forEach(box => {
-    const p = box.querySelector("p"), more = box.querySelector("[data-long]");
-    if (!p.offsetParent) return;   // not on screen: measured when it next is
-    box.classList.remove("clamp");
-    const long = p.scrollHeight > parseFloat(getComputedStyle(p).lineHeight) * (parseFloat(getComputedStyle(box).getPropertyValue("--lines")) + 1.5);
-    more.hidden = !long;
-    box.classList.toggle("clamp", long && more.getAttribute("aria-expanded") !== "true");
-  });
-}
-$("main").addEventListener("click", (e) => {
-  const btn = e.target.closest("[data-long]");
-  if (!btn) return;
-  const open = btn.getAttribute("aria-expanded") !== "true";
-  btn.setAttribute("aria-expanded", open ? "true" : "false");
-  btn.textContent = open ? "Show less" : "Read all";
-  fitLong();
-});
-
-/* What each year was about, newest first; then the themes that run through the stories, side by side. Each one opens
-   in Stories, a year with its chapters. */
-function renderCareerLenses() {
-  const count = (kind, id) => { const n = scopeStories(kind, id).length; return n ? plural(n, "story", "stories") : ""; };
-  const placed = new Set(), years = [];
-  const eras = careerEras(), chapters = careerChapters();
-  eras.forEach(n => {
-    const sp = careerSpan(n), own = !sp ? [] : chapters.filter(c => { const m = careerSpan(c); return m && !placed.has(c.id) && m[0] >= sp[0] && m[0] < sp[1]; });
-    own.forEach(c => placed.add(c.id));
-    years.push({ at: sp ? sp[0] : 0, when: n.period_label, title: n.title, href: path("era", n.id), n: count("era", n.id), own });
-  });
-  // Chapters outside every era go under the year they began in.
-  chapters.filter(c => !placed.has(c.id)).forEach(c => {
-    const y = (c.start_date || "").slice(0, 4), same = years.find(v => v.year === y);
-    if (same) same.own.push(c); else years.push({ year: y, at: y ? +y * 12 : 0, when: y || "Undated", title: "", href: y ? path("year", y) : "", n: y ? count("year", y) : "", own: [c] });
-  });
-  // A stretch of time without a title of its own is named by its chapters.
-  const yearly = years.sort((a, b) => b.at - a.at).map(v => {
-    const href = !v.title && v.own.length === 1 ? path("period", v.own[0].id) : v.href, tag = href ? "a" : "div";
-    return `<${tag}${href ? ` href="${esc(href)}"` : ""} class="yr"><time>${esc(v.when)}</time><b>${esc(v.title || v.own.map(c => c.title).join(" · "))}</b><small>${v.n}</small></${tag}>`;
-  }).join("");
-  const themes = careerThemes().map(n => `<li><a class="theme" href="${esc(path("theme", n.id))}"><b>${esc(n.title)}</b>${n.summary_l1 ? `<span>${esc(n.summary_l1)}</span>` : ""}<small>${count("theme", n.id)}</small></a></li>`).join("");
-
-  $("career-lenses").innerHTML = (yearly ? `<section class="block"><h3>Year by year</h3>${yearly}</section>` : "")
-    + (themes ? `<section class="block"><div class="block-head"><h3>Themes</h3><div class="strip-go"><button type="button" class="icon-btn" data-strip="-1" aria-label="Earlier themes">${ICON.prev}</button><button type="button" class="icon-btn" data-strip="1" aria-label="More themes">${ICON.next}</button></div></div>
-      <ul class="strip" id="themes">${themes}</ul></section>` : "");
-  const strip = $("themes");
-  if (!strip) return;
-  const sync = () => {
-    const end = strip.scrollWidth - strip.clientWidth, [prev, next] = $("career-lenses").querySelectorAll("[data-strip]");
-    prev.parentElement.hidden = end < 2;
-    prev.disabled = strip.scrollLeft < 2;
-    next.disabled = strip.scrollLeft > end - 2;
-    strip.classList.toggle("more-left", !prev.disabled);
-    strip.classList.toggle("more-right", !next.disabled);
-  };
-  strip.addEventListener("scroll", sync, { passive: true });
-  // A theme reached with the keyboard comes fully into view.
-  strip.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) e.target.parentElement.scrollIntoView({ block: "nearest", inline: "center" }); });
-  STRIP_SIZE.disconnect();
-  STRIP_SIZE.observe(strip);
-  STRIP_SYNC = sync;
-  $("career-lenses").querySelectorAll("[data-strip]").forEach(b => {
-    b.onclick = () => strip.scrollBy({ left: +b.dataset.strip * Math.max(1, Math.floor(strip.clientWidth / strip.firstElementChild.offsetWidth)) * strip.firstElementChild.offsetWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
-  });
-}
-let STRIP_SYNC = () => {};
-const STRIP_SIZE = new ResizeObserver(() => STRIP_SYNC());
-
-// Other ways the same material has been told: per story, and for the career as a whole.
-function tellingHTML(n) {
-  return `<details class="thread-more telling"><summary>${esc([n.audience, cleanSnippet(n.title, 120)].filter(Boolean).join(" · "))}</summary>
-    ${n.summary_l1 ? `<p>${esc(n.summary_l1)}</p>` : ""}
-    ${n.points.length ? `<ul>${n.points.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
-    ${n.approach_l1 ? `<p>${esc(n.approach_l1)}</p>` : ""}
-    ${n.questions.length ? `<p class="meta">Open: ${esc(n.questions.join(" · "))}</p>` : ""}</details>`;
-}
-function renderCareerArcs() {
-  const host = $("p-arcs");
-  const items = [...careerOf("arc"), ...careerOf("telling").filter(n => !n.episode_ids.length)];
-  if (!items.length) { host.innerHTML = ""; return; }
-  const groups = [...new Set(items.map(n => n.audience || "Other"))];
-  const wasOpen = !!host.querySelector("details[open]");
-  host.innerHTML = `<details class="fold"${wasOpen ? " open" : ""}><summary>Other ways to tell it <span>${items.length}</span></summary><div class="fold-body">${groups.map(g => `
-    <div class="arc-group"><h4 class="part-h">${esc(g)}</h4>${items.filter(n => (n.audience || "Other") === g).map(n => `
-      <div class="arc"><strong>${esc(n.title)}</strong>${n.period_label ? `<span class="meta">${esc(n.period_label)}</span>` : ""}
-        ${n.summary_l1 ? `<p>${esc(n.summary_l1)}</p>` : ""}${n.points.map(x => `<p>${esc(x)}</p>`).join("")}</div>`).join("")}</div>`).join("")}</div></details>`;
 }
 
 function fillProfileForm() {
@@ -2497,17 +1734,12 @@ function openRoleForm(role = null) {
   openDialog("role-dialog");
 }
 window.editRole = (roleId) => { const r = (STATE?.roles || []).find(x => x.id === roleId); if (r) openRoleForm(r); };
-$("toggle-profile-edit").onclick = editProfile;
-$("toggle-role-form").onclick = () => openRoleForm();
 
 /* ===== STORIES: THE LIST ===== */
 function rerenderStories() {
   renderStoriesIndex();
   renderStoryPanel();
 }
-let FILTER_TIMER = null;
-$("story-filter-q").oninput = () => { clearTimeout(FILTER_TIMER); FILTER_TIMER = setTimeout(renderStoriesIndex, 90); };
-
 // The sources one story cites, in the order it cites them.
 let SRC_BY_ID = null, SRC_FOR = null;
 function sourceMap() {
@@ -2516,61 +1748,18 @@ function sourceMap() {
 }
 const storySources = (ep) => (ep.source_refs || []).map(id => sourceMap().get(id)).filter(Boolean);
 
-// "2022–2026": enough to place a story in a list; its own page has the full dates.
-function yearsOf(ep) {
-  const sp = careerSpan(ep);
-  return sp ? [...new Set([Math.floor(sp[0] / 12), Math.floor((sp[1] - 1) / 12)])].join("–") : shortPeriod(ep.period_label);
+// What still stops a story being shared, said beside its dates.
+function shareFlag(ep) {
+  const states = ["L2", "L3"].map(t => tierState(ep, t));
+  return states.includes("blocked") ? { text: "Blocked terms", bad: true }
+    : states.includes("stale") ? { text: "Shared version out of date" }
+    : states[0] === "missing" ? { text: "Not shareable yet" } : null;
 }
-/* Major stories in rank order. Sub-stories are listed on their story's page, and join this list while one of them is
-   open; a filter shows every match. A story opened from a role, theme, skill or stretch of time keeps the list to the
-   stories beside it there, in the order they happened. */
 function renderStoriesIndex() {
-  const eps = STATE.episodes || [], byId = new Map(eps.map(e => [e.id, e]));
-  const rankOf = new Map((STATE.ranking?.stories || []).map(x => [x.id, x]));
-  const byRank = (a, b) => (rankOf.get(a.id)?.rank ?? 999) - (rankOf.get(b.id)?.rank ?? 999);
-  $("story-tools").classList.toggle("hidden", eps.length < 6);
-  $("open-rank-btn").classList.toggle("hidden", eps.length < 2);
-
-  let label = scopeLabel(STORY_SCOPE);
-  if (!label) STORY_SCOPE = null;
-  if (STORY_FOCUS !== "story") label = null;
-  const inScope = label ? new Set(scopeStories(STORY_SCOPE.kind, STORY_SCOPE.id).map(ep => ep.id)) : null;
-  const words = $("story-filter-q").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const list = eps.filter(ep => {
-    if (inScope && !inScope.has(ep.id)) return false;
-    if (!words.length) return true;
-    const hay = [ep.title, ep.summary_l1, ep.outcome_l1, ep.parent_title, ...(ep.tags || [])].join(" ").toLowerCase();
-    return words.every(w => hay.includes(w));
-  });
-  $("story-index-scope").innerHTML = label ? `<div class="index-clear">
-      <button type="button" class="index-scope" onclick="openScope()"><i>${label[0]}</i>${esc(label[1])}</button>
-      <button class="link-btn" type="button" onclick="clearScope()">All stories</button></div>` : "";
-
-  const item = (ep, sub) => {
-    const active = STORY_MODE !== "new" && STORY_FOCUS === "story" && ep.id === ACTIVE_STORY_ID;
-    const states = ["L2", "L3"].map(t => tierState(ep, t));
-    const flag = states.includes("blocked") ? '<span class="flagged bad">Blocked terms</span>'
-      : states.includes("stale") ? '<span class="flagged">Shared version out of date</span>'
-      : states[0] === "missing" ? '<span class="flagged">Not shareable yet</span>' : "";
-    return `
-    <a class="index-item ${sub ? "sub-item" : ""} ${active ? "active" : ""}" href="${esc(path("story", ep.id))}"${active ? ' aria-current="true"' : ""}>
-      <span class="index-title">${esc(ep.title)}</span>
-      <span class="index-sub"><span>${esc(yearsOf(ep))}</span>${flag}</span>
-    </a>`;
-  };
-  const host = $("story-index-list"), none = (text) => `<p class="index-none">${text}</p>`;
-  if (inScope) {
-    host.innerHTML = [...list].sort(byStart).map(ep => item(ep, false)).join("") || none(words.length ? "No matching stories" : "No stories here yet");
-    return;
-  }
-  const open = byId.get(ACTIVE_STORY_ID);
-  const family = STORY_FOCUS === "story" && STORY_MODE !== "new" && open ? open.parent_episode_id : "";
-  const kept = new Set(list.map(e => e.id));
-  host.innerHTML = eps.filter(ep => !ep.parent_episode_id || !byId.has(ep.parent_episode_id)).sort(byRank).map(m => {
-    const kids = list.filter(ep => ep.parent_episode_id === m.id).sort(byRank);
-    if (!kept.has(m.id) && !kids.length) return "";
-    return item(m, false) + (words.length || m.id === family ? kids : []).map(k => item(k, true)).join("");
-  }).join("") || none(words.length ? "No matching stories" : "No stories yet");
+  $("open-rank-btn").classList.toggle("hidden", STATE.episodes.length < 2);
+  if (!scopeLabel(STORY_SCOPE)) STORY_SCOPE = null;
+  const reading = STORY_FOCUS === "story";
+  drawStoryList($("story-index"), { open: reading && STORY_MODE !== "new" ? ACTIVE_STORY_ID : "", scope: reading ? STORY_SCOPE : null, flag: shareFlag });
 }
 
 /* ===== STORIES: WHAT IS OPEN BESIDE THE LIST ===== */
@@ -2620,26 +1809,6 @@ $("story-edit-btn").onclick = () => {
   $("story-doc").scrollTop = 0;
 };
 
-// Figures carry a result, so they are set apart from the sentence around them. Years, quarters and days are not figures.
-const FIGURE = /((?<![\p{L}\d.,-])(?<!(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\p{L}*\.?\s)(?:[$£€]\s?)?\d+(?:,\d{3})*(?:\.\d+)?(?:\s?%|[xkKmMbB]\b|\+)?(?![\d-]))/u;
-function figures(text) {
-  return String(text || "").split(FIGURE).map((bit, i) => i % 2 && !/^(19|20)\d\d$/.test(bit) ? `<b>${esc(bit)}</b>` : esc(bit)).join("");
-}
-const part = (title, body, n = null) => `<section class="part"><h4>${title}${n != null ? ` <span>${n}</span>` : ""}</h4>${body}</section>`;
-const para = (text) => String(text || "").split(/\n{2,}/).filter(x => x.trim()).map(x => `<p>${esc(x)}</p>`).join("");
-const plainList = (items) => `<ul class="plain">${items.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
-const numbered = (items) => `<ol class="decisions-list">${items.map(d => `<li>${esc(d)}</li>`).join("")}</ol>`;
-const step = (ep, text = "", kids = (ep.sub_stories || []).length) => `<li><button class="thread-step" type="button" onclick="selectStory('${esc(ep.id)}')">
-    <span class="thread-when">${esc(briefPeriod(ep.period_label))}</span>
-    <span class="thread-what"><strong>${esc(ep.title)}</strong>${text || kids ? `<span>${text ? esc(cleanSnippet(text, 200)) : plural(kids, "sub-story", "sub-stories")}</span>` : ""}</span>
-  </button></li>`;
-
-function storyMeta(ep) {
-  const role = (STATE.roles || []).find(r => r.id === ep.role_id);
-  return [role ? `<button type="button" onclick="selectRole('${esc(role.id)}')">${esc([role.title, role.organization].filter(Boolean).join(", "))}</button>` : "",
-    esc(shortPeriod(ep.period_label)), ep.status && ep.status !== "shipped" ? esc(ep.status[0].toUpperCase() + ep.status.slice(1)) : ""].filter(Boolean).join(" · ");
-}
-
 function renderStorySheet(ep) {
   const host = $("story-sheet"), form = STORY_MODE === "new" ? "new" : STORY_MODE === "edit" ? "edit:" + ep.id : "";
   if (form) {
@@ -2650,15 +1819,7 @@ function renderStorySheet(ep) {
     return;
   }
   host.dataset.form = "";
-  const byId = new Map(STATE.episodes.map(e => [e.id, e]));
-  const parent = ep.parent_episode_id ? byId.get(ep.parent_episode_id) : null;
-  const kids = (ep.sub_stories || []).map(c => byId.get(c.id) || c);
-  const signals = careerOf("signal").filter(n => n.episode_ids.includes(ep.id));
-  const tellings = careerOf("telling").filter(n => n.episode_ids.includes(ep.id));
-  const skills = [...new Set((ep.capabilities || []).map(c => typeof c === "string" ? c : c?.name).filter(Boolean))];
-  const known = new Map(careerSkills().map(s => [s.name.toLowerCase(), s.name]));
   const arts = ep.artifacts || [];
-  const fold = (key, title, n, body) => `<details class="fold" data-fold="${key}"><summary>${title} <span>${n}</span></summary><div class="fold-body">${body}</div></details>`;
   const visuals = `<div class="thumb-grid">${arts.map(a => `
     <div class="thumb">
       <button type="button" class="thumb-img" data-art="${esc(a.sha256)}" data-title="${esc(a.title || "Visual")}" aria-label="Enlarge ${esc(a.title || "visual")}"><img src="/api/artifact/${esc(a.sha256)}" alt="${esc(a.title)}" loading="lazy"></button>
@@ -2666,30 +1827,7 @@ function renderStorySheet(ep) {
       <label><input type="checkbox" ${a.share_l2 ? "checked" : ""} onchange="toggleArt('${esc(a.id)}', this.checked, null)"> Confidential-safe</label>
       <label><input type="checkbox" ${a.share_l3 ? "checked" : ""} onchange="toggleArt('${esc(a.id)}', null, this.checked)"> Public</label>
     </div>`).join("")}</div>`;
-
-  const folds = [ep.shared_credit_l1 ? fold("credit", "Shared credit", "", para(ep.shared_credit_l1)) : "",
-    (ep.limits || []).length ? fold("limits", "Limits", ep.limits.length, plainList(ep.limits)) : "",
-    (ep.questions || []).length ? fold("questions", "Open questions", ep.questions.length, plainList(ep.questions)) : "",
-    arts.length ? fold("visuals", "Visuals", arts.length, visuals) : "",
-    tellings.length ? fold("tellings", "Other tellings", tellings.length, tellings.map(tellingHTML).join("")) : ""].join("");
-
-  // Folds stay open across a save, so a change does not close the list it was made in.
-  const wasOpen = host.dataset.story === ep.id ? [...host.querySelectorAll(".fold[open]")].map(d => d.dataset.fold) : [];
-  host.innerHTML = `
-    ${parent ? `<button type="button" class="relay-parent-btn" onclick="selectStory('${esc(parent.id)}')"><span aria-hidden="true">↑</span>${esc(parent.title)}</button>` : ""}
-    <div class="sheet-head"><div><div class="sheet-meta">${storyMeta(ep)}</div><h3>${esc(ep.title)}</h3></div></div>
-    ${ep.outcome_l1 || signals.length ? part("Result", `${ep.outcome_l1 ? `<p class="story-outcome">${figures(ep.outcome_l1)}</p>` : ""}${
-      signals.map(n => `<p class="lead-with"><b>Lead with ${esc(n.title)}</b>${n.summary_l1 ? ` ${esc(n.summary_l1)}` : ""}</p>`).join("")}`) : ""}
-    ${ep.summary_l1 ? part("What happened", longText(ep.summary_l1)) : ""}
-    ${ep.context_l1 ? part("Context", longText(ep.context_l1)) : ""}
-    ${ep.contribution_l1 ? part("My part", longText(ep.contribution_l1)) : ""}
-    ${(ep.decisions || []).length ? part("Key decisions", numbered(ep.decisions)) : ""}
-    ${kids.length ? part("Supporting sub-stories &amp; tasks", `<ol class="thread-list">${kids.map(k => step(k)).join("")}</ol>
-      <button type="button" class="link-btn" style="margin-top:12px" onclick="startSubStory('${esc(ep.id)}')">${ICON.plus}Add a sub-story</button>`, kids.length) : ""}
-    ${skills.length ? part("Skills", `<div class="chips">${skills.map(s => `<button type="button" class="chip" data-thread-kind="skill" data-thread-id="${esc(known.get(s.trim().toLowerCase()) || s)}">${esc(s)}</button>`).join("")}</div>`) : ""}
-    ${folds ? `<div class="folds">${folds}</div>` : ""}`;
-  host.dataset.story = ep.id;
-  wasOpen.forEach(k => { const d = host.querySelector(`.fold[data-fold="${k}"]`); if (d) d.open = true; });
+  drawSheet(host, "story", ep.id, { folds: arts.length ? [["visuals", "Visuals", arts.length, visuals]] : [] });
 }
 $("story-sheet").addEventListener("click", (e) => {
   const art = e.target.closest("[data-art]");
@@ -3062,91 +2200,12 @@ function mountTermCheck(ep) {
   }).catch(() => {});
 }
 
-/* ===== STORIES: A ROLE, OR WHAT TIES SEVERAL STORIES TOGETHER ===== */
-const sheetHead = (meta, title, actions = "") => `<div class="sheet-head"><div><div class="sheet-meta">${esc(meta.filter(Boolean).join(" · "))}</div><h3>${esc(title)}</h3></div>${actions}</div>`;
-const topsOf = (eps) => { const ids = new Set(eps.map(e => e.id)); return eps.filter(e => !ids.has(e.parent_episode_id)); };
-const steps = (eps) => eps.length ? `<ol class="thread-list">${eps.map(ep => step(ep)).join("")}</ol>` : "";
-
-function renderRoleSheet() {
-  const host = $("role-sheet"), r = (STATE.roles || []).find(x => x.id === ACTIVE_ROLE_ID);
-  if (!r) { host.innerHTML = ""; return; }
-  const told = STATE.episodes.filter(e => e.role_id === r.id), tops = topsOf(told).sort(byStart), stats = r.portfolio_stats || [];
-  host.innerHTML = `
-    ${sheetHead(["Role", r.organization, shortPeriod(r.period_label), told.length ? plural(told.length, "story", "stories") : ""], r.title, `
-      <div class="row"><button class="btn secondary sm" type="button" onclick="editRole('${esc(r.id)}')">Edit</button>
-        <details class="more"><summary class="icon-btn" aria-label="More">${ICON.dots}</summary><div class="more-list">
-          <button type="button" onclick="startStoryForRole('${esc(r.id)}')">New story in this role</button>
-          <button type="button" onclick="delRole('${esc(r.id)}')">Remove role</button></div></details></div>`)}
-    ${r.summary_l1 ? `<p class="story-lead">${esc(r.summary_l1)}</p>` : ""}
-    ${stats.length ? part("Scale", `<ul class="plain">${stats.map(s => `<li>${figures(s)}</li>`).join("")}</ul>`) : ""}
-    ${r.scope_l2 ? part("Confidential-safe wording", para(r.scope_l2)) : ""}
-    ${tops.length ? part("Stories", steps(tops)) : ""}`;
-}
-
+/* ===== STORIES: A ROLE, WHAT TIES SEVERAL STORIES TOGETHER, OR THE RANKING ===== */
+const renderRoleSheet = () => drawSheet($("role-sheet"), "role", ACTIVE_ROLE_ID);
 function renderThreadSheet() {
   const host = $("thread-sheet"), { kind, id } = ACTIVE_THREAD || {};
-  const epsById = new Map(STATE.episodes.map(e => [e.id, e]));
   if (kind === "rank") return renderRank(host);
-  const chapterBody = (n) => {
-    const points = n.points.filter(x => x !== n.summary_l1), eps = n.episode_ids.map(e => epsById.get(e)).filter(Boolean);
-    return `
-      ${n.summary_l1 ? `<p>${esc(n.summary_l1)}</p>` : ""}
-      ${points.length ? plainList(points) : ""}
-      ${(n.tension_l1 || n.approach_l1) ? `<div class="callout-strip">
-        ${n.tension_l1 ? `<div><strong>Tension</strong>${esc(n.tension_l1)}</div>` : ""}
-        ${n.approach_l1 ? `<div><strong>Approach</strong>${esc(n.approach_l1)}</div>` : ""}</div>` : ""}
-      ${n.questions.length ? `<details class="thread-more"><summary>Open questions (${n.questions.length})</summary><ul>${n.questions.map(q => `<li>${esc(q)}</li>`).join("")}</ul></details>` : ""}
-      ${eps.length ? `<div class="thread-links">${eps.map(ep => `<button type="button" class="pill clickable" onclick="selectStory('${esc(ep.id)}')">${esc(ep.title)}</button>`).join("")}</div>` : ""}`;
-  };
-
-  if (kind === "theme") {
-    const t = careerThemes().find(x => x.id === id);
-    if (!t) return;
-    const eps = t.episode_ids.map(e => epsById.get(e)).filter(Boolean).sort(byStart), names = new Set(eps.map(ep => ep.id));
-    const yrs = eps.flatMap(ep => { const sp = careerSpan(ep); return sp ? [Math.floor(sp[0] / 12), Math.floor((sp[1] - 1) / 12)] : []; });
-    const range = yrs.length ? [...new Set([Math.min(...yrs), Math.max(...yrs)])].join("–") : "";
-    const skills = careerSkills().filter(sk => sk.uses.some(u => names.has(u.ep.id)));
-    const decisions = eps.flatMap(ep => (ep.decisions || []).map(d => ({ ep, d })));
-    const sources = new Set(eps.flatMap(ep => ep.source_refs || []));
-    host.innerHTML = `${sheetHead(["Theme", range, plural(eps.length, "story", "stories"), sources.size ? plural(sources.size, "source") : ""], t.title)}
-      ${t.summary_l1 ? `<p class="story-lead">${esc(t.summary_l1)}</p>` : ""}
-      ${eps.length ? part("Stories", steps(eps)) : ""}
-      ${skills.length ? part("Skills", `<div class="chips">${skills.map(sk => `<button type="button" class="chip" data-thread-kind="skill" data-thread-id="${esc(sk.name)}">${esc(sk.name)}</button>`).join("")}</div>`) : ""}
-      ${decisions.length ? `<div class="folds"><details class="fold"><summary>Key decisions <span>${decisions.length}</span></summary><div class="fold-body"><ul class="plain">${decisions.map(x =>
-        `<li><strong>${esc(x.ep.title)}:</strong> ${esc(x.d)}</li>`).join("")}</ul></div></details></div>` : ""}`;
-    return;
-  }
-  if (kind === "skill") {
-    const sk = careerSkills().find(x => x.name === id);
-    if (!sk) return;
-    const uses = [...sk.uses].sort((a, b) => byStart(a.ep, b.ep));
-    const notes = uses.flatMap(u => [u.cap.assistance, ...(u.cap.limits || [])].filter(Boolean).map(text => ({ ep: u.ep, text })));
-    host.innerHTML = `${sheetHead(["Skill", plural(uses.length, "story", "stories")], sk.name)}
-      <ol class="thread-list">${uses.map(u => step(u.ep, u.cap.application || u.ep.outcome_l1)).join("")}</ol>
-      ${notes.length ? `<div class="folds"><details class="fold"><summary>Help and limits <span>${notes.length}</span></summary><div class="fold-body"><ul class="plain">${notes.map(x =>
-        `<li><strong>${esc(x.ep.title)}:</strong> ${esc(x.text)}</li>`).join("")}</ul></div></details></div>` : ""}`;
-    return;
-  }
-  if (kind === "period") {
-    const n = careerChapters().find(x => x.id === id);
-    if (n) host.innerHTML = `${sheetHead(["Chapter", n.period_label], n.title)}<section class="chapter">${chapterBody(n)}</section>`;
-    return;
-  }
-  // A year or an era: what it was about, its chapters in order, then the stories that ran through it.
-  const era = kind === "era" ? careerEras().find(x => x.id === id) : null;
-  const span = era ? careerSpan(era) : [id * 12, (+id + 1) * 12];
-  const within = (sp) => !!sp && !!span && sp[0] < span[1] && sp[1] > span[0];
-  const leads = era ? [era] : careerEras().filter(n => within(careerSpan(n)));
-  const chapters = careerChapters().filter(n => within(careerSpan(n)));
-  const eps = STATE.episodes.filter(ep => within(careerSpan(ep))).sort(byStart);
-  const roles = (STATE.roles || []).filter(r => within(careerSpan(r)));
-  const srcs = span ? STATE.sources.filter(s => { const m = srcMonth(s.event_date); return m != null && m >= span[0] && m < span[1]; }).length : 0;
-  host.innerHTML = `${sheetHead([era ? eraWord(era) : "Year", era?.period_label, plural(eps.length, "story", "stories"), srcs ? plural(srcs, "source") : ""], era ? era.title : String(id))}
-    ${leads.map(n => `${era ? "" : `<h4 class="part-h">${esc(n.title)}</h4>`}${n.summary_l1 ? `<p class="story-lead">${esc(n.summary_l1)}</p>` : ""}${n.points.length ? plainList(n.points) : ""}`).join("")}
-    ${roles.length ? part("Roles", `<div class="chips">${roles.map(r => `<button type="button" class="chip" onclick="selectRole('${esc(r.id)}')">${esc([r.title, r.organization].filter(Boolean).join(", "))}</button>`).join("")}</div>`) : ""}
-    ${chapters.length ? part("Chapters", `<div class="chapters">${chapters.map(n => `<details class="fold"><summary><small>${esc(n.period_label)}</small>${esc(n.title)}</summary><div class="fold-body chapter">${chapterBody(n)}</div></details>`).join("")}</div>`) : ""}
-    ${eps.length ? part("Stories", steps(topsOf(eps))) : ""}
-    ${!chapters.length && !eps.length && !leads.length ? '<p class="meta">Nothing here yet</p>' : ""}`;
+  if (kind) drawSheet(host, kind, id);
 }
 
 const ARROW_UP = ic('<path d="M10 15.6V4.6M5.6 9L10 4.6 14.4 9"/>'), ARROW_DOWN = ic('<path d="M10 4.4v11M5.6 11L10 15.4 14.4 11"/>');
@@ -3522,13 +2581,6 @@ $("search-input").addEventListener("input", (e) => {
 });
 $("search-input").addEventListener("keydown", (e) => {
   if (e.key === "Enter" || e.key === "ArrowDown") { e.preventDefault(); $("sources-list").querySelector(".index-item")?.focus(); }
-});
-// Up and down move through a list; Enter opens what is focused.
-document.addEventListener("keydown", (e) => {
-  const at = (e.key === "ArrowDown" || e.key === "ArrowUp") && document.activeElement?.closest?.(".index-item");
-  if (!at) return;
-  const items = [...at.closest(".scroll").querySelectorAll(".index-item")], next = items[items.indexOf(at) + (e.key === "ArrowDown" ? 1 : -1)];
-  if (next) { e.preventDefault(); next.focus(); }
 });
 
 /* ===== SOURCES: ONE DOCUMENT ===== */

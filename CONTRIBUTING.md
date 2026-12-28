@@ -24,6 +24,7 @@ python tools/check_resume_policy.py /path/to/talent-intelligence /path/to/ai-sty
 
 - `v2/db.py`: the vault, tiers, gap check and leak checks.
 - `v2/server.py` and `v2/ui.html`: the local server and the Studio it serves.
+- `v2/views.js` and `v2/views.css`: the Career and Stories pages. The server sets them inside `ui.html`; other apps import them, so nothing in them may depend on the Studio. An app copies both files as they are, and sets its own look through the custom properties at the top of `views.css`. `views.js` opens with how to use them.
 - `v2/mcp_server.py`: the dual-mode MCP server (private L1 read/write + read-only L2/L3 for external websites and agents).
 - `v2/importers.py`, `v2/exporters.py`: getting material in (including automatic channel-quarter Slack digesting), and briefs, context packs, and nested `major_stories` JSON out.
 - `pyproject.toml`: zero-dependency Python packaging (`career-studio` and `career-context` commands).
