@@ -36,7 +36,7 @@ python -m v2.career setup --install claude-desktop
 # or:
 python -m v2.career setup --install cursor
 ```
-*(No MCP? Just open the Studio and upload PDFs, `.docx`, LinkedIn exports, Slack exports, or paste notes—or use the **Copy a chat prompt (no MCP)** button.)*
+*(No MCP? Just open the Studio and upload PDFs, `.docx`, LinkedIn exports, Slack exports, or paste notes—or use the **chat prompt (no MCP)** on Home.)*
 
 *(Optional editable install for short commands: `pip install -e .` gives you `career-studio` and `career-context`.)*
 
@@ -71,11 +71,11 @@ Replace `DB` with your vault path and `CURSOR` with the preceding page's `next_c
 
 Runs at **`http://127.0.0.1:8765/`** directly over your local SQLite file (always open the URL the launcher prints rather than opening `v2/ui.html` directly):
 
-- **Home:** the next round to run (**Go wider** or **Go deeper**, one click to copy), a figure tracing every source channel into the stories it became and on to what can be shared, and the open gaps with the depth score.
-- **Career:** what the vault understands about the career as a whole: your profile, a time map of roles, eras, chapters, every major story with its sub-stories and the source stream beneath them, then the roles, eras, themes and skills the work has been grouped into. Each one opens its stories.
-- **Stories:** the ranked list of major stories and their sub-stories, the story you are reading with its Private / Confidential-safe / Public versions as tabs, and the evidence beside it: which channels it rests on, when that material was written, and every verified quote. A quote opens the document it came from at the exact words.
+- **Home:** how many stories you have, how many can be shared, and the depth score in its four parts; point at a part to see what it counts and what would add to it. Then the **Go wider** and **Go deeper** prompts, each with the gaps it would close, and a figure tracing the source channels into the stories they became. **Copy setup** connects an assistant, with the Claude Code command, MCP JSON and a chat prompt beside it.
+- **Career:** what the vault understands about the career as a whole: your profile, then a timeline with your sources by channel in colour and your roles or major stories on the same years beneath it. Below that, what each year was about, and the themes that run through the stories. Each one opens its stories. Skills are listed on each story and theme.
+- **Stories:** the ranked list of major stories and their sub-stories, the story you are reading with its Private / Confidential-safe / Public versions as tabs, and the evidence beside it: which channels it rests on, and every verified quote. A quote opens the document it came from at the exact words.
 - **Share:** pick a version and a format (web page, résumé, forwardable summary, **AI context pack** or nested `major_stories` JSON) and see exactly what the reader gets, then copy or download it. The prompts to hand to an AI, the read-only `L2` MCP config and the blocked terms sit in the same panel. A version that still contains a blocked term is held back with a link to each place it appears.
-- **Sources:** every document by month and channel, search as you type over titles and full text (SQLite FTS5), inbox triage for unlinked material, file uploads (`.pdf`, `.docx`, `.md`, exports) dropped anywhere on the page, and the work-channel ledger.
+- **Sources:** every document by month and channel, each opening beside the list, search as you type over titles and full text (SQLite FTS5), inbox triage for unlinked material, file uploads (`.pdf`, `.docx`, `.md`, exports) dropped anywhere on the page, and the work-channel ledger.
 
 Press **Ctrl K** (**⌘K** on a Mac) or **/** anywhere to find a story, role, theme, skill, source or command. Every story, version, theme and source has its own address, so back, reload and bookmarks work.
 

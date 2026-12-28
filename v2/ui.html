@@ -21,6 +21,7 @@
   --muted: #5e6870;
   --line: #e2e5e8;
   --line-strong: #c2c9ce;
+  --bar-rest: #a9b2b9;
   --on-ink: #ffffff;
   --ink-hover: #2c343a;
   --good: #0b7048;
@@ -48,7 +49,7 @@
   --r: 8px;
   --r-lg: 14px;
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-move: cubic-bezier(0.77, 0, 0.175, 1);
+  --edge: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 2px rgba(16, 22, 28, 0.22);
   --sans: "Segoe UI Variable Text", -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
   --display: "Segoe UI Variable Display", -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
   --mono: "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -64,6 +65,7 @@ body.dark {
   --muted: #949ea7;
   --line: #22272c;
   --line-strong: #414a52;
+  --bar-rest: #59636c;
   --on-ink: #0d1012;
   --ink-hover: #d5dbe0;
   --good: #6fd6a4;
@@ -74,6 +76,7 @@ body.dark {
   --bad-bg: #401b19;
   --mark: #6a5310;
   --shade: 0, 0, 0;
+  --edge: inset 0 -1px 0 rgba(0, 0, 0, 0.16);
   --ch-slack: #5b7cf5;
   --ch-notion: #ea6a34;
   --ch-gdoc: #00a78c;
@@ -122,14 +125,14 @@ mark { background: var(--mark); color: var(--ink); border-radius: 2px; padding: 
 .brand-mark path { stroke-width: 3.2; }
 .owner { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
 .owner:not(:empty)::before { content: "/"; margin-right: 10px; color: var(--line-strong); }
-.bar nav { position: relative; align-self: stretch; display: flex; gap: 4px; }
+.bar nav { align-self: stretch; display: flex; gap: 4px; }
 .bar nav a {
-  display: inline-flex; align-items: center; padding: 0 12px; color: var(--muted); font-weight: 550; font-size: 0.9rem;
-  text-decoration: none; white-space: nowrap; transition: color 120ms ease;
+  position: relative; display: inline-flex; align-items: center; padding: 0 12px; color: var(--muted); font-weight: 550; font-size: 0.9rem;
+  text-decoration: none; white-space: nowrap;
 }
 .bar nav a:hover, .bar nav a.active { color: var(--ink); }
+.bar nav a.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--ink); }
 .bar nav a:focus-visible { outline-offset: -4px; border-radius: 10px; }
-.nav-glider { position: absolute; left: 0; bottom: -1px; height: 2px; background: var(--ink); opacity: 0; pointer-events: none; transition: transform 200ms var(--ease), width 200ms var(--ease); }
 .bar-end { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 .find-btn {
   display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 8px 0 11px; border: 1px solid var(--line-strong); border-radius: var(--r);
@@ -143,41 +146,64 @@ kbd { padding: 1px 6px; border-radius: 5px; background: var(--sunk); color: var(
 .ic { width: 18px; height: 18px; flex: none; display: block; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .ic * { transform-box: view-box; transform-origin: 10px 10px; transition: transform 200ms var(--ease), opacity 160ms ease; }
 .btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 0 15px;
-  border: 1px solid var(--ink); border-radius: var(--r); background: var(--ink); color: var(--on-ink);
-  font: 600 0.87rem/1.2 var(--sans); text-decoration: none; white-space: nowrap;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 120ms var(--ease);
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 40px; padding: 0 16px;
+  border: 1px solid transparent; border-radius: 10px; background: var(--ink); background-clip: padding-box; color: var(--on-ink); box-shadow: var(--edge);
+  font: 600 0.9rem/1.2 var(--sans); letter-spacing: -0.005em; text-decoration: none; white-space: nowrap;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 120ms ease, transform 100ms var(--ease);
 }
-.btn:hover { background: var(--ink-hover); border-color: var(--ink-hover); }
-.btn:active { transform: scale(0.98); }
-.btn.secondary { background: var(--paper); color: var(--ink); border-color: var(--line-strong); }
-.btn.secondary:hover { background: var(--sunk); border-color: var(--muted); }
-.btn.danger { background: none; color: var(--bad); border-color: transparent; }
+.btn:hover { background-color: var(--ink-hover); }
+/* Pressed, a button goes down and loses its edge */
+.btn:active { transform: translateY(1px); box-shadow: none; }
+.btn.secondary { background-color: var(--paper); background-clip: border-box; color: var(--ink); border-color: var(--line-strong); box-shadow: 0 1px 0 rgba(var(--shade), 0.05); }
+body.dark .btn.secondary { background-color: var(--sunk); }
+.btn.secondary:hover { background-color: var(--sunk); border-color: var(--muted); }
+body.dark .btn.secondary:hover { background-color: var(--hover); }
+.btn.danger { background: none; color: var(--bad); border-color: transparent; box-shadow: none; }
 .btn.danger:hover { background: var(--bad-bg); }
-.btn.solid-danger { background: var(--bad); border-color: var(--bad); color: var(--paper); }
-.btn.sm { min-height: 32px; padding: 0 11px; font-size: 0.82rem; }
-.btn.wide { width: 100%; min-height: 44px; }
+.btn.solid-danger { background: var(--bad); color: var(--paper); }
+.btn.sm { min-height: 34px; padding: 0 12px; border-radius: 9px; font-size: 0.84rem; }
+.btn.wide { width: 100%; }
 .btn[aria-disabled="true"], .btn:disabled { opacity: 0.4; pointer-events: none; }
-.btn .ic { width: 17px; height: 17px; }
+.btn .ic { width: 18px; height: 18px; }
+/* The button that hands over a prompt: its icon sits in a tile, which turns green once the prompt is copied */
+.btn.act { min-height: 52px; padding: 0 20px 0 7px; gap: 13px; border-radius: 13px; font-size: 0.97rem; }
+.btn.act .ic { width: 36px; height: 36px; padding: 9px; border-radius: 8px; background: color-mix(in srgb, currentColor 13%, transparent); transition: background-color 160ms ease, color 160ms ease; }
+.btn.act.secondary .ic { background: var(--sunk); }
+body.dark .btn.act.secondary .ic { background: var(--hover); }
+.btn.act.done .ic { background: var(--good-bg); color: var(--good); }
+/* One button with its alternatives beside it */
+.btn-split { display: flex; flex: none; }
+.btn-split > .btn { border-radius: 10px 0 0 10px; }
+.btn-split summary.btn { width: 38px; padding: 0; margin-left: -1px; border-radius: 0 10px 10px 0; list-style: none; cursor: pointer; }
+.btn-split summary::-webkit-details-marker { display: none; }
+.btn-split :is(.btn:hover, .btn:focus-visible) { position: relative; z-index: 1; }
+.btn-split details[open] > summary .ic { transform: rotate(180deg); }
+.btn-split summary .ic { width: 16px; height: 16px; transition: transform 200ms var(--ease); }
 .icon-btn { display: inline-grid; place-items: center; width: 36px; height: 36px; flex: none; padding: 0; border: 0; border-radius: var(--r); background: none; color: var(--muted); list-style: none; cursor: pointer; transition: background-color 120ms ease, color 120ms ease; }
 .icon-btn:hover, details[open] > .icon-btn { background: var(--hover); color: var(--ink); }
 .icon-btn:active .ic { transform: scale(0.9); }
 .icon-btn::-webkit-details-marker { display: none; }
 .link-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--ink); font: 600 0.86rem/1.3 var(--sans); text-align: left; text-decoration: underline; text-decoration-color: var(--line-strong); text-decoration-thickness: 1px; text-underline-offset: 4px; transition: text-decoration-color 120ms ease; }
 .link-btn:hover { text-decoration-color: currentColor; }
+/* A link is underlined; a button that only does something small is not, and answers with a ground */
+button.link-btn { margin: 0 -10px; padding: 0 10px; border-radius: var(--r); text-decoration: none; transition: background-color 120ms ease; }
+button.link-btn:hover { background: var(--hover); }
+.link-btn .ic { width: 16px; height: 16px; }
 .row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .split { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; }
 
 /* An icon answers the pointer with what its button is about to do */
 @media (hover: hover) {
   .btn:hover .i-front { transform: translate(1.5px, 1.5px); }
-  .btn:hover .i-drop { transform: translateY(1.8px); }
+  .btn:hover :is(.i-drop, .i-chev) { transform: translateY(1.8px); }
   .btn:hover .i-plus, .icon-btn:hover .i-plus { transform: rotate(90deg); }
   .btn:hover .i-out { transform: translate(1.5px, -1.5px); }
   .find-btn:hover .i-lens { transform: translate(-0.8px, -0.8px) scale(1.06); }
   .icon-btn:hover .i-dot1 { transform: translateX(-1.4px); }
   .icon-btn:hover .i-dot3 { transform: translateX(1.4px); }
   .icon-btn:hover .i-x { transform: rotate(90deg); }
+  .icon-btn:hover .i-prev { transform: translateX(-1.6px); }
+  .icon-btn:hover .i-next { transform: translateX(1.6px); }
   .brand a:hover .brand-mark circle { transform: translateX(2px); }
 }
 .brand-mark circle { transition: transform 200ms var(--ease); }
@@ -197,23 +223,26 @@ kbd { padding: 1px 6px; border-radius: 5px; background: var(--sunk); color: var(
 .i-sun, body.dark .i-moon { opacity: 0; transform: rotate(-60deg) scale(0.6); }
 body.dark .i-sun { opacity: 1; transform: none; }
 
-.seg { position: relative; isolation: isolate; display: inline-grid; grid-auto-flow: column; grid-auto-columns: auto; padding: 3px; border-radius: 9px; background: var(--sunk); }
+.seg { position: relative; isolation: isolate; display: inline-grid; grid-auto-flow: column; grid-auto-columns: auto; padding: 3px; border-radius: 11px; background: var(--sunk); }
 .seg.full { display: grid; grid-auto-columns: 1fr; }
-.seg-thumb { position: absolute; z-index: 0; top: 3px; bottom: 3px; left: 0; border-radius: 6px; background: var(--paper); box-shadow: 0 0 0 1px var(--line-strong); transition: transform 200ms var(--ease), width 200ms var(--ease); pointer-events: none; opacity: 0; }
+.seg-thumb { position: absolute; z-index: 0; top: 3px; bottom: 3px; left: 0; border-radius: 8px; background: var(--paper); box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px rgba(var(--shade), 0.08); transition: transform 140ms var(--ease), width 140ms var(--ease); pointer-events: none; opacity: 0; }
 body.dark .seg-thumb { background: var(--hover); }
-.seg button { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 0 13px; border: 0; border-radius: 6px; background: none; color: var(--muted); font: 600 0.84rem/1.2 var(--sans); white-space: nowrap; transition: color 120ms ease; }
+.seg button { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 0 15px; border: 0; border-radius: 8px; background: none; color: var(--muted); font: 600 0.86rem/1.2 var(--sans); white-space: nowrap; transition: color 120ms ease; }
 .seg button:hover, .seg button.active { color: var(--ink); }
 .seg button span { font-weight: 450; color: var(--muted); font-variant-numeric: tabular-nums; }
-.seg button .flag { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
-.seg button .flag.bad { background: var(--bad); }
+.seg button .flag { font: 600 0.75rem/1 var(--sans); color: var(--warn); }
+.seg button .flag.bad { color: var(--bad); }
 
 .more { position: relative; }
 .more-list {
   position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; min-width: 236px; padding: 6px; display: grid;
   background: var(--paper); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: 0 16px 40px rgba(var(--shade), 0.16);
 }
-.more-list :is(button, a) { display: flex; align-items: center; min-height: 38px; padding: 0 11px; border: 0; border-radius: 7px; background: none; font: 500 0.88rem/1.2 var(--sans); text-align: left; text-decoration: none; white-space: nowrap; }
+.more-list :is(button, a) { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 40px; padding: 0 11px; border: 0; border-radius: 7px; background: none; font: 500 0.88rem/1.2 var(--sans); text-align: left; text-decoration: none; white-space: nowrap; }
 .more-list :is(button, a):hover { background: var(--sunk); }
+.more-list .ic { width: 16px; height: 16px; color: var(--muted); }
+.more-list .i-check { opacity: 0; }
+.more-list :hover > .ic { color: var(--ink); }
 .more-list :is(button, a):focus-visible { outline-offset: -2px; }
 @media (prefers-reduced-motion: no-preference) { .more[open] > .more-list { animation: pop 160ms var(--ease); transform-origin: 100% 0; } }
 @keyframes pop { from { opacity: 0; transform: scale(0.97) translateY(-3px); } }
@@ -222,6 +251,7 @@ input:not([type="checkbox"]):not([type="radio"]), textarea, select {
   width: 100%; min-width: 0; min-height: 40px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--r);
   background: var(--paper); color: var(--ink); font-size: 0.92rem; transition: border-color 120ms ease;
 }
+select { appearance: none; padding-right: 34px; text-overflow: ellipsis; cursor: pointer; background-repeat: no-repeat; background-position: right 11px center; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23808a92' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 4l4 4 4-4'/%3E%3C/svg%3E"); }
 textarea { min-height: 4.6lh; max-height: 22lh; line-height: 1.55; resize: vertical; field-sizing: content; }
 :is(input, textarea, select):hover { border-color: var(--muted); }
 :is(input, textarea, select):focus { outline: 2px solid var(--ink); outline-offset: -1px; border-color: var(--ink); }
@@ -245,65 +275,83 @@ label, .field-label { display: block; margin: 14px 0 5px; font-size: 0.83rem; fo
 .chips { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
 
 .fold { border-top: 1px solid var(--line); }
-.fold > summary { display: flex; align-items: center; gap: 8px; min-height: 50px; cursor: pointer; list-style: none; font-weight: 600; font-size: 0.93rem; }
+.fold > summary { display: flex; align-items: center; gap: 8px; min-height: 60px; cursor: pointer; list-style: none; font-weight: 600; font-size: 0.93rem; }
 .fold > summary::-webkit-details-marker { display: none; }
-.fold > summary::after, .gap > summary::after, .chan-fold > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: -3px 4px 0 auto; border: solid var(--muted); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); transition: transform 200ms var(--ease), border-color 120ms ease; }
-.fold[open] > summary::after, .gap[open] > summary::after, .chan-fold[open] > summary::after { transform: translateY(4px) rotate(225deg); }
-.fold > summary:hover::after, .gap > summary:hover::after { border-color: var(--ink); }
+.fold > summary::after, .chan-fold > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: -3px 4px 0 auto; border: solid var(--muted); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); transition: transform 200ms var(--ease), border-color 120ms ease; }
+.fold[open] > summary::after, .chan-fold[open] > summary::after { transform: translateY(4px) rotate(225deg); }
+.fold > summary:hover::after { border-color: var(--ink); }
 .fold > summary span { font-weight: 450; color: var(--muted); font-variant-numeric: tabular-nums; }
 .fold > .fold-body { padding: 0 0 20px; }
-.folds { margin-top: 34px; border-bottom: 1px solid var(--line); }
+.folds { margin-top: 56px; border-bottom: 1px solid var(--line); }
 
 /* ===== PLACES ===== */
-.page { max-width: 1480px; margin: 0 auto; padding: 32px clamp(16px, 2.6vw, 40px) 72px; }
+.page { max-width: 1136px; margin: 0 auto; padding: 64px clamp(16px, 4.4vw, 48px) 128px; }
+.block { margin-top: 96px; }
+.block > h3, .block-head h3 { font-size: 1.35rem; letter-spacing: -0.025em; }
+.block > h3 { margin-bottom: 20px; }
+.block-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px 24px; margin-bottom: 28px; }
+/* Long text shows its opening lines until it is asked for in full */
+.long { --lines: 4; }
+.long.clamp > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines); overflow: hidden; }
+.long > .link-btn { margin-top: 8px; }
 .offline-note { margin: 18px 20px; font-size: 0.92rem; }
 .offline-note code { font: 0.86rem var(--mono); }
 .page-empty { padding: 64px 20px; text-align: center; color: var(--muted); }
 
-/* ===== HOME: one figure of the whole vault, and the one thing to do next ===== */
-.home-grid { display: grid; grid-template: "flow next" auto "flow thin" 1fr / minmax(0, 1fr) 340px; column-gap: clamp(32px, 4vw, 64px); align-items: start; }
+/* ===== HOME: where things stand, the two ways to improve them, and where the stories come from ===== */
 .home-loading { visibility: hidden; }
-.flow { grid-area: flow; }
-.thin { grid-area: thin; }
-.next { grid-area: next; display: grid; gap: 14px; }
-.next-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.next-head h2 { font-size: 1.6rem; letter-spacing: -0.025em; }
-.next #round-progress { margin-top: -8px; color: var(--ink-2); }
-.starter { display: grid; justify-items: start; gap: 2px; }
-.phase-rail { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 6px; margin: 4px 0 0; padding: 0; list-style: none; font-size: 0.76rem; color: var(--muted); }
-.phase-rail:empty { display: none; }
-.phase-rail li { display: grid; gap: 7px; }
-.phase-rail li::before { content: ""; height: 3px; border-radius: 2px; background: var(--line-strong); opacity: 0.6; }
-.phase-rail li.done::before, .phase-rail li.now::before { background: var(--ink); opacity: 1; }
-.phase-rail li.now { color: var(--ink); font-weight: 650; }
-.depth { margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--line); }
-.depth h3 { display: flex; align-items: baseline; justify-content: space-between; font-size: 0.93rem; letter-spacing: 0; }
-.depth h3 b { font-weight: 600; font-variant-numeric: tabular-nums; }
-.depth h3 small, .depth-val small { font-size: 0.84rem; font-weight: 450; color: var(--muted); }
-#depth-pillars { display: grid; gap: 8px; margin-top: 12px; }
-.depth-bar { display: grid; grid-template-columns: 8.2rem minmax(0, 1fr) 3rem; align-items: center; gap: 10px; font-size: 0.83rem; color: var(--ink-2); }
-.depth-val { text-align: right; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
-.depth-track { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
-.depth-track i { display: block; height: 100%; border-radius: 2px; background: var(--ink); }
-.gap-list { border-bottom: 1px solid var(--line); margin-top: 20px; }
-.gap { border-top: 1px solid var(--line); }
-.gap > summary { display: flex; align-items: center; gap: 10px; padding: 11px 0; cursor: pointer; list-style: none; font-size: 0.88rem; font-weight: 550; line-height: 1.35; }
-.gap > summary::-webkit-details-marker { display: none; }
-.gap > div { padding: 0 0 12px 17px; }
-.gap p { font-size: 0.86rem; line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+.home-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.home-lead { max-width: 28ch; font-size: clamp(2rem, 4.6vw, 3.1rem); line-height: 1.1; letter-spacing: -0.04em; text-wrap: balance; }
+.home-lead a { text-decoration: none; }
+.home-lead a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.home-lead span { display: block; color: var(--muted); }
+.rounds:empty { display: none; }
+.home-go { margin-top: 28px; }
+.starter { display: grid; justify-items: start; gap: 4px; margin-top: 32px; }
+.starter .btn { margin-bottom: 10px; }
+.rounds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px clamp(40px, 7vw, 88px); margin-top: 88px; }
+.round h3 { font-size: 1.35rem; letter-spacing: -0.025em; }
+.round .act { margin-top: 20px; }
+.gaps { list-style: none; margin: 26px 0 0; padding: 0; }
+.gaps li { border-top: 1px solid var(--line); }
+.gaps a { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; padding: 8px 0; font-size: 0.95rem; line-height: 1.4; text-decoration: none; }
+.gaps .ic { width: 16px; height: 16px; color: var(--muted); transition: transform 160ms var(--ease), color 120ms ease; }
+.gaps a:hover .ic { color: var(--ink); transform: translateX(2px); }
+.gaps-more > summary { min-height: 48px; display: flex; align-items: center; border-top: 1px solid var(--line); cursor: pointer; list-style: none; font-size: 0.9rem; color: var(--muted); }
+.gaps-more > summary::-webkit-details-marker { display: none; }
+.gaps-more > summary:hover { color: var(--ink); }
+.gaps-more[open] > summary { display: none; }
+.gaps-more .gaps { margin: 0; }
+/* One bar of 100 points in its four parts. What a part counts, and what would add to it, opens under it. */
+.score { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: stretch; gap: 24px clamp(32px, 5vw, 64px); margin-top: 64px; }
+.score-parts { display: grid; grid-template-columns: 25fr 30fr 20fr 25fr; gap: 4px; }
+.score-part { position: relative; min-width: 0; }
+.score-part > button { display: grid; width: 100%; gap: 4px; padding: 10px 0 8px; border: 0; background: none; text-align: left; cursor: help; }
+.score-part:first-child .score-bar { border-radius: 6px 0 0 6px; }
+.score-part:last-child .score-bar { border-radius: 0 6px 6px 0; }
+.score-bar { height: 12px; margin-bottom: 10px; background: var(--hover); overflow: hidden; transition: opacity 160ms ease; }
+.score-bar i { display: block; height: 100%; background: var(--ink); }
+.score-parts:has(.score-part:hover) .score-part:not(:hover) .score-bar { opacity: 0.35; }
+.score-part b { font-weight: 550; font-size: 0.95rem; line-height: 1.3; }
+.score-part small { font-size: 0.88rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.score-total > button { width: auto; padding: 0; gap: 12px; }
+.score-total strong { font: 600 3.4rem/0.86 var(--display); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.score-tip {
+  position: absolute; z-index: 40; left: 0; top: 100%; width: max-content; max-width: min(320px, calc(100vw - 40px)); padding: 16px 18px 18px; border: 1px solid var(--line-strong); border-radius: 12px;
+  margin-top: 6px; background: var(--paper); box-shadow: 0 16px 40px rgba(var(--shade), 0.16); font-size: 0.92rem; line-height: 1.5; visibility: hidden; opacity: 0; transition: opacity 120ms ease, visibility 120ms;
+}
+.score-part.end .score-tip { left: auto; right: 0; }
+.score-part:not(.shut):is(:hover, .on, :has(:focus-visible)) .score-tip { visibility: visible; opacity: 1; }
+.score-tip::before { content: ""; position: absolute; inset: -8px 0 100%; }
+.score-tip p { color: var(--ink-2); }
+.score-tip h4 { margin-top: 14px; font: 600 0.92rem/1.4 var(--sans); }
+.score-tip ul { margin: 4px 0 0; padding: 0; list-style: none; }
+.score-tip li { padding: 5px 0; border-top: 1px solid var(--line); }
+.score-tip li:first-child { border-top: 0; }
 .dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--line-strong); }
 .dot.warn { background: var(--ch-github); }
-.dot.bad { background: var(--bad); }
 
 .flow { position: relative; min-width: 0; }
-.flow-heads { position: relative; height: 92px; }
-.flow-head { position: absolute; top: 0; display: grid; gap: 3px; text-decoration: none; white-space: nowrap; }
-.flow-head b { font: 600 clamp(2.1rem, 3.2vw, 2.9rem)/1 var(--display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
-.flow-head span { font-size: 0.86rem; color: var(--muted); transition: color 120ms ease; }
-.flow-head:hover span { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
-.flow-head.gate { justify-items: center; transform: translateX(-50%); padding-top: 14px; }
-.flow-head.gate b { font-size: 1.5rem; letter-spacing: -0.03em; line-height: 1.35; }
-.flow-head.gate b small { font-size: 0.68em; font-weight: 450; letter-spacing: 0; color: var(--muted); }
 .flow-body { position: relative; }
 .flow-svg { display: block; width: 100%; overflow: visible; }
 .flow-labels { position: absolute; inset: 0; pointer-events: none; }
@@ -313,124 +361,100 @@ label, .field-label { display: block; margin: 14px 0 5px; font-size: 0.83rem; fo
 .flow.tracing .rib { opacity: 0.07; }
 .flow.tracing .rib.on { opacity: 0.86; }
 .rib.line { fill: none; stroke: var(--line-strong); stroke-width: 1.4; opacity: 1; pointer-events: none; }
-.cbar, .sbar, .flow-ch, .flow-st, .flow-mk { transition: opacity 200ms ease; }
+.cbar, .sbar, .flow-ch, .flow-st { transition: opacity 200ms ease; }
 .sbar { fill: var(--ink); }
 .sbar.loose { fill: none; stroke: var(--muted); stroke-dasharray: 2 2.5; }
 .ghost .cbar, .ghost .sbar { fill: var(--line-strong); }
 .flow.tracing :is(.cbar, .sbar):not(.on) { opacity: 0.2; }
-.flow.tracing :is(.flow-ch, .flow-st, .flow-mk):not(.on) { opacity: 0.32; }
-.lead { stroke: var(--line-strong); stroke-width: 1.4; stroke-dasharray: 0.1 6; stroke-linecap: round; }
+.flow.tracing :is(.flow-ch, .flow-st):not(.on) { opacity: 0.32; }
 .sk { fill: var(--line); }
 .flow-ch, .flow-st { padding: 0; border: 0; background: none; text-align: left; }
-.flow-ch { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; transform: translateY(-50%); font-size: 0.88rem; font-weight: 600; line-height: 1.2; white-space: nowrap; }
-.flow-ch i { font-style: normal; font-weight: 450; font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.flow-st { display: grid; align-content: center; gap: 3px; transform: translateY(-50%); }
-.flow-st b { font: 600 0.96rem/1.28 var(--sans); letter-spacing: -0.008em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-wrap: pretty; }
-.flow-st small { font-size: 0.8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.flow-st.loose b { color: var(--warn); }
+.flow-ch { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; padding: 3px 0; transform: translateY(-50%); font-size: 0.95rem; font-weight: 550; line-height: 1.2; white-space: nowrap; }
+.flow-ch i { font-style: normal; font-weight: 450; font-size: 0.88rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.flow-st { display: grid; align-content: center; gap: 3px; min-height: 40px; transform: translateY(-50%); }
+.flow-st b { font: 550 0.98rem/1.34 var(--sans); letter-spacing: -0.008em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-wrap: pretty; }
+.flow-st small { font-size: 0.86rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flow-st em { font-style: normal; font-weight: 600; color: var(--warn); }
+.flow-st em.bad { color: var(--bad); }
 :is(.flow-ch, .flow-st b):hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .ghost .flow-ch { color: var(--muted); }
-.flow-mk { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; transform: translate(-50%, -50%); }
-.flow-mk i { width: 10px; height: 10px; border-radius: 50%; background: var(--ink); transition: transform 160ms var(--ease); }
-.flow-mk:hover i { transform: scale(1.35); }
-.flow-mk.missing i { background: none; border: 1.6px solid var(--muted); opacity: 0.7; }
-.flow-mk.stale i { background: none; border: 2px solid var(--warn); }
-.flow-mk.part i { background: linear-gradient(90deg, var(--ink) 50%, transparent 50%); border: 1.6px solid var(--ink); }
-.flow-mk.blocked i { background: var(--bad); box-shadow: 0 0 0 3px var(--bad-bg); }
 .flow-n { transform: translateY(-50%); padding: 0 5px; border-radius: 4px; background: var(--ground); font-size: 0.76rem; font-weight: 650; font-variant-numeric: tabular-nums; pointer-events: none !important; }
 .flow-n.end { transform: translate(-100%, -50%); }
 @media (prefers-reduced-motion: no-preference) {
   .flow.play .rib { animation: wipe 1000ms var(--ease) both; animation-delay: calc(60ms + var(--i, 0) * 36ms); }
-  .flow.play .sbar, .flow.play .flow-st, .flow.play .lead, .flow.play .flow-mk { animation: fade 380ms ease both; animation-delay: calc(460ms + var(--i, 0) * 36ms); }
+  .flow.play .sbar, .flow.play .flow-st { animation: fade 380ms ease both; animation-delay: calc(460ms + var(--i, 0) * 36ms); }
 }
 @keyframes wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 @keyframes fade { from { opacity: 0; } }
 
 /* ===== CAREER ===== */
-.who { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px clamp(28px, 5vw, 80px); padding-right: 52px; }
+.who { position: relative; padding-right: 60px; }
 .who .more { position: absolute; right: 0; top: 0; }
-.who h2 { font-size: clamp(2.1rem, 4vw, 3.3rem); line-height: 1.02; letter-spacing: -0.045em; text-wrap: balance; overflow-wrap: anywhere; }
-.who-line { margin-top: 14px; max-width: 34ch; font-size: 1.1rem; line-height: 1.4; color: var(--ink-2); text-wrap: pretty; }
-.who-text p { max-width: 74ch; font-size: 1rem; line-height: 1.65; white-space: pre-line; }
-.who-text.clamp p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
-.who-text .link-btn { margin-top: 6px; }
-.cmap { margin-top: 48px; }
+.who h2 { font-size: clamp(2.3rem, 5vw, 3.6rem); line-height: 1.02; letter-spacing: -0.045em; text-wrap: balance; overflow-wrap: anywhere; }
+.who-line { margin-top: 16px; max-width: 44ch; font-size: 1.3rem; line-height: 1.4; color: var(--ink-2); text-wrap: pretty; }
+.who-text { --lines: 3; margin-top: 28px; max-width: 72ch; }
+.who-text p { font-size: 1rem; line-height: 1.7; white-space: pre-line; color: var(--ink-2); }
 .cmap:empty { display: none; }
-.cm-grid { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(8rem, 19rem) minmax(0, 1fr); column-gap: 24px; row-gap: 6px; align-items: center; }
-.cm-rules { grid-column: 2; grid-row: 1 / span var(--n); align-self: stretch; position: relative; z-index: -1; pointer-events: none; }
+.cm-grid { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(9rem, 32%) minmax(0, 1fr); column-gap: 36px; }
+.cm-rules { grid-column: 2; grid-row: 1 / span var(--n); position: relative; z-index: -1; pointer-events: none; }
 .cm-rules i { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
-.cm-cell-label { grid-column: 1; grid-row: var(--row); min-width: 0; }
-.cm-cell-track { grid-column: 2; grid-row: var(--row); min-width: 0; }
-.cm-cell-label.brk, .cm-cell-track.brk { margin-top: 18px; }
-.cm-label { display: block; font-size: 0.83rem; line-height: 1.35; color: var(--muted); font-variant-numeric: tabular-nums; }
-button.cm-label { width: 100%; padding: 3px 0; border: 0; background: none; color: var(--ink); font-weight: 550; font-size: 0.86rem; text-align: left; text-wrap: pretty; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-button.cm-label:hover { text-decoration: underline; text-underline-offset: 3px; }
-a.cm-label { text-decoration: none; }
-a.cm-label:hover { text-decoration: underline; text-underline-offset: 3px; }
-.cm-label.strong { font-weight: 600; font-size: 0.9rem; color: var(--ink); }
-.cm-track { position: relative; }
-.cm-role, .cm-era { container-type: inline-size; position: absolute; padding: 0 9px; border: 0; background: none; text-align: left; white-space: nowrap; overflow: hidden; }
-.cm-role { height: 28px; font: 600 0.8rem/28px var(--sans); }
-.cm-era { padding: 5px 9px; color: var(--ink-2); font: 500 0.78rem/17px var(--sans); white-space: normal; }
-.cm-role > b, .cm-era > b { position: absolute; inset: 0; border-radius: 6px; transition: background-color 120ms ease, box-shadow 120ms ease; }
-.cm-role > b { background: color-mix(in srgb, var(--line-strong) 58%, var(--ground)); }
-.cm-role.current { color: var(--on-ink); }
-.cm-role.current > b { background: var(--ink); }
-.cm-era > b { box-shadow: inset 0 0 0 1px var(--line-strong); }
-.cm-role:hover > b { background: var(--line-strong); }
-.cm-role.current:hover > b { background: var(--ink-hover); }
-.cm-era:hover > b { box-shadow: inset 0 0 0 1.5px var(--ink); }
-.cm-role > span, .cm-era > span { position: relative; display: block; overflow: hidden; text-overflow: ellipsis; }
-.cm-era > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
-.cm-role i { font-style: normal; font-weight: 450; opacity: 0.72; }
-@container (max-width: 56px) {
-  .cm-role > span, .cm-era > span { display: none; }
-  .cm-role > b { inset: 10px 0; border-radius: 4px; background: var(--line-strong); }
-  .cm-era > b { inset: calc(50% - 4px) 0; border-radius: 4px; }
-}
-.cm-role.before, .cm-role.after { overflow: visible; color: var(--ink); }
-.cm-role.before > b, .cm-role.after > b { inset: 0; border-radius: 6px; }
-.cm-role.after > b, .cm-role.before > b { background: color-mix(in srgb, var(--line-strong) 58%, var(--ground)); }
-.cm-role.bare i { display: none; }
-.cm-role.current.before > b, .cm-role.current.after > b { background: var(--ink); }
-.cm-role.before > span, .cm-role.after > span { position: absolute; top: 0; display: block; width: max-content; overflow: visible; }
-.cm-role.after > span { left: calc(100% + 8px); }
-.cm-role.before > span { right: calc(100% + 8px); }
-.cm-chap { position: absolute; height: 6px; padding: 0; border: 0; border-radius: 3px; background: var(--line-strong); }
-.cm-chap::before { content: ""; position: absolute; inset: -5px 0; }
-.cm-chap:hover, .cm-chap:focus-visible { background: var(--ink); }
-.cm-band { position: absolute; top: 0; bottom: 0; padding: 0; border: 0; border-radius: 6px; background: var(--sunk); transition: background-color 120ms ease; }
-.cm-band:hover, .cm-cell-label:hover + .cm-cell-track .cm-band { background: var(--hover); }
-.cm-bar { position: absolute; height: 6px; min-width: 6px; padding: 0; border: 0; border-radius: 3px; background: var(--ink); opacity: 0.5; transition: opacity 120ms ease; }
-.cm-bar::before { content: ""; position: absolute; inset: -2px 0; }
-.cm-bar:hover, .cm-bar:focus-visible, .cm-bar.own { opacity: 1; }
-.cm-stream svg { display: block; width: 100%; height: 132px; overflow: visible; }
-.cm-stream path { opacity: 0.88; }
+.cm-row { grid-column: 1 / -1; grid-row: var(--row); display: grid; grid-template-columns: subgrid; align-items: center; min-width: 0; }
+.cm-line { min-height: 68px; padding: 12px 0; text-decoration: none; }
+.cm-name { display: grid; gap: 3px; min-width: 0; }
+.cm-name b { font-weight: 550; font-size: 1rem; line-height: 1.34; text-wrap: pretty; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.cm-name small { font-size: 0.88rem; line-height: 1.4; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cm-name .cm-date { display: none; }
+.cm-line:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.cm-track { position: relative; min-width: 0; }
+.cm-line .cm-track { height: 22px; }
+.cm-bar { position: absolute; top: 0; bottom: 0; min-width: 8px; border-radius: 5px; background: var(--bar-rest); transition: background-color 120ms ease; }
+.cm-line.now .cm-bar, .cm-line:hover .cm-bar { background: var(--ink); }
+.cm-when { position: absolute; top: 0; padding: 0 4px; margin: 0 -4px; background: var(--ground); font-size: 0.86rem; line-height: 22px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cm-when.in { background: none; color: var(--ink); font-weight: 550; }
+:is(.cm-line.now, .cm-line:hover) .cm-when.in { color: var(--on-ink); }
+.cm-rows { display: contents; }
+.cm-top { align-items: stretch; margin-bottom: 12px; }
+.cm-side { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 24px; min-width: 0; }
+.cm-side .seg:first-child { margin-top: auto; }
+.cm-stream svg { display: block; width: 100%; height: 280px; overflow: visible; }
+.cm-stream path { opacity: 0.92; transition: opacity 160ms ease; }
+.cm-stream path.off { opacity: 0.12; }
 .cm-stream rect { fill: transparent; }
 .cm-stream rect:hover { fill: var(--ink); opacity: 0.08; }
-.cm-axis { height: 30px; border-top: 1px solid var(--ink); }
-.cm-year { position: absolute; top: 0; bottom: 0; padding: 0 0 0 7px; border: 0; background: none; color: var(--ink-2); font: 600 0.8rem/30px var(--sans); font-variant-numeric: tabular-nums; text-align: left; white-space: nowrap; overflow: hidden; }
+.cm-axis { height: 40px; }
+.cm-stream + .cm-axis { border-top: 1px solid var(--line-strong); }
+.cm-year { position: absolute; top: 0; bottom: 0; padding: 0 0 0 8px; border: 0; background: none; color: var(--muted); font: 550 0.88rem/40px var(--sans); font-variant-numeric: tabular-nums; text-align: left; white-space: nowrap; overflow: hidden; }
 button.cm-year:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-.cm-cell-track.ax { margin: -6px 0 10px; }
-.stream-key { display: flex; flex-wrap: wrap; gap: 3px 14px; margin: 8px 0 6px; }
-.key { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--ink-2); white-space: nowrap; }
-.sw { width: 9px; height: 9px; flex: none; border-radius: 2.5px; background: var(--c); }
+.stream-key { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.2rem, 1fr)); gap: 0 16px; width: 100%; }
+.stream-key .meta { grid-column: 1 / -1; margin-top: 8px; }
+.key { display: inline-flex; align-items: center; gap: 9px; min-height: 30px; font-size: 0.92rem; color: var(--ink-2); white-space: nowrap; text-decoration: none; }
+.key:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.sw { width: 10px; height: 10px; flex: none; border-radius: 3px; background: var(--c); }
 
-.lenses { margin-top: 60px; }
-.lenses:empty { display: none; }
-.lens-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 44px clamp(28px, 4vw, 56px); align-items: start; }
-.lens h3 { padding-bottom: 10px; border-bottom: 1px solid var(--ink); font-size: 1rem; }
-.lens h3 span { font-weight: 450; color: var(--muted); font-variant-numeric: tabular-nums; }
-.lens ul { list-style: none; margin: 0; padding: 0; }
-.lens-cols + .lens { margin-top: 48px; }
-.lens .chips { padding-top: 16px; }
-.chips:not(.all) .extra { display: none; }
+.yr { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) auto; align-items: baseline; gap: 6px 24px; padding: 20px 0; border-top: 1px solid var(--line); text-decoration: none; }
+.yr time { font: 600 1.35rem/1.2 var(--display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.yr b { font-weight: 500; font-size: 1.05rem; line-height: 1.4; text-wrap: pretty; }
+.yr small, .theme small { font-size: 0.88rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+:is(.yr, .theme):hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.strip { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(250px, 31%, 360px); margin: 0; padding: 0; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; }
+.strip::-webkit-scrollbar { display: none; }
+.strip.more-right { mask-image: linear-gradient(90deg, #000 calc(100% - 72px), transparent); }
+.strip.more-left { mask-image: linear-gradient(90deg, transparent, #000 20px); }
+.strip.more-left.more-right { mask-image: linear-gradient(90deg, transparent, #000 20px calc(100% - 72px), transparent); }
+.strip > li { display: grid; scroll-snap-align: start; border-left: 1px solid var(--line); }
+.strip-go { display: flex; gap: 4px; }
+.strip-go[hidden] { display: none; }
+.strip-go .icon-btn:disabled { opacity: 0.35; pointer-events: none; }
+.theme { display: grid; grid-template-rows: auto 1fr auto; gap: 12px; padding: 4px 28px 8px 22px; text-decoration: none; }
+.theme:focus-visible { outline-offset: -3px; }
+.theme b { font-weight: 600; font-size: 1.12rem; line-height: 1.32; letter-spacing: -0.015em; text-wrap: balance; }
+.theme span { font-size: 0.95rem; line-height: 1.58; color: var(--ink-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; align-self: start; }
+.theme small { margin-top: 6px; }
 .row-btn { display: grid; gap: 2px; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; }
 .row-btn strong { font-weight: 550; font-size: 0.95rem; line-height: 1.35; text-wrap: pretty; }
 .row-btn:hover strong { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .row-btn span { font-size: 0.83rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.row-btn span:empty { display: none; }
-#p-arcs { margin-top: 52px; }
+#p-arcs { margin-top: 80px; }
 .arc-group { margin-top: 18px; max-width: 82ch; }
 .arc { padding: 12px 0; border-top: 1px solid var(--line); font-size: 0.93rem; }
 .arc strong { display: block; }
@@ -438,9 +462,12 @@ button.cm-year:hover { color: var(--ink); text-decoration: underline; text-under
 
 /* ===== WORKING PLACES: full-height panes that scroll on their own ===== */
 .bench { display: grid; height: calc(100dvh - var(--bar)); overflow: hidden; }
-#tab-stories { grid-template-columns: 328px minmax(0, 1fr); }
-#tab-vault { grid-template-columns: 236px 348px minmax(0, 1fr); }
-#tab-sharing { grid-template-columns: 328px minmax(0, 1fr); }
+#tab-stories { grid-template-columns: 340px minmax(0, 1fr); }
+#tab-vault { grid-template-columns: 252px minmax(0, 1fr); }
+#tab-vault > .reader { display: none; }
+#tab-vault[data-open="true"] { grid-template-columns: 252px 360px minmax(0, 1fr); }
+#tab-vault[data-open="true"] > .reader { display: grid; }
+#tab-sharing { grid-template-columns: 348px minmax(0, 1fr); }
 .pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--ground); }
 .pane-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 60px; padding: 16px 12px 8px 20px; }
 .pane-head h2 { font-size: 1.3rem; letter-spacing: -0.025em; }
@@ -451,32 +478,26 @@ button.cm-year:hover { color: var(--ink); text-decoration: underline; text-under
 .reader.no-ev { grid-template-columns: minmax(0, 1fr); }
 .reader.no-ev .ev { display: none; }
 .doc { min-width: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
-.doc-in { max-width: 792px; margin: 0 auto; padding: 32px clamp(18px, 3.4vw, 44px) 72px; }
+.doc-in { max-width: 780px; margin: 0 auto; padding: 48px clamp(18px, 4vw, 48px) 112px; }
 .doc-bar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 10px clamp(18px, 3.4vw, 44px); background: var(--paper); border-bottom: 1px solid var(--line); }
 .back-btn { display: none; }
 
-.index-group { position: sticky; top: 0; z-index: 2; padding: 10px 20px 7px; background: var(--ground); font-size: 0.8rem; font-weight: 600; color: var(--muted); }
-.index-item { position: relative; display: grid; gap: 5px; width: 100%; padding: 11px 20px 12px; text-decoration: none; }
-.index-item::after { content: ""; position: absolute; left: 20px; right: 20px; bottom: 0; height: 1px; background: var(--line); }
+.index-group { position: sticky; top: 0; z-index: 2; padding: 22px 20px 8px; background: var(--ground); font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.index-item { position: relative; display: grid; gap: 5px; margin: 0 8px 4px; padding: 12px 12px 13px; border-radius: var(--r); text-decoration: none; }
 .index-item:hover { background: var(--sunk); }
-.index-item.active { background: var(--paper); box-shadow: inset 3px 0 var(--ink); }
+.index-item.active { background: var(--hover); }
 .index-item:focus-visible { outline-offset: -3px; }
-.index-title { font-size: 0.91rem; font-weight: 550; line-height: 1.36; text-wrap: pretty; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.index-title { font-size: 0.95rem; font-weight: 500; line-height: 1.4; text-wrap: pretty; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .index-item.active .index-title { font-weight: 650; }
-.index-sub { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; font-size: 0.8rem; line-height: 1.35; color: var(--muted); font-variant-numeric: tabular-nums; }
+.index-sub { display: flex; align-items: center; gap: 1px 10px; flex-wrap: wrap; font-size: 0.84rem; line-height: 1.35; color: var(--muted); font-variant-numeric: tabular-nums; }
 .index-sub .flagged { font-weight: 600; color: var(--warn); }
 .index-sub .flagged.bad { color: var(--bad); }
-.index-item.sub-item { padding-left: 38px; }
-.index-item.sub-item::before { content: ""; position: absolute; left: 25px; top: 0; bottom: 0; width: 1px; background: var(--line-strong); }
-.index-item.sub-item::after { left: 38px; }
-.index-item.sub-item .index-title { font-size: 0.87rem; font-weight: 450; }
+.index-item.sub-item { margin-left: 30px; }
+.index-item.sub-item::before { content: ""; position: absolute; left: -9px; top: 0; bottom: -2px; width: 1px; background: var(--line-strong); }
+.index-item.sub-item .index-title { font-size: 0.9rem; font-weight: 450; }
 .index-item.sub-item.active .index-title { font-weight: 600; }
-.index-parent-tag { font-size: 0.79rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 .index-none { padding: 14px 20px; color: var(--muted); font-size: 0.9rem; }
-/* How much evidence a story rests on, and which channels it came from, on one scale down the list */
-.strip { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 0.78rem; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
-.strip > i { display: flex; gap: 1.5px; width: var(--w); min-width: 5px; height: 5px; }
-.strip > i > u { display: block; flex: var(--n) 0 0; min-width: 1.5px; border-radius: 1.5px; background: var(--c); }
 .index-clear { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 0 20px; padding: 10px 0 12px; border-top: 1px solid var(--line); }
 .index-scope { padding: 0; border: 0; background: none; text-align: left; font-weight: 600; font-size: 0.92rem; line-height: 1.35; }
 .index-scope:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -484,61 +505,63 @@ button.cm-year:hover { color: var(--ink); text-decoration: underline; text-under
 .index-clear .link-btn { min-height: 0; flex: none; font-size: 0.82rem; }
 
 /* A story: the result first, then how it happened */
-.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-bottom: 24px; }
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-bottom: 40px; }
+.sheet-head > .more { margin: -8px -8px 0 0; }
 .sheet-head > :first-child { flex: 1; min-width: min(100%, 260px); }
-.sheet-head h3 { font-size: clamp(1.5rem, 2.4vw, 2rem); line-height: 1.14; letter-spacing: -0.032em; text-wrap: balance; overflow-wrap: anywhere; }
-.sheet-meta { margin-bottom: 9px; font-size: 0.86rem; line-height: 1.45; color: var(--muted); }
+.sheet-head h3 { font-size: clamp(1.7rem, 3vw, 2.3rem); line-height: 1.14; letter-spacing: -0.032em; text-wrap: balance; overflow-wrap: anywhere; }
+.sheet-meta { margin-bottom: 12px; font-size: 0.92rem; line-height: 1.45; color: var(--muted); }
 .sheet-meta b { font-weight: 600; color: var(--ink); }
-.sheet-meta button { padding: 0; border: 0; background: none; color: inherit; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.sheet-meta button { min-height: 24px; padding: 0; border: 0; background: none; color: inherit; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
 .sheet-meta button:hover { color: var(--ink); }
 .relay-parent-btn { display: inline-flex; gap: 6px; margin-bottom: 12px; padding: 0; border: 0; background: none; color: var(--muted); font: 500 0.86rem/1.4 var(--sans); text-align: left; }
 .relay-parent-btn:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-.story-outcome { margin: 0 0 26px; font: 450 1.17rem/1.5 var(--display); letter-spacing: -0.012em; text-wrap: pretty; }
-.lead-with { margin: -8px 0 26px; font-size: 0.94rem; line-height: 1.5; color: var(--ink-2); }
+.story-outcome { margin: 0; font: 450 1.24rem/1.52 var(--display); letter-spacing: -0.012em; text-wrap: pretty; }
+.story-outcome + .story-lead { margin-top: 28px; }
+.lead-with { margin: 18px 0 0; font-size: 0.94rem; line-height: 1.5; color: var(--ink-2); }
 .lead-with b { font-weight: 600; color: var(--ink); }
 .lead-with b::after { content: "."; }
 .story-outcome b { font-weight: 700; color: var(--ink); }
 .story-lead, .doc-in > div > p { max-width: 70ch; font-size: 1rem; line-height: 1.68; }
 .story-lead { white-space: pre-line; }
-.part { margin-top: 32px; }
-.part > h4, .part-h { margin: 0 0 10px; font-size: 0.95rem; letter-spacing: -0.005em; }
+.part { margin-top: 48px; }
+.sheet-head + .part { margin-top: 0; }
+.part > h4, .part-h { margin: 0 0 14px; font-size: 1.12rem; letter-spacing: -0.015em; }
 .part > h4 span { font-weight: 450; color: var(--muted); font-variant-numeric: tabular-nums; }
-.part p { max-width: 70ch; line-height: 1.62; }
+.part p { max-width: 70ch; line-height: 1.7; }
+.part .story-outcome { line-height: 1.52; }
 .part p + p { margin-top: 10px; }
 .decisions-list { margin: 0; padding: 0; list-style: none; counter-reset: d; max-width: 74ch; }
-.decisions-list li { counter-increment: d; position: relative; padding: 9px 0 9px 30px; border-top: 1px solid var(--line); line-height: 1.52; }
+.decisions-list li { counter-increment: d; position: relative; padding: 14px 0 14px 32px; border-top: 1px solid var(--line); line-height: 1.52; }
 .decisions-list li:first-child { border-top: 0; padding-top: 0; }
 .decisions-list li:first-child::before { top: 0; }
-.decisions-list li::before { content: counter(d); position: absolute; left: 0; top: 9px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.decisions-list li::before { content: counter(d); position: absolute; left: 0; top: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
 ul.plain { margin: 0; padding-left: 18px; max-width: 74ch; }
-ul.plain li { margin-bottom: 6px; line-height: 1.55; }
+ul.plain li { margin-bottom: 10px; line-height: 1.6; }
 ul.plain li::marker { color: var(--line-strong); }
 .tier-note { margin: 0 0 20px; padding: 11px 14px; border-radius: var(--r); background: var(--sunk); font-size: 0.9rem; font-weight: 550; line-height: 1.45; }
 .tier-note.warn { background: var(--warn-bg); color: var(--warn); }
 .tier-note.danger { background: var(--bad-bg); color: var(--bad); }
 .thread-list { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
-.thread-step { display: grid; grid-template-columns: 8.4rem minmax(0, 1fr); gap: 3px 18px; width: 100%; padding: 13px 0; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; }
+.thread-step { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 3px 20px; width: 100%; padding: 17px 0; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; }
 .thread-list li:first-child .thread-step { border-top-color: var(--line-strong); }
 .thread-when { padding-top: 1px; font-size: 0.83rem; line-height: 1.4; color: var(--muted); font-variant-numeric: tabular-nums; }
 .thread-what { display: grid; gap: 4px; min-width: 0; }
 .thread-what strong { font-weight: 550; line-height: 1.36; text-wrap: pretty; }
-.thread-what > span:not(.strip) { font-size: 0.89rem; line-height: 1.5; color: var(--muted); }
+.thread-what > span { font-size: 0.89rem; line-height: 1.5; color: var(--muted); }
 .thread-step:hover strong { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .thread-links { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 12px 0 0; font-size: 0.86rem; color: var(--muted); }
 .thread-links .pill, .pill.clickable { min-height: 30px; padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: 7px; background: none; color: var(--ink); font: 500 0.83rem/1.3 var(--sans); text-align: left; }
 .pill.clickable:hover { background: var(--sunk); border-color: var(--muted); }
 .thread-more { margin-top: 14px; }
-.thread-more > summary, .chapter summary { min-height: 34px; display: inline-flex; align-items: center; font-size: 0.89rem; font-weight: 600; cursor: pointer; }
-.thread-more ul, .chapter details ul { margin: 6px 0 0; padding-left: 18px; font-size: 0.92rem; line-height: 1.55; }
-.thread-more li, .chapter details li { margin-bottom: 6px; }
+.thread-more > summary { min-height: 34px; display: inline-flex; align-items: center; font-size: 0.89rem; font-weight: 600; cursor: pointer; }
+.thread-more ul { margin: 6px 0 0; padding-left: 18px; font-size: 0.92rem; line-height: 1.55; }
+.thread-more li { margin-bottom: 6px; }
 .telling > p { margin: 6px 0; font-size: 0.92rem; line-height: 1.6; max-width: 72ch; }
-.chapter { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--line); }
-.chapter:first-of-type { margin-top: 0; padding-top: 0; border-top: 0; }
-.chapter h4 { margin: 3px 0 9px; font-size: 1.12rem; }
-.chapter > p { max-width: 72ch; margin-bottom: 14px; line-height: 1.62; }
+.chapter > p { max-width: 72ch; margin-bottom: 14px; line-height: 1.68; }
+.chapters { border-bottom: 1px solid var(--line); }
+.chapters summary small { flex: 0 0 9rem; font-size: 0.86rem; font-weight: 450; color: var(--muted); font-variant-numeric: tabular-nums; }
 .callout-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px 28px; margin: 16px 0; font-size: 0.93rem; }
 .callout-strip strong { display: block; margin-bottom: 3px; }
-.story-tags { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 30px; }
 .thumb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 18px; }
 .thumb-img { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--sunk); cursor: zoom-in; }
 .thumb-img img { display: block; width: 100%; height: 140px; object-fit: cover; }
@@ -548,16 +571,14 @@ ul.plain li::marker { color: var(--line-strong); }
 .rank-list { list-style: none; margin: 0; padding: 0; }
 .rank-tier { padding: 22px 0 8px; font-weight: 600; font-size: 0.93rem; border-bottom: 1px solid var(--ink); }
 .rank-tier:first-child { padding-top: 0; }
-.rank-row { display: grid; grid-template-columns: 1.9rem minmax(0, 1fr) 6rem auto; gap: 14px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.rank-row { display: grid; grid-template-columns: 1.9rem minmax(0, 1fr) 3rem 64px; gap: 16px; align-items: center; padding: 17px 0; border-bottom: 1px solid var(--line); }
 .rank-n { font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
-.rank-main { display: grid; gap: 3px; padding: 0; border: 0; background: none; text-align: left; }
+.rank-main { display: grid; gap: 3px; margin: -17px 0; padding: 17px 0; border: 0; background: none; text-align: left; }
 .rank-main strong { font-weight: 550; line-height: 1.36; }
 .rank-main:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .rank-main span { font-size: 0.82rem; line-height: 1.45; color: var(--muted); }
-.rank-main span b { font-weight: 600; color: var(--ink-2); }
-.rank-score { display: grid; grid-template-columns: minmax(0, 1fr) 1.7rem; gap: 8px; align-items: center; font-size: 0.84rem; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
-.rank-score i { display: block; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
-.rank-score i::after { content: ""; display: block; height: 100%; width: var(--w); background: var(--ink); }
+.rank-score { font-size: 0.95rem; font-weight: 550; font-variant-numeric: tabular-nums; text-align: right; }
+.rank-cols { padding: 0; border: 0; margin-bottom: -26px; font-size: 0.84rem; color: var(--muted); text-align: right; }
 .rank-move { display: inline-flex; }
 .rank-move button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 7px; background: none; color: var(--muted); }
 .rank-move button:hover:not(:disabled) { background: var(--sunk); color: var(--ink); }
@@ -565,30 +586,30 @@ ul.plain li::marker { color: var(--line-strong); }
 
 /* What the open story rests on */
 .ev { min-width: 0; min-height: 0; overflow-y: auto; border-left: 1px solid var(--line); background: var(--ground); scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
-.ev-in { padding: 19px 20px 40px; }
-.ev-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.ev-head h3 { font-size: 1.02rem; }
-.ev-chart { margin-top: 16px; }
-.ev-chart svg { display: block; width: 100%; height: 66px; overflow: visible; }
-.ev-chart .col { fill: transparent; }
-.ev-chart .col:hover { fill: var(--ink); opacity: 0.07; }
-.ev-axis { display: flex; justify-content: space-between; padding-top: 6px; border-top: 1px solid var(--line-strong); font-size: 0.77rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.ev-key { list-style: none; margin: 12px 0 18px; padding: 0; }
-.ev-key button { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 32px; padding: 0 8px; margin: 0 -8px; width: calc(100% + 16px); border: 0; border-radius: 6px; background: none; font-size: 0.87rem; text-align: left; }
+.ev-in { padding: 24px 24px 64px; }
+.ev-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ev-head h3 { font-size: 1.12rem; }
+.ev-key { list-style: none; margin: 16px 0 24px; padding: 0; }
+.ev-key button { display: grid; grid-template-columns: 17px minmax(0, 1fr) auto; align-items: center; gap: 11px; width: 100%; min-height: 38px; padding: 0 8px; margin: 0 -8px; width: calc(100% + 16px); border: 0; border-radius: 6px; background: none; font-size: 0.92rem; text-align: left; }
 .ev-key button:hover, .ev-key button[aria-pressed="true"] { background: var(--hover); }
 .ev-key button[aria-pressed="true"] { font-weight: 600; }
 .ev-key button span:last-child { color: var(--muted); font-weight: 450; font-variant-numeric: tabular-nums; }
 .ev-list { list-style: none; margin: 14px 0 0; padding: 0; }
 .ev-list > li { border-bottom: 1px solid var(--line); }
 .ev-list > li:first-child { border-top: 1px solid var(--line); }
-.quote { padding: 13px 0; }
-.quote > p { font-size: 0.88rem; line-height: 1.48; font-weight: 500; text-wrap: pretty; }
+.quote { padding: 22px 0; }
+.quote > p { font-size: 0.94rem; line-height: 1.5; font-weight: 500; text-wrap: pretty; }
+.quote > .against { margin-top: 16px; font-weight: 450; }
+.more-said > summary { display: inline-flex; min-height: 34px; margin-top: 6px; align-items: center; cursor: pointer; list-style: none; font-size: 0.84rem; color: var(--muted); }
+.more-said > summary::-webkit-details-marker { display: none; }
+.more-said > summary:hover { color: var(--ink); }
+.more-said[open] > summary { display: none; }
 .quote .tag { margin-bottom: 7px; }
-.quote-btn { display: grid; gap: 6px; width: 100%; margin-top: 9px; padding: 1px 0 1px 12px; border: 0; border-left: 3px solid var(--c); background: none; text-align: left; font-size: 0.86rem; line-height: 1.5; color: var(--ink-2); }
-.quote-btn > span:first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; }
+.quote-btn { display: grid; gap: 8px; width: 100%; margin-top: 12px; padding: 0; border: 0; background: none; text-align: left; font-size: 0.9rem; line-height: 1.55; color: var(--ink-2); }
+.quote-btn > span:first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
 .quote-btn:hover > span:first-child { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
-.quote-btn small { font-size: 0.79rem; color: var(--muted); }
-.src-row { display: grid; grid-template-columns: 17px minmax(0, 1fr); gap: 1px 10px; width: 100%; padding: 10px 0; border: 0; background: none; text-align: left; }
+.quote-btn small { display: flex; align-items: center; gap: 7px; font-size: 0.79rem; color: var(--muted); }
+.src-row { display: grid; grid-template-columns: 17px minmax(0, 1fr); gap: 3px 11px; width: 100%; padding: 14px 0; border: 0; background: none; text-align: left; }
 .src-row b { font-weight: 500; font-size: 0.87rem; line-height: 1.38; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .src-row:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .src-row small { grid-column: 2; font-size: 0.79rem; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -620,28 +641,34 @@ ul.plain li::marker { color: var(--line-strong); }
 .l1-ref p { padding-bottom: 12px; font-size: 0.92rem; line-height: 1.58; }
 
 /* ===== SHARE: choose a version and a form, and see exactly what the reader gets ===== */
-.opts { margin: 0; padding: 0 0 20px; border: 0; }
-.opts legend { padding: 0 20px 7px; font-size: 0.83rem; font-weight: 600; color: var(--muted); }
-.opt { position: relative; display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: 0; min-height: 42px; padding: 7px 20px; cursor: pointer; font-weight: 500; font-size: 0.93rem; color: var(--ink); }
+.opts { margin: 0; padding: 0 8px 32px; border: 0; }
+.opts:first-child { margin-top: 14px; }
+.opts legend { padding: 0 12px 10px; font: 600 1.02rem/1.4 var(--display); letter-spacing: -0.01em; }
+.opt { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto 16px; align-items: center; gap: 10px; margin: 0 0 3px; min-height: 42px; padding: 7px 12px; border-radius: var(--r); cursor: pointer; font-weight: 500; font-size: 0.95rem; color: var(--ink); }
+.opt input { position: absolute; opacity: 0; pointer-events: none; }
+.opt .ic { width: 16px; height: 16px; visibility: hidden; }
 .opt:hover { background: var(--sunk); }
-.opt:has(:checked) { background: var(--paper); font-weight: 600; box-shadow: inset 3px 0 var(--ink); }
-.opt:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: -3px; border-radius: 6px; }
-.opt input:focus-visible { outline: none; }
-.opt span:last-child { font-size: 0.83rem; font-weight: 450; color: var(--muted); font-variant-numeric: tabular-nums; }
-.opt span.bad { color: var(--bad); font-weight: 600; }
-.share-go { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 0 20px 22px; }
-.share-go .btn { min-height: 42px; }
+.opt:has(:checked) { background: var(--hover); font-weight: 600; }
+.opt:has(:checked) .ic { visibility: visible; }
+.opt:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: -2px; }
+.opt small { font-size: 0.82rem; font-weight: 450; color: var(--muted); font-variant-numeric: tabular-nums; }
+.opt small.bad { color: var(--bad); font-weight: 600; }
+.share-go { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 0 20px 40px; }
+.share-go .btn { min-height: 48px; border-radius: 12px; }
 .share-go .draft { grid-column: 1 / -1; }
-.hand { margin: 0 20px; padding: 4px 0 26px; border-top: 1px solid var(--line); }
-.hand > h3 { padding: 15px 0 5px; font-size: 0.83rem; color: var(--muted); letter-spacing: 0; }
-.hand-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 42px; padding: 0; border: 0; border-bottom: 1px solid var(--line); background: none; font-size: 0.91rem; text-align: left; }
+.hand { margin: 0 20px; padding-bottom: 32px; }
+.hand .fold:last-of-type { border-bottom: 1px solid var(--line); }
+.hand .fold-body { padding-bottom: 14px; }
+.hand .hand-row { width: calc(100% + 24px); margin: 0 -12px; }
+.hand > .hand-row { min-height: 60px; margin: 0; width: 100%; padding: 0; border-bottom: 1px solid var(--line); border-radius: 0; font-weight: 600; font-size: 0.93rem; }
+.hand > .hand-row:hover { background: none; text-decoration: underline; text-underline-offset: 3px; }
+.hand-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 42px; padding: 5px 12px; border: 0; border-radius: var(--r); background: none; font-size: 0.92rem; text-align: left; }
 .hand-row .ic { width: 16px; height: 16px; color: var(--muted); }
-.hand-row:hover { text-decoration: underline; text-underline-offset: 3px; }
+.hand-row:hover { background: var(--sunk); }
 .hand-row:hover .ic { color: var(--ink); }
 .hand-row.done .i-front, .hand-row.done .i-back { opacity: 0; }
 .hand-row .i-check { opacity: 0; }
 .hand-row.done .i-check { opacity: 1; }
-.hand-row.bare { border-bottom: 0; }
 .hand-row span { color: var(--muted); font-variant-numeric: tabular-nums; }
 .share-stage { min-width: 0; min-height: 0; overflow: hidden; background: var(--sunk); padding: 24px clamp(16px, 2.4vw, 34px) 0; display: flex; justify-content: center; }
 .share-sheet { width: 100%; max-width: 1080px; min-height: 0; background: #fff; border-radius: 10px 10px 0 0; box-shadow: 0 1px 0 rgba(var(--shade), 0.06), 0 10px 40px rgba(var(--shade), 0.1); overflow: hidden; display: flex; transition: opacity 160ms ease; }
@@ -664,14 +691,14 @@ ul.plain li::marker { color: var(--line-strong); }
 .share-note ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); max-width: 70ch; }
 
 /* ===== SOURCES ===== */
-.chan-list { list-style: none; margin: 0; padding: 0 12px; }
-.chan-list a { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 36px; padding: 3px 8px; border-radius: 7px; font-size: 0.9rem; text-decoration: none; }
+.chan-list { list-style: none; margin: 0; padding: 0 8px; }
+.chan-list a { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 42px; padding: 4px 12px; border-radius: var(--r); font-size: 0.94rem; text-decoration: none; }
 .chan-list a:hover { background: var(--sunk); }
 .chan-list a.active { background: var(--hover); font-weight: 600; }
 .chan-list a > span:last-child { font-size: 0.83rem; font-weight: 450; color: var(--muted); font-variant-numeric: tabular-nums; }
 .chan-list .todo { color: var(--warn); }
 .chan-list small { display: block; font-size: 0.77rem; font-weight: 450; line-height: 1.2; color: var(--warn); }
-.chan-list li.rule { height: 1px; margin: 8px; background: var(--line); }
+.chan-list li.rule { height: 1px; margin: 8px 12px; background: var(--line); }
 .chan-fold { margin: 12px 20px 20px; font-size: 0.86rem; }
 .chan-fold summary { display: flex; align-items: center; min-height: 34px; cursor: pointer; list-style: none; color: var(--muted); }
 .chan-fold summary::-webkit-details-marker { display: none; }
@@ -679,15 +706,26 @@ ul.plain li::marker { color: var(--line-strong); }
 .chan-fold ul { list-style: none; margin: 4px 0 0; padding: 0; color: var(--muted); }
 .chan-fold li { display: flex; align-items: center; gap: 10px; min-height: 30px; overflow-wrap: anywhere; }
 .chan-fold svg { opacity: 0.55; filter: grayscale(1); }
-#sources-list .index-item { padding-block: 10px 11px; grid-template-columns: 17px minmax(0, 1fr); gap: 2px 10px; }
-#sources-list .index-item .index-title { -webkit-line-clamp: 2; font-weight: 500; font-size: 0.88rem; }
+#sources-list .index-item { padding-block: 11px 12px; grid-template-columns: 17px minmax(0, 1fr); gap: 3px 12px; }
+#sources-list .index-item .index-title { font-size: 0.94rem; }
 #sources-list .index-item.active .index-title { font-weight: 600; }
 #sources-list .index-sub { grid-column: 2; }
+#sources-list .index-item { content-visibility: auto; contain-intrinsic-size: auto 66px; }
+@media (min-width: 901px) {
+  /* With no document open the list has the page: one line each, dates down the right */
+  #tab-vault:not([data-open="true"]) .doc-pane { border-right: 0; background: var(--paper); }
+  #tab-vault:not([data-open="true"]) .doc-pane > * { width: 100%; padding-inline: max(20px, calc((100% - 860px) / 2)); }
+  #tab-vault:not([data-open="true"]) .doc-pane .pane-tools { padding-block: 28px 12px; }
+  #tab-vault:not([data-open="true"]) .index-group { background: var(--paper); padding-inline: 12px; }
+  #tab-vault:not([data-open="true"]) .index-item { margin-inline: 0; padding-block: 14px; }
+  #tab-vault:not([data-open="true"]) .index-item:not(:has(.hit)) { grid-template-columns: 17px minmax(0, 1fr) auto; align-items: center; }
+  #tab-vault:not([data-open="true"]) .index-item:not(:has(.hit)) .index-sub { grid-column: 3; }
+}
 .index-sub .hit { flex-basis: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .search-field { position: relative; }
-.search-field .ic { position: absolute; left: 11px; top: 11px; color: var(--muted); pointer-events: none; }
-.search-field input { padding-left: 37px !important; }
-.attach-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 26px; }
+.search-field .ic { position: absolute; left: 11px; top: 50%; margin-top: -9px; color: var(--muted); pointer-events: none; }
+.search-field input { min-height: 36px !important; padding-block: 5px !important; padding-left: 37px !important; }
+.attach-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: -12px 0 40px; }
 .attach-bar select { flex: 1 1 200px; width: auto; max-width: 380px; min-height: 34px; padding: 4px 10px; font-size: 0.86rem; }
 .linked { display: inline-flex; align-items: center; max-width: 100%; border-radius: 7px; background: var(--sunk); font-size: 0.86rem; font-weight: 500; }
 .linked a { min-width: 0; padding: 6px 2px 6px 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
@@ -746,20 +784,22 @@ body.dropping::after { content: "Drop to add to Sources"; position: fixed; inset
 
 /* ===== NARROWER ===== */
 @media (max-width: 1280px) {
-  .home-grid { grid-template-columns: minmax(0, 1fr) 300px; column-gap: 32px; }
-  #tab-stories { grid-template-columns: 296px minmax(0, 1fr); }
-  #tab-vault { grid-template-columns: 208px 300px minmax(0, 1fr); }
+  #tab-stories, #tab-sharing { grid-template-columns: 312px minmax(0, 1fr); }
   .reader { grid-template-columns: minmax(0, 1fr) 308px; }
 }
+@media (min-width: 901px) and (max-width: 1280px) {
+  /* Room for the channels and one of the two: the list, or the document picked from it */
+  #tab-vault[data-open="true"] { grid-template-columns: 252px minmax(0, 1fr); }
+  #tab-vault[data-open="true"] > .doc-pane { display: none; }
+  #tab-vault .back-btn { display: inline-flex; margin: 24px 0 0 clamp(18px, 4vw, 48px); }
+  #tab-vault .doc-in { padding-top: 24px; margin-left: 0; }
+}
 @media (max-width: 1120px) {
-  .home-grid { grid-template: "next" "flow" "thin" / minmax(0, 1fr); row-gap: 40px; }
-  .next, .thin { max-width: 640px; }
-  .thin .depth { margin-top: 0; }
   .reader { display: block; overflow-y: auto; }
   .doc, .ev { overflow: visible; }
-  .doc-in { padding-bottom: 36px; }
+  .doc-in { padding-bottom: 72px; }
   .ev { border-left: 0; border-top: 1px solid var(--line); }
-  .ev-in { max-width: 792px; margin: 0 auto; padding-inline: clamp(18px, 3.4vw, 44px); }
+  .ev-in { max-width: 780px; margin: 0 auto; padding: 48px clamp(18px, 4vw, 48px) 96px; }
 }
 @media (max-width: 900px) {
   :root { --bar: 100px; }
@@ -778,45 +818,61 @@ body.dropping::after { content: "Drop to add to Sources"; position: fixed; inset
   .back-btn { display: inline-flex; margin: 14px 0 0 16px; }
   .doc-bar { top: var(--bar); padding-inline: 16px; overflow-x: auto; scrollbar-width: none; }
   .index-group { top: var(--bar); }
-  .who { grid-template-columns: minmax(0, 1fr); }
   .chan-pane .pane-tools { padding-bottom: 6px; }
   .chan-list { display: flex; gap: 6px; padding: 6px 16px 10px; overflow-x: auto; scrollbar-width: none; }
   .chan-list li { flex: none; }
   .chan-list li.rule, .chan-list small, .chan-fold { display: none; }
   .chan-list a { grid-template-columns: auto auto auto; border: 1px solid var(--line-strong); padding: 0 11px; min-height: 40px; }
-  .cm-grid { grid-template-columns: minmax(0, 1fr); row-gap: 3px; }
-  .cm-cell-label { grid-row: calc(var(--row) * 2 - 1); padding: 8px 0 2px; background: var(--ground); }
-  .cm-cell-track { grid-column: 1; grid-row: calc(var(--row) * 2); }
-  .cm-rules { grid-column: 1; grid-row: 1 / span calc(var(--n) * 2); }
-  .cm-cell-label:empty { display: none; }
-  .cm-cell-label.brk, .cm-cell-track.brk { margin-top: 0; }
-  .cm-stream svg { height: 96px; }
+  .cm-grid { grid-template-columns: minmax(0, 1fr); }
+  .cm-rules { display: none; }
+  .cm-row { gap: 12px; }
+  .cm-line { padding: 16px 0 18px; }
+  .cm-line .cm-track { height: 8px; border-radius: 4px; background: var(--sunk); }
+  .cm-when { display: none; }
+  .cm-name .cm-date { display: block; }
+  .opt, .hand-row, .chan-fold summary { min-height: 44px; }
+  .cm-stream svg { height: 200px; }
+  .cm-top { display: flex; flex-direction: column; gap: 20px; }
+  .cm-side { display: contents; }
+  .cm-main { order: -1; }
+  .stream-key { display: flex; flex-wrap: wrap; gap: 0 20px; }
   .share-stage { height: 80dvh; padding: 16px 0 0; }
   .share-sheet { border-radius: 0; }
-  .btn:not(.sm), .more-list :is(button, a), .seg button { min-height: 44px; }
+  .btn:not(.sm, .act), .more-list :is(button, a), .seg button { min-height: 44px; }
   .btn.sm { min-height: 40px; }
   .peek { top: 0; z-index: 70; }
 }
 @media (max-width: 640px) {
-  .page { padding: 22px 16px 56px; }
+  .page { padding: 36px 20px 80px; }
+  .block { margin-top: 72px; }
+  .home-top { flex-direction: column; }
+  .home-top .more-list { left: auto; }
+  .score { grid-template-columns: minmax(0, 1fr); margin-top: 48px; }
+  .score-parts { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .score-part > button { grid-template-columns: minmax(0, 1fr) auto; min-height: 44px; }
+  .score-total > button { justify-items: start; grid-template-columns: auto; }
+  .score-part .score-bar { grid-column: 1 / -1; grid-row: 2; height: 6px; margin: 0; border-radius: 3px !important; }
+  .score-part.end .score-tip { left: 0; right: auto; }
+  .rounds { grid-template-columns: minmax(0, 1fr); margin-top: 56px; }
+  .btn.act { width: 100%; justify-content: flex-start; }
+  .yr { grid-template-columns: minmax(0, 1fr) auto; }
+  .yr time { grid-column: 1; }
+  .yr small { grid-column: 2; grid-row: 1; }
+  .yr b { grid-column: 1 / -1; }
   .owner { display: none; }
   .thread-step { grid-template-columns: minmax(0, 1fr); }
   .rank-row { grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: 8px; }
-  .rank-score { display: none; }
+  .rank-score, .rank-cols { display: none; }
   .term-add { grid-template-columns: 1fr 1fr; }
-  .flow-heads { height: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 22px; }
-  .flow-head, .flow-head.gate { position: static; transform: none; justify-items: start; padding: 0; }
-  .flow-head.gate b { font-size: clamp(2.1rem, 3.2vw, 2.9rem); line-height: 1; letter-spacing: -0.04em; }
   .flow-ch { flex-direction: column; align-items: flex-end; gap: 0; font-size: 0.78rem; white-space: normal; text-align: right; }
-  .flow-ch i { font-size: 0.75rem; }
+  .flow-ch i { font-size: 0.78rem; }
   .flow-st b { font-size: 0.87rem; }
-  .flow-st small { font-size: 0.75rem; }
-  .flow-mk { width: 24px; height: 40px; }
+  .flow-st small { font-size: 0.8rem; }
   .seg button { padding: 0 10px; font-size: 0.8rem; }
+  .seg button .flag { width: 7px; height: 7px; border-radius: 50%; background: currentColor; font-size: 0; }
   .form-dialog { max-height: calc(100dvh - 24px); }
   .finder-item > small { grid-column: 2 / -1; }
   .sheet-meta button { min-height: 26px; }
-  .cm-label.strong { padding: 4px 0; }
   .dialog-head { padding-left: 18px; }
   .dialog-body { padding: 0 18px 18px; }
 }
@@ -830,6 +886,7 @@ body.dropping::after { content: "Drop to add to Sources"; position: fixed; inset
 }
 @media (max-width: 350px) {
   .bar nav a { padding-inline: 7px; font-size: 0.86rem; }
+  .doc-bar .seg button { padding: 0 8px; }
 }
 </style>
 </head>
@@ -854,7 +911,6 @@ body.dropping::after { content: "Drop to add to Sources"; position: fixed; inset
     <a href="#/stories" data-tab="stories">Stories</a>
     <a href="#/share" data-tab="share">Share</a>
     <a href="#/sources" data-tab="sources">Sources</a>
-    <span class="nav-glider" id="nav-glider" aria-hidden="true"></span>
   </nav>
   <div class="bar-end">
     <button class="find-btn" type="button" id="find-btn" aria-label="Search" aria-keyshortcuts="Control+K Meta+K /"><i data-ic="lens"></i><span>Search</span><kbd id="find-key">Ctrl K</kbd></button>
@@ -870,64 +926,50 @@ body.dropping::after { content: "Drop to add to Sources"; position: fixed; inset
 <main id="main" tabindex="-1">
   <p class="offline-note" id="offline-note" hidden>Not connected to your vault. Start it with <code>python -m v2.launch --open</code></p>
 
-  <!-- HOME: one figure of where the vault stands, beside the round to run next -->
+  <!-- HOME: where things stand in one sentence and one score, the two prompts with what each would fix, then where the stories come from -->
   <section id="tab-home" class="page home-loading">
-    <div class="home-grid">
-      <aside class="next" aria-label="Next round">
-        <div class="next-head">
-          <h2 id="home-say">Your vault</h2>
-          <details class="more" id="home-more">
-            <summary class="icon-btn" aria-label="More prompts and setup"><i data-ic="dots"></i></summary>
-            <div class="more-list">
-              <button type="button" data-round="wider" onclick="copyWiderPrompt()">Copy Go Wider prompt</button>
-              <button type="button" data-round="deeper" onclick="copyDeeperPrompt()">Copy Go Deeper prompt</button>
-              <button type="button" onclick="copyMcpSetup()">Copy the setup prompt</button>
-              <button type="button" onclick="copyClaudeCodeCmd()">Copy Claude Code command</button>
-              <button type="button" onclick="copyMcpJson()">Copy MCP JSON</button>
-              <button type="button" onclick="copyNoMcpPrompt()">Copy a chat prompt (no MCP)</button>
-            </div>
-          </details>
-        </div>
-        <p class="meta" id="round-progress" hidden></p>
-        <button class="btn wide lead-act" type="button" id="home-go"></button>
-        <div class="starter hidden" id="home-starter">
-          <button class="link-btn" type="button" onclick="copyClaudeCodeCmd()">Copy Claude Code command</button>
-          <button class="link-btn" type="button" onclick="copyNoMcpPrompt()">Copy a chat prompt (no MCP)</button>
-          <button class="link-btn" type="button" onclick="openDialog('add-dialog')">Add a file or note</button>
-          <button class="link-btn" type="button" onclick="loadDemoVault()">Load the sample vault</button>
-        </div>
-        <ol class="phase-rail" id="home-rail" aria-label="Rounds"></ol>
-      </aside>
-
-      <section class="flow" id="flow" aria-label="Sources, the stories they became, and what can be shared">
-        <div class="flow-heads" id="flow-heads"></div>
-        <div class="flow-body" id="flow-body">
-          <svg class="flow-svg" id="flow-svg" aria-hidden="true"></svg>
-          <div class="flow-labels" id="flow-labels"></div>
-          <div class="flow-labels" id="flow-trace" aria-hidden="true"></div>
-        </div>
-      </section>
-
-      <section class="thin" id="home-thin" aria-labelledby="gaps-title">
-        <div class="depth">
-          <h3 id="gaps-title">Depth <span><b id="depth-score-pill">0</b><small>/100</small></span></h3>
-          <div id="depth-pillars"></div>
-        </div>
-        <div class="gap-list" id="gap-actions-list"></div>
-      </section>
+    <div class="home-top">
+      <h2 class="home-lead" id="home-lead"></h2>
+      <div class="btn-split" id="home-more">
+        <button type="button" class="btn secondary" onclick="copyMcpSetup()"><i data-ic="copy"></i>Copy setup</button>
+        <details class="more">
+          <summary class="btn secondary" aria-label="Other ways to set up"><i data-ic="chev"></i></summary>
+          <div class="more-list">
+            <button type="button" onclick="copyClaudeCodeCmd()">Claude Code command<i data-ic="copy"></i></button>
+            <button type="button" onclick="copyMcpJson()">MCP JSON<i data-ic="copy"></i></button>
+            <button type="button" onclick="copyNoMcpPrompt()">Chat prompt (no MCP)<i data-ic="copy"></i></button>
+          </div>
+        </details>
+      </div>
     </div>
+    <section class="score hidden" id="home-depth" aria-label="Depth score"></section>
+    <a class="btn home-go" id="home-share" href="#/share" hidden>Open Share</a>
+    <div class="starter hidden" id="home-starter">
+      <button class="btn act lead-act" type="button" onclick="copyMcpSetup()"><i data-ic="copy"></i>Copy first prompt</button>
+      <button class="link-btn" type="button" onclick="copyClaudeCodeCmd()">Copy Claude Code command</button>
+      <button class="link-btn" type="button" onclick="copyNoMcpPrompt()">Copy a chat prompt (no MCP)</button>
+      <button class="link-btn" type="button" onclick="openDialog('add-dialog')">Add a file or note</button>
+      <button class="link-btn" type="button" onclick="loadDemoVault()">Load the sample vault</button>
+    </div>
+    <div class="rounds" id="home-rounds"></div>
+    <section class="block flow" id="flow" aria-labelledby="flow-title">
+      <h3 id="flow-title">Where your stories come from</h3>
+      <div class="flow-body" id="flow-body">
+        <svg class="flow-svg" id="flow-svg" aria-hidden="true"></svg>
+        <div class="flow-labels" id="flow-labels"></div>
+        <div class="flow-labels" id="flow-trace" aria-hidden="true"></div>
+      </div>
+    </section>
   </section>
 
   <!-- CAREER: what the vault understands about the career as a whole. Each part of it opens in Stories. -->
   <section id="tab-career" class="page hidden">
     <div class="who">
-      <div>
-        <h2 id="p-name-view">Career</h2>
-        <p class="who-line" id="p-headline-view"></p>
-      </div>
-      <div class="who-text" id="overview-wrap">
+      <h2 id="p-name-view">Career</h2>
+      <p class="who-line" id="p-headline-view"></p>
+      <div class="who-text long">
         <p id="p-l1-view"></p>
-        <button class="link-btn hidden" type="button" id="overview-more" aria-expanded="false">Read all</button>
+        <button class="link-btn" type="button" data-long aria-expanded="false" hidden>Read all</button>
       </div>
       <details class="more">
         <summary class="icon-btn" aria-label="More"><i data-ic="dots"></i></summary>
@@ -938,8 +980,8 @@ body.dropping::after { content: "Drop to add to Sources"; position: fixed; inset
       </details>
     </div>
     <p class="page-empty hidden" id="career-empty">Nothing here yet. <a class="link-btn" href="#/">Start on Home</a></p>
-    <section class="cmap" id="career-timeline" aria-label="Career over time"></section>
-    <div class="lenses" id="career-lenses"></div>
+    <section class="cmap block" id="career-timeline" aria-label="Career over time"></section>
+    <div id="career-lenses"></div>
     <div id="p-arcs"></div>
   </section>
 
@@ -976,7 +1018,7 @@ body.dropping::after { content: "Drop to add to Sources"; position: fixed; inset
               <button type="button" data-stier="L2">Confidential-safe<i class="flag" hidden></i></button>
               <button type="button" data-stier="L3">Public<i class="flag" hidden></i></button>
             </div>
-            <button type="button" class="btn secondary sm" id="story-edit-btn">Edit</button>
+            <button type="button" class="btn secondary" id="story-edit-btn">Edit</button>
           </div>
           <div class="doc-in">
             <div id="story-sheet"></div>
@@ -1001,14 +1043,13 @@ body.dropping::after { content: "Drop to add to Sources"; position: fixed; inset
           <button class="btn secondary draft hidden" type="button" id="share-draft-missing" onclick="batchSanitize(SHARE_TIER)"></button>
         </div>
         <div class="hand">
-          <h3>Copy for an AI</h3>
-          <button type="button" class="hand-row" onclick="copyHandoffPrompt('resume')">Tailor a résumé to a job<i data-ic="copy"></i></button>
-          <button type="button" class="hand-row" onclick="copyHandoffPrompt('interview')">Interview practice<i data-ic="copy"></i></button>
-          <button type="button" class="hand-row" onclick="copyHandoffPrompt('external')">Brief a reader’s AI<i data-ic="copy"></i></button>
-          <button type="button" class="hand-row" onclick="copyShareMcp()">Read-only MCP config<i data-ic="copy"></i></button>
-        </div>
-        <div class="hand">
-          <button type="button" class="hand-row bare" onclick="openDialog('terms-dialog')">Blocked terms<span id="share-blocked-count">0</span></button>
+          <details class="fold"><summary>Prompts for an AI</summary><div class="fold-body">
+            <button type="button" class="hand-row" onclick="copyHandoffPrompt('resume')">Tailor a résumé to a job<i data-ic="copy"></i></button>
+            <button type="button" class="hand-row" onclick="copyHandoffPrompt('interview')">Interview practice<i data-ic="copy"></i></button>
+            <button type="button" class="hand-row" onclick="copyHandoffPrompt('external')">Brief a reader’s AI<i data-ic="copy"></i></button>
+            <button type="button" class="hand-row" onclick="copyShareMcp()">Read-only MCP config<i data-ic="copy"></i></button>
+          </div></details>
+          <button type="button" class="hand-row" onclick="openDialog('terms-dialog')">Blocked terms<span id="share-blocked-count">0</span></button>
         </div>
       </div>
     </div>
@@ -1160,7 +1201,7 @@ body.dropping::after { content: "Drop to add to Sources"; position: fixed; inset
     <label for="cl-stmt">Fact, correction or note</label><textarea id="cl-stmt" style="min-height:3lh"></textarea>
     <div class="form-row">
       <div><label for="cl-kind">Type</label><select id="cl-kind"><option value="fact">Verified fact</option><option value="self_report">Personal note</option><option value="correction">Correction</option><option value="interpretation">Takeaway</option></select></div>
-      <div><label for="cl-status">Confidence</label><select id="cl-status"><option value="supported">Supported</option><option value="qualified">Qualified</option><option value="candidate">Needs a check</option><option value="disputed">Disputed</option></select></div>
+      <div><label for="cl-status">Confidence</label><select id="cl-status"><option value="supported">Supported</option><option value="qualified">True with limits</option><option value="candidate">Needs a check</option><option value="disputed">Disputed</option></select></div>
     </div>
     <label for="cl-src">Source</label><select id="cl-src"></select>
     <label for="cl-quote">Exact quote from that source</label><textarea id="cl-quote" style="min-height:3lh"></textarea>
@@ -1196,7 +1237,7 @@ body.dropping::after { content: "Drop to add to Sources"; position: fixed; inset
 const CSRF = "@@CSRF_TOKEN@@";
 let STATE = null;
 let STATE_TEXT = "";        // the last state as it arrived, so an unchanged vault is not drawn again
-let STATE_AT = 0;
+let STATE_AT = 0, STATE_N = 0;   // when the vault was last read, and how many times it has been different
 let PLACE = "home";
 let LAST_TRIAGE = null;
 let ACTIVE_STORY_ID = null;
@@ -1211,7 +1252,6 @@ let TIER_DRAFT = null;      // a draft made from the private version, waiting in
 let STORY_FOCUS = "story";  // what Stories has open beside the list: a "story", a "role" or a "thread"
 let STORY_SCOPE = null;     // what the list is narrowed to: { kind: "role" | "theme" | "skill" | "era" | "period" | "year", id }
 let ACTIVE_THREAD = null;   // the thread open beside the list: { kind: "rank" | "theme" | "skill" | "era" | "period" | "year", id }
-let SKILLS_ALL = false;     // whether Career lists every skill or only the most used
 let SHARE_TIER = "L2";      // the version Share is showing
 let SHARE_FORMAT = "html";  // and the form it takes
 let ACTIVE_SOURCE_ID = null;
@@ -1242,6 +1282,7 @@ const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct
 // "2024-08-03" reads as "3 Aug 2024", wherever it sits in a longer label.
 const sayDate = (d) => String(d || "").replace(/\b(\d{4})-(0[1-9]|1[0-2])(?:-(\d{2}))?(?:T[\d:.]+Z?)?\b/g, (_, y, m, day) => `${day ? +day + " " : ""}${MON[+m - 1]} ${y}`);
 const shortPeriod = (p) => sayDate((p || "Undated").split(/[·;]/)[0].trim());
+const briefPeriod = (p) => shortPeriod(p).replace(/\b(January|February|March|April|June|July|August|September|October|November|December)\b/g, (m) => m.slice(0, 3));
 
 /* ===== ICONS ===== */
 const ic = (inner) => `<svg class="ic" viewBox="0 0 20 20" aria-hidden="true">${inner}</svg>`;
@@ -1252,8 +1293,12 @@ const ICON = {
   out: ic('<path class="i-out" d="M8.4 4.4h7.2v7.2M15.2 4.8L5 15"/>'),
   lens: ic('<g class="i-lens"><circle cx="8.8" cy="8.8" r="5.3"/><path d="M12.8 12.8l4 4"/></g>'),
   dots: ic('<g fill="currentColor" stroke="none"><circle class="i-dot1" cx="4.6" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle class="i-dot3" cx="15.4" cy="10" r="1.5"/></g>'),
+  check: ic('<path d="M4.4 10.4l3.7 3.7 7.5-8.2"/>'),
+  chev: ic('<path class="i-chev" d="M5.5 8l4.5 4.5L14.5 8"/>'),
   x: ic('<path class="i-x" d="M5 5l10 10M15 5L5 15"/>'),
   back: ic('<path d="M12 4.5L6.5 10l5.5 5.5"/>'),
+  prev: ic('<path class="i-prev" d="M12 4.5L6.5 10l5.5 5.5"/>'),
+  next: ic('<path class="i-next" d="M8 4.5l5.5 5.5L8 15.5"/>'),
   story: ic('<path d="M4 4.5h12M4 8.2h12M4 11.9h12M4 15.6h7"/>'),
   group: ic('<circle cx="6" cy="6" r="2.6"/><circle cx="14" cy="6" r="2.6"/><circle cx="10" cy="13.6" r="2.6"/>'),
   go: ic('<path d="M4 10h11.5M11 5.5l4.5 4.5-4.5 4.5"/>'),
@@ -1371,7 +1416,7 @@ document.addEventListener("pointermove", (e) => {
 });
 document.addEventListener("scroll", () => $("tip").classList.remove("show"), true);
 
-/* The sliding marker under the current section, and behind the current choice in a segmented control */
+/* The sliding marker behind the current choice in a segmented control */
 function slide(box, active, marker) {
   if (!box || !active || !marker || !active.offsetWidth) return;
   const first = marker.style.opacity !== "1";
@@ -1383,11 +1428,9 @@ function slide(box, active, marker) {
 }
 const syncSeg = (seg) => slide(seg, seg.querySelector("button.active"), seg.querySelector(".seg-thumb"));
 function syncMarkers() {
-  const nav = $("main-nav");
-  slide(nav, nav.querySelector("a.active"), $("nav-glider"));
   document.querySelectorAll(".seg").forEach(syncSeg);
 }
-addEventListener("resize", () => { syncMarkers(); fitOverview(); });
+addEventListener("resize", () => { syncMarkers(); fitLong(); });
 document.fonts?.ready.then(syncMarkers);
 
 /* Light or dark. The first visit follows the system; a choice made here is kept. */
@@ -1409,7 +1452,8 @@ document.addEventListener("visibilitychange", () => document.body.classList.togg
      #/stories               the list        #/story/<id>[/L2|L3]   one story, in one version
      #/role|theme|skill|era|period|year/<id>  what ties several stories together
      #/rank                  the ranking     #/new                  a blank story
-     #/share/<tier>/<format> Share           #/sources[/<channel>]  the documents      #/source/<id>  one document */
+     #/share/<tier>/<format> Share           #/sources[/<channel>]  the documents      #/source/<id>  one document
+     #/triage                where unread documents may belong */
 const PLACE_OF = {
   home: "home", overview: "home", studio: "home",
   career: "career", experience: "career", timeline: "career",
@@ -1421,6 +1465,7 @@ const PLACE_TITLE = { home: "Career Context Studio", career: "Career", stories: 
 const THREADS = ["theme", "skill", "era", "period", "year"];
 const LIST_Y = {};          // how far down each list was when something was opened from it on a phone
 let ROUTE = null;           // the address now on screen
+let STORIES_DRAWN = "";     // what Stories last drew; drawing anything else in it clears this
 
 const path = (...parts) => "#/" + parts.filter(x => x !== "" && x != null).map(x => encodeURIComponent(x)).join("/");
 function readRoute() {
@@ -1473,9 +1518,10 @@ function applyRoute() {
     place = "share";
     if (TIER_NAME[a]) SHARE_TIER = a;
     if (FORMATS[b]) SHARE_FORMAT = b;
-  } else if (at === "sources" || at === "source") {
+  } else if (at === "sources" || at === "source" || at === "triage") {
     place = "sources";
-    if (at === "source" && a) { open = true; focus = a; }
+    if (at === "triage") { open = true; title = "Inbox triage"; }
+    else if (at === "source" && a) { open = true; focus = a; }
     else if (a !== VAULT_FILTER && !(a === "" && VAULT_FILTER === "all")) {
       VAULT_FILTER = a || "all";
       VAULT_SEARCH_HITS = null;
@@ -1538,19 +1584,26 @@ function applyRoute() {
   if (moved) closePeek();
 
   if (place === "home") requestAnimationFrame(() => FLOW.draw());
-  if (place === "career") fitOverview();
+  if (place === "career") fitLong();
   if (place === "stories") {
-    rerenderStories();
-    if (moved) { $("story-doc").scrollTop = 0; $("story-reader").scrollTop = 0; $("story-ev").scrollTop = 0; }
+    // Coming back to the same story finds it as it was left.
+    const now = JSON.stringify([STATE_N, innerWidth, STORY_FOCUS, ACTIVE_STORY_ID, STORY_TIER, STORY_SCOPE, STORY_FOCUS === "role" ? ACTIVE_ROLE_ID : STORY_FOCUS === "thread" ? ACTIVE_THREAD : ""]);
+    if (now !== STORIES_DRAWN) {
+      rerenderStories();
+      if (moved) { $("story-doc").scrollTop = 0; $("story-reader").scrollTop = 0; $("story-ev").scrollTop = 0; }
+      if (STORY_MODE === "read" && !TIER_EDIT) STORIES_DRAWN = now;
+    }
   }
   if (place === "share") renderShare();
   if (place === "sources") {
     renderVaultChannelBar();
     $("source-doc").querySelector(".back-btn").href = path("sources", VAULT_FILTER === "all" ? "" : VAULT_FILTER);
-    const id = focus || (NARROW.matches ? "" : ACTIVE_SOURCE_ID || visibleSources()[0]?.id || "");
-    if (id && id !== ACTIVE_SOURCE_OBJ?.id) loadSource(id); else if (!id) emptyReader();
-    ACTIVE_SOURCE_ID = id || null;
+    if (focus && focus !== ACTIVE_SOURCE_OBJ?.id) loadSource(focus);
+    ACTIVE_SOURCE_ID = focus || null;
+    if (!focus) ACTIVE_SOURCE_OBJ = null;
     renderSourcesList();
+    if (at !== "triage") LAST_TRIAGE = null;
+    else if (moved) showTriage();
   }
   if (moved) {
     const back = NARROW.matches && !open && was === place && LIST_Y[place];
@@ -1559,6 +1612,13 @@ function applyRoute() {
   }
   requestAnimationFrame(syncMarkers);
 }
+// A page changes as the pointer goes down, not when it comes back up. The click that follows finds it already there.
+$("main-nav").addEventListener("pointerdown", (e) => {
+  const link = e.target.closest("a");
+  if (link && !e.button && e.pointerType === "mouse" && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) && STATE && !unsaved()) go(link.getAttribute("href"));
+});
+// The export takes a moment to make, so it is on its way before Share is opened.
+["pointerover", "focusin"].forEach(ev => $("main-nav").addEventListener(ev, (e) => { if (STATE && e.target.closest('[data-tab="share"]')) loadSharePreview(); }));
 window.switchTab = (tab) => {
   const place = PLACE_OF[tab] || "home";
   go(place === "home" ? "#/" : place === "share" ? path("share", SHARE_TIER, SHARE_FORMAT) : path(place));
@@ -1580,6 +1640,7 @@ async function refresh({ quiet = false } = {}) {
   if (text === STATE_TEXT) return false;
   const first = !STATE;
   STATE_TEXT = text;
+  STATE_N += 1;
   STATE = JSON.parse(text);
   $("offline-note").hidden = true;
   const { person, status, roles, episodes } = STATE;
@@ -1662,14 +1723,13 @@ function mixOf(sources) {
   sources.forEach(s => { const k = chanKey(s.channel); n.set(k, (n.get(k) || 0) + 1); });
   return [...n.entries()].sort((a, b) => (CH_AT.get(a[0]) ?? 99) - (CH_AT.get(b[0]) ?? 99));
 }
-const stripBar = (mix, share) => `<i style="--w:${Math.max(2, Math.round(share * 100))}%">${mix.map(([k, n]) => `<u style="--n:${n};--c:${chanHue(k)}"></u>`).join("")}</i>`;
 
 // How a story stands at a level it can be shared at: "ready", "missing", "stale" or "blocked".
 function tierState(ep, tier) {
   const v = ep?.tiers?.[tier];
   return !v ? "missing" : (v.leaks || []).length ? "blocked" : v.stale ? "stale" : "ready";
 }
-const TIER_WORD = { ready: "ready", part: "partly ready", missing: "not written", stale: "out of date", blocked: "has blocked terms" };
+const TIER_WORD = { ready: "ready", missing: "not written", stale: "out of date", blocked: "has blocked terms" };
 const TIER_NAME = { L1: "Private", L2: "Confidential-safe", L3: "Public" };
 
 /* ===== PROMPTS AND SETUP ===== */
@@ -1734,78 +1794,134 @@ window.loadDemoVault = async () => {
   } catch (err) { toast(err.message); }
 };
 
-/* ===== HOME: THE NEXT ROUND =====
-   One action: the prompt that runs the round the vault is in. Everything else that copies a prompt or a setup
-   command sits in the one menu beside it. */
-const PHASES = [["collect", "Collect"], ["synthesize", "Synthesize"], ["structure", "Structure"], ["polish", "Polish"], ["ready", "Ready"]];
-const PLACE_NAME = { home: "Home", career: "Career", stories: "Stories", share: "Share", sources: "Sources" };
+/* ===== HOME: WHAT TO DO NEXT =====
+   One sentence on where the vault stands, then the two prompts. Each open gap is listed under the prompt that closes it,
+   as the round planner sorts them, in words that need no knowledge of how the vault works. */
+const WIDER_GAPS = new Set(["no_sources", "unscanned_channels", "shallow_channel_scans", "thin_tenure_years", "empty_roles", "channel_blindspots"]);
+const stories = (n) => plural(n, "story", "stories"), versions = (n) => plural(n, "shared version"), verb = (n, one, many) => n === 1 ? one : many;
+const GAP_SAY = {
+  no_sources: () => "Nothing collected yet",
+  unscanned_channels: (n) => `${plural(n, "channel")} not fully searched`,
+  shallow_channel_scans: (n) => `${plural(n, "channel")} searched too lightly`,
+  thin_tenure_years: (n) => `${plural(n, "year")} with few sources`,
+  empty_roles: (n) => `${plural(n, "role")} without a story`,
+  channel_blindspots: (n) => `${plural(n, "channel")} with nothing collected`,
+  add_roles: () => "No roles added yet",
+  no_stories: () => "No stories written yet",
+  attach_candidates: (n) => `${plural(n, "suggested match", "suggested matches")} to confirm`,
+  unwritten_clusters: (n) => `${plural(n, "group")} of sources without a story`,
+  thin_stories: (n) => `${stories(n)} ${verb(n, "is", "are")} missing details`,
+  under_anchored_stories: (n) => `${stories(n)} ${verb(n, "needs", "need")} more quotes`,
+  rank_hierarchy: () => "Pick your 4 to 6 strongest stories",
+  legalese_voice: (n) => `${versions(n)} ${verb(n, "sounds", "sound")} like a legal brief`,
+  caveat_leaks: (n) => `${versions(n)} ${verb(n, "dwells", "dwell")} on small caveats`,
+  unstated_limits: (n) => `${versions(n)} ${verb(n, "needs", "need")} a limit stated`,
+  meta_commentary: (n) => `${stories(n)} still ${verb(n, "contains", "contain")} working notes`,
+  unverified_superlatives: (n) => `${stories(n)} ${verb(n, "makes a claim", "make claims")} to double-check`,
+  bloated_scan_lines: (n) => `${stories(n)} ${verb(n, "needs", "need")} a shorter opening line`,
+  insider_jargon_leaks: (n) => `${stories(n)} ${verb(n, "uses", "use")} company jargon`,
+  missing_role_portfolio_stats: (n) => `${plural(n, "role")} ${verb(n, "needs", "need")} overall numbers`,
+  overlapping_stories: (n) => `${plural(n, "pair")} of stories ${verb(n, "overlaps", "overlap")}`,
+  misplaced_parenting: (n) => `${plural(n, "sub-story", "sub-stories")} may be in the wrong place`,
+  flat_story_sprawl: () => "Group smaller stories under larger ones",
+  l2_readiness: () => "Confidential-safe versions to finish",
+  l3_readiness: () => "Public versions to recheck",
+  sensitive_scan: (n) => `${plural(n, "word")} you may want to block`,
+};
+const GAP_AT = { missing_role_portfolio_stats: "#/career", rank_hierarchy: "#/rank" };
 function renderHome() {
-  const gaps = STATE.gaps || {}, loop = gaps.deepening_loop || {};
-  const empty = !(STATE.sources.length || STATE.episodes.length || STATE.channel_scans.length);
-  const phase = empty ? "" : (loop.current_phase || "collect");
-  const next = empty ? { say: "Your vault is empty", go: "Copy first prompt", icon: "copy", run: () => copyMcpSetup() }
-    : loop.next_round === "blocked" ? { say: "Collection paused", go: "Review sources", run: () => go(path("sources", "review")) }
-    : loop.next_round === "wider" ? { say: "Go wider", go: "Copy Go Wider prompt", icon: "copy", run: () => copyWiderPrompt(), round: "wider" }
-    : phase === "ready" ? { say: "Ready to share", go: "Open Share", run: () => switchTab("share") }
-    : { say: "Go deeper", go: "Copy Go Deeper prompt", icon: "copy", run: () => copyDeeperPrompt(), round: "deeper" };
-  const left = [];
-  if (loop.wider_count) left.push(plural(loop.wider_count, "open search", "open searches"));
-  if (loop.blocked_count) left.push(`${nf(loop.blocked_count)} blocked`);
-  if (loop.pending_source_count) left.push(`${plural(loop.pending_source_count, "source")} to review`);
-  $("round-progress").hidden = !left.length;
-  $("round-progress").textContent = left.join(" \u00b7 ");
-  $("home-say").textContent = next.say;
-  $("home-go").innerHTML = (next.icon ? ICON[next.icon] : "") + esc(next.go);
-  $("home-go").onclick = next.run;
+  const gaps = STATE.gaps || {}, loop = gaps.deepening_loop || {}, eps = STATE.episodes, n = eps.length;
+  const empty = !(STATE.sources.length || n || STATE.channel_scans.length), sources = STATE.status?.counts?.sources ?? STATE.sources.length;
+  const shared = eps.filter(e => tierState(e, "L2") === "ready").length;
+  const can = !n ? "" : shared === n ? (n === 1 ? "It can be shared." : `All ${nf(n)} can be shared.`) : shared ? `${nf(shared)} of ${nf(n)} can be shared.` : "None can be shared yet.";
+  $("home-lead").innerHTML = empty ? "Your vault is empty"
+    : !n ? `<a href="#/sources">${plural(sources, "source")}</a>, no stories yet`
+    : `<a href="#/stories">${stories(n)}</a>${sources ? ` from <a href="#/sources">${plural(sources, "source")}</a>` : ""}. <span><a href="${path("share", "L2")}">${can}</a></span>`;
+
+  // Severity first; a gap about one story leads to it, in the version it names, and any other to its page.
+  const WEIGHT = { high: 0, medium: 1 }, reading = loop.pending_source_count || 0;
+  const rows = [...(gaps.next_actions || [])].sort((a, b) => (WEIGHT[a.severity] ?? 2) - (WEIGHT[b.severity] ?? 2))
+    .filter(a => !(reading && (a.id === "substantive_unlinked" || a.id === "period_only_sources")))   // both are part of what is waiting to be read
+    .map(a => {
+      const story = !!a.episode_id && eps.some(e => e.id === a.episode_id), place = PLACE_OF[a.target_tab] || "home";
+      return { wider: WIDER_GAPS.has(a.id), text: sayGap(a),
+        href: GAP_AT[a.id] || (story ? path("story", a.episode_id, a.tier === "L2" || a.tier === "L3" ? a.tier : "") : path(place)) };
+    });
+  if (reading) rows.unshift({ wider: false, text: `${plural(reading, "new source")} to read`, href: path("sources", "review") });
+  if (loop.blocked_count) rows.push({ wider: true, text: `${plural(loop.blocked_count, "search", "searches")} blocked`, href: "#/sources" });
+  const SHOWN = 4, item = (x) => `<li><a href="${esc(x.href)}">${esc(x.text)}${ICON.go}</a></li>`;
+  const round = (title, name, run, lead, list) => `<section class="round"><h3>${title}</h3>
+      <button type="button" class="btn act ${lead ? "lead-act" : "secondary"}" onclick="${run}">${ICON.copy}Copy ${name} prompt</button>
+      ${list.length ? `<ul class="gaps">${list.slice(0, SHOWN).map(item).join("")}</ul>${list.length > SHOWN ? `<details class="gaps-more"><summary>${list.length - SHOWN} more</summary><ul class="gaps">${list.slice(SHOWN).map(item).join("")}</ul></details>` : ""}` : ""}</section>`;
+  const ready = !empty && loop.current_phase === "ready", next = loop.next_round;
+  $("home-rounds").innerHTML = empty ? "" : round("Find missing work", "Go wider", "copyWiderPrompt()", !ready && next === "wider", rows.filter(x => x.wider))
+    + round("Improve your stories", "Go deeper", "copyDeeperPrompt()", !ready && next !== "wider" && next !== "blocked", rows.filter(x => !x.wider));
+  $("home-share").hidden = !ready;
   $("home-more").classList.toggle("hidden", empty);
-  $("home-more").querySelectorAll("[data-round]").forEach(b => b.classList.toggle("hidden", b.dataset.round === next.round));
   $("home-starter").classList.toggle("hidden", !empty);
-  $("home-thin").classList.toggle("hidden", empty);
+  $("home-depth").classList.toggle("hidden", empty);
+  $("flow-title").classList.toggle("hidden", empty);
   $("tab-home").classList.remove("home-loading");
-
-  const at = PHASES.findIndex(p => p[0] === phase);
-  $("home-rail").innerHTML = empty ? "" : PHASES.map(([, label], i) =>
-    `<li class="${i < at ? "done" : i === at ? "now" : ""}"${i === at ? ' aria-current="step"' : ""}>${label}</li>`).join("");
-
-  // What is still thin: the depth score and its four parts, then the gaps the next rounds close.
-  const b = gaps.breakdown || {};
-  $("depth-score-pill").textContent = gaps.depth_score || 0;
-  $("depth-pillars").innerHTML = [
-    ["Coverage", b.coverage ?? 0, 25], ["Story depth", b.depth ?? 0, 30],
-    ["Narrative", b.narrative ?? 0, 20], ["Safe to share", b.sharing ?? 0, 25],
-  ].map(([label, value, max]) => `
-    <div class="depth-bar">
-      <span>${esc(label)}</span>
-      <span class="depth-track" aria-hidden="true"><i style="width:${Math.round((value / max) * 100)}%"></i></span>
-      <span class="depth-val">${value}<small>/${max}</small></span>
-    </div>`).join("");
-  const WEIGHT = { high: 0, medium: 1 };
-  const acts = [...(gaps.next_actions || [])].sort((a, b) => (WEIGHT[a.severity] ?? 2) - (WEIGHT[b.severity] ?? 2));
-  // Titles arrive as "2 channel(s) …" or "1 story/stories …"; write the form that fits the count.
-  const fit = (t) => { const one = parseInt(t, 10) === 1; return String(t || "").replace(/story\/stories/g, one ? "story" : "stories").replace(/\(s\)/g, one ? "" : "s")
-    .replace(/\bconfidential-safe L2\b/g, "confidential-safe").replace(/\bL2\b/g, "confidential-safe").replace(/\bL3\b/g, "public").replace(/\bprojection(s?)\b/g, "version$1"); };
-  $("gap-actions-list").innerHTML = acts.length ? acts.map(a => {
-    const sev = a.severity === "high" ? "bad" : a.severity === "medium" ? "warn" : "";
-    // A gap about one story leads to that story, in the version it names; any other leads to its page.
-    const story = !!a.episode_id && STATE.episodes.some(e => e.id === a.episode_id), place = PLACE_OF[a.target_tab];
-    const href = story ? path("story", a.episode_id, a.tier === "L2" || a.tier === "L3" ? a.tier : "") : place ? path(place) : "";
-    return `<details class="gap"><summary><span class="dot ${sev}" role="img" aria-label="${esc(a.severity || "low")} priority"></span><span>${esc(fit(a.title))}</span></summary>
-      <div><p>${esc(fit(a.detail))}</p>${href ? `<a class="link-btn" href="${esc(href)}">Open ${story ? "the story" : PLACE_NAME[place]}</a>` : ""}</div></details>`;
-  }).join("") : '<p class="gap meta" style="padding:12px 0">No open gaps</p>';
+  if (!empty) renderScore(gaps);
 }
+
+// The score in its four parts, what each one counts, and the open gaps that cost it points. Gaps that do not move
+// the score are left to the lists below it.
+const SCORE_PARTS = [
+  ["coverage", "Coverage", 25, "How much of your career has sources and stories behind it.",
+    ["no_sources", "add_roles", "empty_roles", "thin_tenure_years", "shallow_channel_scans", "period_only_sources"]],
+  ["depth", "Story depth", 30, "How complete each story is: what you decided, how it turned out, who shared it, and quotes that back it up.",
+    ["no_stories", "thin_stories"]],
+  ["narrative", "Narrative", 20, "Whether your strongest stories lead, in plain words, with evidence from many channels.",
+    ["rank_hierarchy", "legalese_voice", "caveat_leaks", "meta_commentary", "unverified_superlatives", "misplaced_parenting", "flat_story_sprawl", "channel_blindspots"]],
+  ["sharing", "Safe to share", 25, "How many stories have confidential-safe and public versions, with no blocked words in them.",
+    ["l2_readiness", "l3_readiness", "sensitive_scan"]],
+];
+const sayGap = (a) => GAP_SAY[a.id]?.(parseInt(a.title, 10) || 0) || a.title;
+function renderScore(gaps) {
+  const got = gaps.breakdown || {}, total = STATE.sources.length, unlinked = gaps.summary?.unlinked_sources_count || 0;
+  // The same thresholds the score is worked out with, so nothing is listed that costs nothing.
+  const loose = unlinked && (Math.round(Math.min(1, (total - unlinked) / total / 0.85) * 9) < 9 || (gaps.summary.substantive_unlinked_count || 0) >= 20);
+  const open = (gaps.next_actions || []).filter(a => a.id === "sensitive_scan" ? !(STATE.sensitive_terms || []).length
+    : a.id === "shallow_channel_scans" ? total >= 10 || (gaps.shallow_channel_scans || []).some(c => c.items_ingested) : true);
+  const unwritten = (STATE.audit?.L3?.missing_projections || []).length;
+  const parts = SCORE_PARTS.map(([key, name, max, says, costs]) => {
+    const value = got[key] ?? 0, lost = max - value, why = lost > 0 ? open.filter(a => costs.includes(a.id)).map(sayGap) : [];
+    if (lost > 0 && key === "coverage" && loose) why.push(`${plural(unlinked, "source")} not used in a story`);
+    if (lost > 0 && key === "sharing" && unwritten) why.push(`${plural(unwritten, "public version")} to write`);
+    return { name, max, says, value, lost, why };
+  });
+  const most = [...parts].sort((a, b) => b.lost - a.lost)[0];
+  const part = (cls, id, label, body, says, head, why) => `<div class="score-part ${cls}"><button type="button" aria-label="${esc(label)}" aria-describedby="${id}">${body}</button>
+      <div class="score-tip" id="${id}" role="tooltip"><p>${esc(says)}</p>${head ? `<h4>${esc(head)}</h4>` : ""}${why.length ? `<ul>${why.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}</div></div>`;
+  $("home-depth").innerHTML = part("score-total", "score-tip-all", `Depth score, ${gaps.depth_score || 0} of 100`, `<strong>${gaps.depth_score || 0}</strong><b>Depth score</b>`,
+      "How well the vault knows your career, out of 100.", most.lost > 0 ? `Most to gain: ${most.name}, ${plural(most.lost, "point")}` : "", [])
+    + `<div class="score-parts">${parts.map((p, i) => part(i > 1 ? "end" : "", `score-tip-${i}`, `${p.name}, ${p.value} of ${p.max}`,
+      `<span class="score-bar"><i style="width:${Math.round((p.value / p.max) * 100)}%"></i></span><b>${esc(p.name)}</b><small>${p.value} of ${p.max}</small>`,
+      p.says, p.lost > 0 ? `${plural(p.lost, "point")} to gain` : "", p.why)).join("")}</div>`;
+}
+// Under a finger a part opens on the tap; Escape puts any of them away.
+document.addEventListener("click", (e) => {
+  const at = e.target.closest?.(".score-part");
+  document.querySelectorAll(".score-part").forEach(p => p.classList.toggle("on", p === at && matchMedia("(hover: none)").matches && !p.classList.contains("on")));
+});
+["pointerout", "focusout"].forEach(ev => $("home-depth").addEventListener(ev, (e) => {
+  const p = e.target.closest(".score-part");
+  if (p && !p.contains(e.relatedTarget)) p.classList.remove("shut");
+}));
 
 /* ===== HOME: WHERE THE VAULT STANDS =====
    One figure. Every link between a source and a story is drawn once: channels on the left, the stories they
-   became in the middle, and beside each story whether a version of it may leave the vault. */
+   became beside them. Small channels share one line, so the picture reads as a few broad streams. */
 const FLOW = (() => {
   let M = null, G = null, played = false, drawnW = 0, focusKey = "";
 
   /* An empty vault shows the shape it will take: channels, the stories they become, the two ways out. */
   function ghost() {
     const lanes = [["slack", 6], ["notion", 5], ["gdoc", 3], ["github", 2], ["calendar", 2]];
-    const row = (w, pairs) => ({ kind: "ghost", id: "", title: "", sub: "", w, flows: new Map(pairs), total: pairs.reduce((a, p) => a + p[1], 0), L2: { state: "missing", n: 0, of: 1 }, L3: { state: "missing", n: 0, of: 1 } });
+    const row = (w, pairs) => ({ kind: "ghost", id: "", title: "", sub: "", w, flows: new Map(pairs), total: pairs.reduce((a, p) => a + p[1], 0) });
     return {
-      empty: true, n: { sources: 0, stories: 0, L2: 0, L3: 0 },
+      empty: true,
       chans: lanes.map(([key, links]) => ({ key, name: chanName(key), hue: "", count: 0, links })),
       rows: [row(0.72, [["slack", 3], ["notion", 2], ["gdoc", 1], ["calendar", 1]]), row(0.55, [["slack", 2], ["notion", 2], ["github", 2]]), row(0.64, [["slack", 1], ["notion", 1], ["gdoc", 2], ["calendar", 1]])],
     };
@@ -1815,9 +1931,10 @@ const FLOW = (() => {
     const eps = STATE.episodes || [], srcs = STATE.sources || [];
     if (!(eps.length + srcs.length)) return ghost();
     const count = new Map(mixOf(srcs));
-    // The largest channels keep a line each; past ten, the small ones share one.
+    // A channel with a real share of the sources keeps its own line; the rest are drawn as one.
     const ranked = [...count.entries()].sort((a, b) => b[1] - a[1]);
-    const keep = new Set(ranked.slice(0, ranked.length > 10 ? 9 : 10).map(x => x[0]));
+    const large = ranked.filter((x, i) => i < 6 && x[1] >= srcs.length * 0.04), rest = ranked.length - large.length;
+    const keep = new Set((rest > 1 ? large : ranked).map(x => x[0]));
     const lane = (raw) => { const k = chanKey(raw); return keep.has(k) ? k : "other"; };
     const laneOf = new Map(srcs.map(s => [s.id, lane(s.channel)]));
     const byId = new Map(eps.map(e => [e.id, e]));
@@ -1825,10 +1942,11 @@ const FLOW = (() => {
     const kidsOf = (e) => eps.filter(k => k.parent_episode_id === e.id);
     const tops = eps.filter(e => !e.parent_episode_id || !byId.has(e.parent_episode_id))
       .sort((a, b) => (rankAt.get(a.id) ?? 999) - (rankAt.get(b.id) ?? 999));
-    const gate = (family, t) => {
-      const states = family.map(f => tierState(f, t)), n = states.filter(x => x === "ready").length;
-      const state = states.includes("blocked") ? "blocked" : n === family.length ? "ready" : n ? "part" : states.includes("stale") ? "stale" : "missing";
-      return { n, of: family.length, state };
+    // What keeps a story and its sub-stories from being shared; nothing when they all can be.
+    const holdup = (family) => {
+      const states = family.map(f => tierState(f, "L2")), n = states.filter(x => x === "ready").length;
+      return states.includes("blocked") ? ["Blocked terms", "bad"] : n === family.length ? null
+        : n ? [`${n} of ${family.length} shareable`, ""] : states.includes("stale") ? ["Shared version out of date", ""] : ["Not shareable yet", ""];
     };
     const row = (kind, id, title, sub, family) => {
       const flows = new Map();
@@ -1839,48 +1957,44 @@ const FLOW = (() => {
         flows.set(k, (flows.get(k) || 0) + 1);
         total += 1;
       }));
-      return { kind, id, title, sub, flows, total, L2: gate(family, "L2"), L3: gate(family, "L3") };
+      return { kind, id, title, sub, flows, total, held: holdup(family) };
     };
-    const MAX = 10;
+    const MAX = 8;
     const rows = tops.slice(0, tops.length > MAX ? MAX - 1 : MAX).map(e => {
-      const kids = kidsOf(e);
-      const sub = [shortPeriod(e.period_label), kids.length ? plural(kids.length, "sub-story", "sub-stories") : ""].filter(Boolean).join(" · ");
-      return row("story", e.id, e.title, sub, [e, ...kids]);
+      return row("story", e.id, e.title, "", [e, ...kidsOf(e)]);
     });
     if (tops.length > MAX) {
-      const rest = tops.slice(MAX - 1);
-      rows.push(row("more", "", `${rest.length} more stories`, "", rest.flatMap(e => [e, ...kidsOf(e)])));
+      const others = tops.slice(MAX - 1);
+      rows.push(row("more", "", `${others.length} more stories`, "", others.flatMap(e => [e, ...kidsOf(e)])));
     }
     const loose = srcs.filter(s => !s.linked);
     if (loose.length) {
       const flows = new Map();
       loose.forEach(s => { const k = lane(s.channel); flows.set(k, (flows.get(k) || 0) + 1); });
-      rows.push({ kind: "loose", id: "", title: "Not in a story yet", sub: plural(loose.length, "source"), flows, total: loose.length });
+      rows.push({ kind: "loose", id: "", title: "Not in a story yet", sub: plural(loose.length, "source"), flows, total: loose.length, held: null });
     }
     const links = new Map(), inLane = new Map();
     rows.forEach(r => r.flows.forEach((n, k) => links.set(k, (links.get(k) || 0) + n)));
     srcs.forEach(s => { const k = lane(s.channel); inLane.set(k, (inLane.get(k) || 0) + 1); });
     const chans = [...inLane.entries()]
-      .map(([key, n]) => ({ key, name: key === "other" ? "Other channels" : chanName(key), hue: chanHue(key), count: n, links: links.get(key) || 0 }))
+      .map(([key, n]) => ({ key, name: key === "other" ? `${rest} other channels` : chanName(key), hue: chanHue(key), count: n, links: links.get(key) || 0 }))
       .sort((a, b) => (a.key === "other") - (b.key === "other") || b.links - a.links || b.count - a.count);
-    const ready = (t) => eps.filter(e => tierState(e, t) === "ready").length;
-    return { empty: false, chans, rows, n: { sources: STATE.status?.counts?.sources ?? srcs.length, stories: eps.length, L2: ready("L2"), L3: ready("L3") } };
+    return { empty: false, chans, rows };
   }
 
   /* Each link is as thick as the number of sources it carries. A story's bar is the sum of its links;
      its row is never shorter than its label, so small stories stay readable beside large ones. */
   function layout(W) {
     const compact = W < 620, barW = compact ? 4 : 6;
-    const labW = compact ? Math.round(W * 0.26) : Math.max(150, Math.min(184, Math.round(W * 0.17)));
+    const labW = compact ? Math.round(W * 0.26) : Math.max(150, Math.min(196, Math.round(W * 0.18)));
     const cx = labW + (compact ? 8 : 12), x1 = cx + barW;
-    const sx = compact ? x1 + Math.max(38, Math.round(W * 0.13)) : Math.round(W * 0.42);
+    const sx = compact ? x1 + Math.max(38, Math.round(W * 0.13)) : Math.round(W * (W < 780 ? 0.43 : 0.4));
     const tx = sx + barW + (compact ? 9 : 14);
-    const g2 = compact ? W - 9 : W - 34, g1 = compact ? g2 - 22 : g2 - 116;
-    const tw = (compact ? g1 - 14 : g1 - 44) - tx;
+    const tw = W - tx;
     const rows = M.rows, chans = M.chans;
     const total = rows.reduce((a, r) => a + r.total, 0) || 1;
-    const gapS = compact ? 6 : 8, gapC = compact ? 4 : 6, minS = compact ? 70 : 68, minC = compact ? 36 : 26;
-    const room = M.empty ? 210 : compact ? 440 : Math.max(400, Math.min(480, innerHeight - 420));
+    const gapS = compact ? 10 : 12, gapC = compact ? 8 : 18, minS = compact ? 62 : tw > 520 ? 46 : 56, minC = compact ? 40 : 30;
+    const room = M.empty ? 210 : compact ? 380 : 400;
     const k = Math.min(compact ? 18 : 24, (room - gapS * (rows.length - 1)) / total);
     const stack = (items, min, gap, weight) => {
       let y = 0;
@@ -1915,7 +2029,7 @@ const FLOW = (() => {
         inAt += t;
       });
     });
-    return { W, H, compact, barW, labW, cx, x1, sx, tx, tw, g1, g2, ribs };
+    return { W, H, compact, barW, labW, cx, x1, sx, tx, tw, ribs };
   }
 
   function draw(force) {
@@ -1929,16 +2043,7 @@ const FLOW = (() => {
     host.classList.remove("tracing");
     host.classList.toggle("ghost", M.empty);
 
-    const head = (cls, x, href, big, label) => `<a class="flow-head ${cls}" style="left:${x}px" href="${href}"><b>${big}</b><span>${label}</span></a>`;
-    const of = M.n.stories ? `<small>/${nf(M.n.stories)}</small>` : "";
-    $("flow-heads").innerHTML = [
-      head("", 0, "#/sources", nf(M.n.sources), M.n.sources === 1 ? "source" : "sources"),
-      head("", g.sx, "#/stories", nf(M.n.stories), M.n.stories === 1 ? "story" : "stories"),
-      head("gate", g.g1, path("share", "L2"), nf(M.n.L2) + of, "confidential-safe"),
-      head("gate", g.g2, path("share", "L3"), nf(M.n.L3) + of, "public"),
-    ].join("");
-
-    const xm = f1((g.x1 + g.sx) / 2), gated = (r) => r.kind !== "loose";
+    const xm = f1((g.x1 + g.sx) / 2);
     // A link is a band of constant height between its two ends, drawn as a shape so that a wide link over a
     // short run keeps its edges. The empty vault draws the same routes as hairlines.
     const rib = (r) => {
@@ -1954,29 +2059,14 @@ const FLOW = (() => {
       g.ribs.map(rib).join("")
       + M.chans.map((c, i) => `<rect class="cbar" data-ch="${esc(c.key)}" style="--i:${i}${c.hue ? `;fill:${c.hue}` : ""}" x="${g.cx}" y="${f1(c.y0)}" width="${g.barW}" height="${f1(c.h)}" rx="${Math.min(g.barW, c.h) / 2}"/>`).join("")
       + M.rows.map((r, i) => `<rect class="sbar${r.kind === "loose" ? " loose" : ""}" data-row="${i}" style="--i:${i}" x="${g.sx}" y="${f1(r.y0)}" width="${g.barW}" height="${f1(r.h)}" rx="${Math.min(g.barW, r.h) / 2}"/>`).join("")
-      + (M.empty ? M.rows.map((r) => `<rect class="sk" x="${g.tx}" y="${f1(r.yc - 11)}" width="${f1(g.tw * r.w)}" height="9" rx="4.5"/><rect class="sk" x="${g.tx}" y="${f1(r.yc + 5)}" width="${f1(g.tw * 0.26)}" height="6" rx="3"/>`).join("") : "")
-      + (g.compact ? "" : M.rows.map((r, i) => !gated(r) ? "" : `<line class="lead" data-row="${i}" style="--i:${i}" x1="${f1(g.tx + (M.empty ? g.tw * r.w + 14 : g.tw))}" y1="${f1(r.yc)}" x2="${g.g1 - 14}" y2="${f1(r.yc)}"/>`).join(""));
+      + (M.empty ? M.rows.map((r) => `<rect class="sk" x="${g.tx}" y="${f1(r.yc - 11)}" width="${f1(g.tw * r.w)}" height="9" rx="4.5"/><rect class="sk" x="${g.tx}" y="${f1(r.yc + 5)}" width="${f1(g.tw * 0.26)}" height="6" rx="3"/>`).join("") : "");
 
     const tag = M.empty ? ["div", "div"] : ['button type="button"', "button"];
-    const mark = (r, i, t, x) => {
-      const gt = r[t], say = `${TIER_NAME[t]}: ${gt.of > 1 ? `${gt.n} of ${gt.of} ready` : TIER_WORD[gt.state]}`;
-      return `<${tag[0]} class="flow-mk ${gt.state}" data-row="${i}" data-tier="${t}" style="--i:${i};left:${x}px;top:${f1(r.yc)}px"${M.empty ? "" : ` aria-label="${esc(r.title)}, ${esc(say)}" data-tip="${esc(say)}"`}><i></i></${tag[1]}>`;
-    };
     $("flow-labels").innerHTML =
       M.chans.map((c, i) => `<${tag[0]} class="flow-ch" data-ch="${esc(c.key)}" style="--i:${i};left:0;top:${f1(c.yc)}px;width:${g.labW}px"><span>${esc(c.name)}</span>${c.count ? `<i>${nf(c.count)}</i>` : ""}</${tag[1]}>`).join("")
-      + M.rows.map((r, i) => (r.title ? `<${tag[0]} class="flow-st ${r.kind}" data-row="${i}" style="--i:${i};left:${g.tx}px;top:${f1(r.yc)}px;width:${g.tw}px"><b><span>${esc(r.title)}</span></b>${r.sub ? `<small><span>${esc(r.sub)}</span></small>` : ""}</${tag[1]}>` : "")
-        + (gated(r) ? mark(r, i, "L2", g.g1) + mark(r, i, "L3", g.g2) : "")).join("");
+      + M.rows.map((r, i) => (r.title ? `<${tag[0]} class="flow-st ${r.kind}" data-row="${i}" style="--i:${i};left:${g.tx}px;top:${f1(r.yc)}px;width:${g.tw}px"><b><span>${esc(r.title)}</span></b>${r.held || r.sub ? `<small>${r.held ? `<em class="${r.held[1]}">${esc(r.held[0])}</em>${r.sub ? " · " : ""}` : ""}${esc(g.compact ? r.sub.split(" · ")[0] : r.sub)}</small>` : ""}</${tag[1]}>` : "")).join("");
     $("flow-trace").innerHTML = "";
 
-    // A dotted leader runs from the end of each title to its marks, as in a table of contents.
-    if (!g.compact && !M.empty) {
-      host.querySelectorAll(".flow-st").forEach(el => {
-        const line = host.querySelector(`.lead[data-row="${el.dataset.row}"]`);
-        if (!line) return;
-        const w = Math.min(g.tw, Math.max(...[...el.querySelectorAll("b > span, small > span")].map(s => s.getBoundingClientRect().width)));
-        line.setAttribute("x1", f1(g.tx + w + 12));
-      });
-    }
     if (!played && !CALM.matches) {
       played = true;
       host.classList.add("play");
@@ -2024,10 +2114,10 @@ const FLOW = (() => {
   host.addEventListener("click", (e) => {
     const el = e.target.closest("[data-ch], [data-row]");
     if (!el || !M || M.empty) return;
-    const { ch, row, tier } = el.dataset;
+    const { ch, row } = el.dataset;
     if (row == null) return go(path("sources", ch === "other" ? "" : ch));
     const r = M.rows[+row];
-    if (r.kind === "story") return go(path("story", r.id, tier || ""));
+    if (r.kind === "story") return go(path("story", r.id));
     go(r.kind === "loose" ? path("sources", "review") : "#/stories");
   });
   new ResizeObserver(() => draw(false)).observe($("flow-body"));
@@ -2064,6 +2154,7 @@ const byStart = (a, b) => (a.start_date || "9999").localeCompare(b.start_date ||
 const careerOf = (kind) => (STATE?.narratives || []).filter(n => n.kind === kind);
 const careerThemes = () => careerOf("theme");
 const careerEras = () => careerOf("era").sort(byStart);
+const eraWord = (n) => /^\d{4}$/.test(n?.period_label || "") ? "Year" : "Era";
 const careerChapters = () => careerOf("period").sort(byStart);
 
 // Skills as recorded on stories: each with the stories that show it and how it was applied there.
@@ -2105,7 +2196,7 @@ function scopeLabel(sc) {
   if (kind === "role") { const r = (STATE.roles || []).find(x => x.id === id); return r ? ["Role", [r.title, r.organization].filter(Boolean).join(" · ")] : null; }
   if (kind === "theme") return named("Theme", careerThemes().find(x => x.id === id));
   if (kind === "skill") { const sk = careerSkills().find(x => x.name === id); return sk ? ["Skill", sk.name] : null; }
-  if (kind === "era") return named("Era", careerEras().find(x => x.id === id));
+  if (kind === "era") { const n = careerEras().find(x => x.id === id); return named(eraWord(n), n); }
   if (kind === "period") return named("Chapter", careerChapters().find(x => x.id === id));
   if (kind === "year") return id ? ["Year", String(id)] : null;
   return null;
@@ -2128,8 +2219,9 @@ $("main").addEventListener("click", (e) => {
 });
 
 /* ===== CAREER: THE LONG VIEW =====
-   What was written down, by quarter and channel; then the roles, eras and chapters it covers, and each major
-   story with the work beneath it, all on one time axis. Quiet years are drawn narrower so the busy ones have room. */
+   One time axis: the sources by channel in colour, and under them the roles or the major stories, newest first.
+   Quiet years are drawn narrow so the busy ones have room. */
+let TIMELINE = "";   // "roles" | "stories"; the first that has something to show until one is picked
 const CM_NARROW = matchMedia("(max-width: 760px)");
 CM_NARROW.addEventListener("change", () => { if (STATE) renderCareerTimeline(); });
 
@@ -2148,7 +2240,7 @@ function stackedPaths(layers, X, Y, x0, x1, H) {
   return layers.map(([k, arr]) => {
     const lower = [...below];
     arr.forEach((n, i) => { below[i] += n; });
-    return `<path style="fill:${chanHue(k)}" d="M${line(below, false)}L${line(lower, true)}Z"/>`;
+    return `<path data-ch="${esc(k)}" style="fill:${chanHue(k)}" d="M${line(below, false)}L${line(lower, true)}Z"/>`;
   }).join("");
 }
 const quarterSay = (q) => `${Math.floor(q / 4)} Q${(q % 4) + 1}`;
@@ -2158,9 +2250,8 @@ function renderCareerTimeline() {
   const host = $("career-timeline");
   const roles = (STATE.roles || []).map(r => ({ r, span: careerSpan(r) })).filter(x => x.span);
   const eps = STATE.episodes.map(ep => ({ ep, span: careerSpan(ep) })).filter(x => x.span);
-  const eras = careerEras().map(n => ({ n, span: careerSpan(n) })).filter(x => x.span);
   const chapters = careerChapters().map(n => ({ n, span: careerSpan(n) })).filter(x => x.span);
-  const spans = [...roles, ...eps, ...eras, ...chapters].map(x => x.span);
+  const spans = [...roles, ...eps, ...chapters].map(x => x.span);
   if (!spans.length) { host.innerHTML = ""; return; }
   const lo = Math.min(...spans.map(sp => sp[0])), hi = Math.max(NOW_M + 1, ...spans.map(sp => sp[1]));
   const y0 = Math.floor(lo / 12), y1 = Math.floor((hi - 1) / 12);
@@ -2174,32 +2265,35 @@ function renderCareerTimeline() {
     years.push({ y, dense: dated.some(x => Math.floor(x.m / 12) === y) || eps.some(x => startsIn(x, y, 36)) || chapters.some(x => startsIn(x, y, 6)) });
   }
   const anyDense = years.some(v => v.dense);
-  const narrow = CM_NARROW.matches, quiet = narrow ? 0.12 : 0.3;
+  const narrow = CM_NARROW.matches, quiet = narrow ? 0.12 : 0.18;
   let total = 0;
   years.forEach(v => { v.w = !anyDense || v.dense ? 1 : quiet; v.at = total; total += v.w; });
   const pos = (m) => {
     const v = years[Math.min(Math.max(Math.floor(m / 12) - y0, 0), years.length - 1)];
     return ((v.at + v.w * Math.min(Math.max((m - v.y * 12) / 12, 0), 1)) / total) * 100;
   };
-  const place = (span, gap = 0) => `left:${pos(span[0]).toFixed(3)}%;width:calc(${(pos(span[1]) - pos(span[0])).toFixed(3)}% - ${gap}px)`;
-  // Overlapping items stack into as few rows as they need.
-  const pack = (items) => {
-    const ends = [];
-    [...items].sort((a, b) => a.span[0] - b.span[0]).forEach(it => {
-      let row = ends.findIndex(end => end <= it.span[0]);
-      if (row < 0) row = ends.length;
-      ends[row] = it.span[1];
-      it.row = row;
-    });
-    return Math.max(ends.length, 1);
-  };
+  const place = (span) => `left:${pos(span[0]).toFixed(3)}%;width:calc(${(pos(span[1]) - pos(span[0])).toFixed(3)}% - 2px)`;
   const pct = (n) => ((n / total) * 100).toFixed(3);
   const short = (y) => "’" + String(y).slice(2);
   const tip = (...parts) => esc(parts.filter(Boolean).join("\n"));
-  const rows = [];   // [label, track, starts a new group]
+
+  const byId = new Map(STATE.episodes.map(e => [e.id, e])), majors = STATE.episodes.filter(e => !e.parent_episode_id || !byId.has(e.parent_episode_id));
+  const views = [["roles", "Roles", roles.length], ["stories", "Stories", eps.length]].filter(v => v[2]);
+  const view = views.some(v => v[0] === TIMELINE) ? TIMELINE : views[0]?.[0];
+  const axis = `<div class="cm-track cm-axis">${years.map((v, i) => {
+    if (v.w < 1) {
+      // One label for a whole run of quiet years.
+      if (i && years[i - 1].w < 1) return "";
+      let j = i;
+      while (j + 1 < years.length && years[j + 1].w < 1) j++;
+      return `<span class="cm-year" style="left:${pct(v.at)}%;width:${pct(years[j].at + years[j].w - v.at)}%">${short(v.y)}${j > i ? "–" + short(years[j].y) : ""}</span>`;
+    }
+    return `<button type="button" class="cm-year" style="left:${pct(v.at)}%;width:${pct(v.w)}%" aria-label="${v.y}" data-thread-kind="year" data-thread-id="${v.y}">${narrow && years.length > 6 ? short(v.y) : v.y}</button>`;
+  }).join("")}</div>`;
+  let stream = "", key = "";
 
   // Sources by quarter, one layer per channel.
-  if (dated.length) {
+  if (dated.length > 1) {
     const q0 = y0 * 4, nq = (y1 + 1) * 4 - q0, byCh = new Map(), totals = new Array(nq).fill(0);
     dated.forEach(x => {
       const k = chanKey(x.s.channel), arr = byCh.get(k) || new Array(nq).fill(0), q = Math.floor(x.m / 3) - q0;
@@ -2207,75 +2301,73 @@ function renderCareerTimeline() {
       totals[q] += 1;
       byCh.set(k, arr);
     });
-    const sum = (arr) => arr.reduce((s, n) => s + n, 0), max = Math.max(...totals), H = 132;
+    const sum = (arr) => arr.reduce((s, n) => s + n, 0), max = Math.max(...totals), H = 280;
     const layers = [...byCh.entries()].sort((a, b) => sum(b[1]) - sum(a[1]));
     const first = totals.findIndex(n => n > 0), last = totals.length - 1 - [...totals].reverse().findIndex(n => n > 0);
     const cut = layers.map(([k, arr]) => [k, arr.slice(first, last + 1)]);
     const paths = stackedPaths(cut, (i) => pos((q0 + first + i) * 3 + 1.5) * 10, (n) => H - (n / max) * (H - 4), pos((q0 + first) * 3) * 10, pos((q0 + last + 1) * 3) * 10, H);
     const cols = totals.map((n, q) => !n ? "" : `<rect x="${(pos((q0 + q) * 3) * 10).toFixed(1)}" y="0" width="${((pos((q0 + q + 1) * 3) - pos((q0 + q) * 3)) * 10).toFixed(1)}" height="${H}"
       data-tip="${tip(`${quarterSay(q0 + q)} · ${plural(n, "source")}`, mixSay(layers.map(([k, arr]) => [k, arr[q]]).filter(x => x[1])))}"/>`).join("");
-    const undated = (STATE.sources || []).length - (STATE.sources || []).filter(s => srcMonth(s.event_date) != null).length;
-    rows.push([`<a class="cm-label strong" href="#/sources">${plural(STATE.sources.length, "source")}</a>
-      <span class="stream-key">${layers.map(([k]) => `<span class="key"><i class="sw" style="--c:${chanHue(k)}"></i>${esc(chanName(k))}</span>`).join("")}</span>${undated ? `<span class="cm-label">${nf(undated)} undated, not drawn</span>` : ""}`,
-      `<div class="cm-track cm-stream" role="img" aria-label="${dated.length} dated sources by quarter"><svg viewBox="0 0 1000 ${H}" preserveAspectRatio="none">${paths}${cols}</svg></div>`]);
-  }
-  rows.push(["", `<div class="cm-track cm-axis">${years.map((v, i) => {
-    if (narrow && v.w < 1) {
-      // One label for a whole run of quiet years.
-      if (i && years[i - 1].w < 1) return "";
-      let j = i;
-      while (j + 1 < years.length && years[j + 1].w < 1) j++;
-      return `<span class="cm-year" style="left:${pct(v.at)}%;width:${pct(years[j].at + years[j].w - v.at)}%">${short(v.y)}${j > i ? "–" + short(years[j].y) : ""}</span>`;
-    }
-    return `<button type="button" class="cm-year" style="left:${pct(v.at)}%;width:${pct(v.w)}%" aria-label="${v.y}" data-thread-kind="year" data-thread-id="${v.y}">${v.w < 1 || narrow && years.length > 6 ? short(v.y) : v.y}</button>`;
-  }).join("")}</div>`, "axis"]);
-
-  if (roles.length) {
-    const n = pack(roles);
-    rows.push(['<span class="cm-label">Roles</span>', `<div class="cm-track" style="height:${n * 32 - 4}px">${roles.map(x => {
-      const org = x.r.organization || x.r.title, title = x.r.organization ? x.r.title : "";
-      return `<button type="button" class="cm-role ${x.r.is_current ? "current" : ""}" style="${place(x.span, 2)};top:${x.row * 32}px"
-        data-label data-tip="${tip(x.r.title, x.r.organization, shortPeriod(x.r.period_label))}" aria-label="${esc([x.r.title, x.r.organization].filter(Boolean).join(", "))}" onclick="selectRole('${esc(x.r.id)}')"><b></b><span>${esc(org)}${title ? ` <i>${esc(title)}</i>` : ""}</span></button>`;
-    }).join("")}</div>`]);
-  }
-  if (eras.length) {
-    const n = pack(eras), step = narrow ? 14 : 48;   // a phone has no room for their names, only their spans
-    rows.push(['<span class="cm-label">Eras</span>', `<div class="cm-track" style="height:${n * step - 4}px">${eras.map(x => `
-      <button type="button" class="cm-era" style="${place(x.span, 2)};top:${x.row * step}px;height:${step - 4}px" data-tip="${tip(x.n.title, x.n.period_label)}" aria-label="${esc(x.n.title)}"
-        data-thread-kind="era" data-thread-id="${esc(x.n.id)}"><b></b><span>${esc(x.n.title)}</span></button>`).join("")}</div>`]);
-  }
-  if (chapters.length) {
-    const n = pack(chapters);
-    rows.push(['<span class="cm-label">Chapters</span>', `<div class="cm-track" style="height:${n * 13 - 5}px">${chapters.map(x => `
-      <button type="button" class="cm-chap" style="${place(x.span, 2)};top:${x.row * 13}px" data-tip="${tip(x.n.title, x.n.period_label)}" aria-label="${esc([x.n.title, x.n.period_label].filter(Boolean).join(", "))}"
-        data-thread-kind="period" data-thread-id="${esc(x.n.id)}"></button>`).join("")}</div>`]);
+    const undated = STATE.sources.length - dated.length;
+    stream = `<div class="cm-track cm-stream" role="img" aria-label="${dated.length} dated sources by quarter"><svg viewBox="0 0 1000 ${H}" preserveAspectRatio="none">${paths}${cols}</svg></div>`;
+    key = `<div class="stream-key">${layers.map(([k]) => `<a class="key" href="${esc(path("sources", k))}" data-key="${esc(k)}"><i class="sw" style="--c:${chanHue(k)}"></i>${esc(chanName(k))}</a>`).join("")}${undated ? `<span class="meta">${nf(undated)} undated, not shown</span>` : ""}</div>`;
   }
 
-  // One lane for each major story, in the order they began: its span as a band, the work beneath it as bars.
-  const spanOf = new Map(eps.map(x => [x.ep.id, x.span]));
-  const byId = new Map(STATE.episodes.map(e => [e.id, e]));
-  const lanes = STATE.episodes.filter(e => !e.parent_episode_id || !byId.has(e.parent_episode_id)).map(t => {
-    const kids = STATE.episodes.filter(k => k.parent_episode_id === t.id).map(k => ({ ep: k, span: spanOf.get(k.id) })).filter(x => x.span);
-    const all = [spanOf.get(t.id), ...kids.map(k => k.span)].filter(Boolean);
-    if (!all.length) return null;
-    return { t, kids, band: [Math.min(...all.map(sp => sp[0])), Math.max(...all.map(sp => sp[1]))], n: kids.length ? pack(kids) : 0 };
-  }).filter(Boolean).sort((a, b) => a.band[0] - b.band[0] || a.band[1] - b.band[1]);
-  const LANES = 14;
-  lanes.slice(0, LANES).forEach((ln, i) => {
-    rows.push([
-      `<button type="button" class="cm-label" onclick="selectStory('${esc(ln.t.id)}')">${esc(ln.t.title)}</button>`,
-      `<div class="cm-track" style="height:${Math.max(ln.n ? ln.n * 10 + 12 : 22, 22)}px">
-        <button type="button" class="cm-band" style="${place(ln.band, 2)}" data-tip="${tip(ln.t.title, shortPeriod(ln.t.period_label))}" aria-label="${esc(ln.t.title)}" onclick="selectStory('${esc(ln.t.id)}')"></button>
-        ${ln.kids.map(k => `<button type="button" class="cm-bar" style="${place(k.span, 4)};top:${8 + k.row * 10}px" data-tip="${tip(k.ep.title, shortPeriod(k.ep.period_label))}" aria-label="${esc(k.ep.title)}" onclick="selectStory('${esc(k.ep.id)}')"></button>`).join("")}
-        ${ln.kids.length ? "" : `<i class="cm-bar own" style="${place(ln.band, 14)};top:8px;margin-left:6px;pointer-events:none"></i>`}
-      </div>`, i === 0]);
-  });
-  if (lanes.length > LANES) rows.push([`<a class="cm-label strong" href="#/stories">${lanes.length - LANES} more in Stories</a>`, '<div class="cm-track"></div>']);
-
-  host.innerHTML = `<div class="cm-grid" style="--n:${rows.length}">
-    <div class="cm-rules">${years.map(v => `<i style="left:${pct(v.at)}%"></i>`).join("")}</div>
-    ${rows.map(([label, track, gap], i) => `<div class="cm-cell-label${gap === true ? " brk" : ""}" style="--row:${i + 1}">${label}</div><div class="cm-cell-track${gap === true ? " brk" : ""}${gap === "axis" ? " ax" : ""}" style="--row:${i + 1}">${track}</div>`).join("")}
-  </div>`;
+  // One bar each, over the span of the work beneath it, with its dates beside the bar where there is room.
+  const newest = (a, b) => b.span[1] - a.span[1] || b.span[0] - a.span[0];
+  const beside = (span) => {
+    const a = pos(span[0]), b = pos(span[1]);
+    return b < 74 ? ["", `left:calc(${b.toFixed(2)}% + 10px)`] : a > 26 ? ["", `right:calc(${(100 - a).toFixed(2)}% + 12px)`] : [" in", `left:calc(${a.toFixed(2)}% + 12px)`];
+  };
+  let rows = [];
+  const line = (href, title, sub, period, span, now) => {
+    const at = span ? beside(span) : ["", "left:0"];
+    rows.push(`<a class="cm-row cm-line${now ? " now" : ""}" href="${esc(href)}">
+      <span class="cm-name"><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}<small class="cm-date">${esc(briefPeriod(period))}</small></span>
+      <span class="cm-track">${span ? `<i class="cm-bar" style="${place(span)}"></i>` : ""}<span class="cm-when${at[0]}" style="${at[1]}">${esc(briefPeriod(period))}</span></span></a>`);
+  };
+  const draw = {
+    roles() {
+      const drawn = new Set(roles.map(x => x.r.id)), undated = (STATE.roles || []).filter(r => !drawn.has(r.id)).map(r => ({ r, span: null }));
+      [...roles.sort(newest), ...undated].forEach(({ r, span }) => line(path("role", r.id), r.organization || r.title, r.organization ? r.title : "", r.period_label, span, r.is_current));
+    },
+    stories() {
+      const spanOf = new Map(eps.map(x => [x.ep.id, x.span])), LANES = 14;
+      const lanes = majors.map(ep => {
+        const all = [ep, ...STATE.episodes.filter(k => k.parent_episode_id === ep.id)].map(e => spanOf.get(e.id)).filter(Boolean);
+        return all.length ? { ep, span: [Math.min(...all.map(sp => sp[0])), Math.max(...all.map(sp => sp[1]))] } : null;
+      }).filter(Boolean).sort(newest);
+      lanes.slice(0, LANES).forEach(({ ep, span }) => line(path("story", ep.id), ep.title, "", ep.period_label, span, false));
+      if (lanes.length > LANES) rows.push(`<div class="cm-row"><div><a class="link-btn" href="#/stories">${lanes.length - LANES} more in Stories</a></div></div>`);
+    },
+  };
+  // One rule for a run of quiet years, and one for each year with room of its own.
+  const rules = years.filter((v, i) => v.w === 1 || !i || years[i - 1].w === 1);
+  host.innerHTML = `<h3>Timeline</h3><div class="cm-grid"><div class="cm-rules">${rules.map(v => `<i style="left:${pct(v.at)}%"></i>`).join("")}</div>
+    <div class="cm-row cm-top" style="--row:1"><div class="cm-side">${key}${views.length > 1 ? `<div class="seg" role="group" aria-label="Show on the timeline"><span class="seg-thumb"></span>${views.map(v =>
+      `<button type="button" data-timeline="${v[0]}">${v[1]}</button>`).join("")}</div>` : ""}</div><div class="cm-main">${stream}${axis}</div></div>
+    <div class="cm-rows"></div></div>`;
+  // Only the rows change with the choice; the sources above them stay as they are.
+  const show = (which) => {
+    TIMELINE = which;
+    rows = [];
+    draw[which]?.();
+    host.querySelector(".cm-grid").style.setProperty("--n", rows.length + 1);
+    host.querySelector(".cm-rows").innerHTML = rows.map((html, i) => html.replace(/class="/, `style="--row:${i + 2}" class="`)).join("");
+    host.querySelectorAll("[data-timeline]").forEach(b => {
+      b.classList.toggle("active", b.dataset.timeline === which);
+      b.setAttribute("aria-pressed", b.dataset.timeline === which);
+      b.onclick = () => show(b.dataset.timeline);
+    });
+    host.querySelectorAll(".seg").forEach(syncSeg);
+  };
+  show(view);
+  // A channel in the key picks its own layer out of the chart.
+  host.querySelectorAll("[data-key]").forEach(a => ["pointerenter", "pointerleave", "focus", "blur"].forEach(ev => a.addEventListener(ev, () => {
+    const on = ev === "pointerenter" || ev === "focus";
+    host.querySelectorAll(".cm-stream path").forEach(p => p.classList.toggle("off", on && p.dataset.ch !== a.dataset.key));
+  })));
+  requestAnimationFrame(syncMarkers);
 }
 
 /* ===== CAREER: WHAT THE VAULT UNDERSTANDS =====
@@ -2297,80 +2389,75 @@ function renderCareerPage() {
   $("career-empty").classList.toggle("hidden", !bare);
 }
 
-/* A role whose bar is too short for its name is named beside the bar, on whichever side of the row is clear.
-   The title goes first when there is only room for the organisation. */
-function fitRoleNames() {
-  const all = [...$("career-timeline").querySelectorAll("[data-label]")];
-  all.forEach(el => el.classList.remove("before", "after", "bare"));
-  const track = all[0]?.parentElement.getBoundingClientRect();
-  if (!track?.width) return;
-  const boxes = all.map(el => {
-    const box = el.getBoundingClientRect(), name = el.lastElementChild;
-    el.classList.add("after");
-    const full = name.getBoundingClientRect().width;
-    el.classList.add("bare");
-    const bare = name.getBoundingClientRect().width;
-    el.classList.remove("after", "bare");
-    return { el, full, bare, left: box.left, right: box.right, top: box.top, inside: box.width - 18 };
-  });
-  boxes.forEach(x => {
-    if (x.full <= x.inside) return;
-    const row = boxes.filter(o => o !== x && Math.abs(o.top - x.top) < 4);
-    const after = Math.min(track.right, ...row.filter(o => o.left >= x.right - 1).map(o => o.left)) - x.right - 16;
-    const before = x.left - 16 - Math.max(track.left, ...row.filter(o => o.right <= x.left + 1).map(o => o.right));
-    const put = (width, ...cls) => {
-      const side = after >= width ? "after" : before >= width ? "before" : "";
-      if (!side) return false;
-      x.el.classList.add(side, ...cls);
-      if (side === "after") x.right += width + 8; else x.left -= width + 8;   // the next name in this row keeps clear of it
-      return true;
-    };
-    if (put(x.full)) return;
-    if (x.bare <= x.inside) x.el.classList.add("bare"); else put(x.bare, "bare");
+/* Long text shows its opening lines until it is asked for in full. */
+const longText = (text) => `<div class="long"><p class="story-lead">${esc(text)}</p><button class="link-btn" type="button" data-long aria-expanded="false" hidden>Read all</button></div>`;
+function fitLong() {
+  document.querySelectorAll(".long").forEach(box => {
+    const p = box.querySelector("p"), more = box.querySelector("[data-long]");
+    if (!p.offsetParent) return;   // not on screen: measured when it next is
+    box.classList.remove("clamp");
+    const long = p.scrollHeight > parseFloat(getComputedStyle(p).lineHeight) * (parseFloat(getComputedStyle(box).getPropertyValue("--lines")) + 1.5);
+    more.hidden = !long;
+    box.classList.toggle("clamp", long && more.getAttribute("aria-expanded") !== "true");
   });
 }
-
-/* A long overview shows its opening lines until it is asked for in full. */
-function fitOverview() {
-  fitRoleNames();
-  const wrap = $("overview-wrap"), p = $("p-l1-view"), more = $("overview-more");
-  if (!p.offsetParent) return;   // not on screen: measured when it next is
-  wrap.classList.remove("clamp");
-  const long = p.scrollHeight > parseFloat(getComputedStyle(p).lineHeight) * 7.5;
-  more.classList.toggle("hidden", !long);
-  wrap.classList.toggle("clamp", long && more.getAttribute("aria-expanded") !== "true");
-}
-$("overview-more").onclick = (e) => {
-  const btn = e.currentTarget, open = btn.getAttribute("aria-expanded") !== "true";
+$("main").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-long]");
+  if (!btn) return;
+  const open = btn.getAttribute("aria-expanded") !== "true";
   btn.setAttribute("aria-expanded", open ? "true" : "false");
   btn.textContent = open ? "Show less" : "Read all";
-  fitOverview();
-};
+  fitLong();
+});
 
-/* The ways the work has been grouped: by role, era, theme and skill. Each one opens in Stories. */
+/* What each year was about, newest first; then the themes that run through the stories, side by side. Each one opens
+   in Stories, a year with its chapters. */
 function renderCareerLenses() {
-  const stories = (kind, id) => { const n = scopeStories(kind, id).length; return n ? plural(n, "story", "stories") : ""; };
-  const row = (attrs, title, ...sub) => `<li><button type="button" class="row-btn" ${attrs}>
-      <strong>${esc(title)}</strong><span>${esc(sub.filter(Boolean).join(" · "))}</span></button></li>`;
-  const col = (title, rows) => rows.length ? `<section class="lens"><h3>${title} <span>${rows.length}</span></h3><ul>${rows.join("")}</ul></section>` : "";
-  const thread = (kind, n) => `data-thread-kind="${kind}" data-thread-id="${esc(n.id)}"`;
+  const count = (kind, id) => { const n = scopeStories(kind, id).length; return n ? plural(n, "story", "stories") : ""; };
+  const placed = new Set(), years = [];
+  const eras = careerEras(), chapters = careerChapters();
+  eras.forEach(n => {
+    const sp = careerSpan(n), own = !sp ? [] : chapters.filter(c => { const m = careerSpan(c); return m && !placed.has(c.id) && m[0] >= sp[0] && m[0] < sp[1]; });
+    own.forEach(c => placed.add(c.id));
+    years.push({ at: sp ? sp[0] : 0, when: n.period_label, title: n.title, href: path("era", n.id), n: count("era", n.id), own });
+  });
+  // Chapters outside every era go under the year they began in.
+  chapters.filter(c => !placed.has(c.id)).forEach(c => {
+    const y = (c.start_date || "").slice(0, 4), same = years.find(v => v.year === y);
+    if (same) same.own.push(c); else years.push({ year: y, at: y ? +y * 12 : 0, when: y || "Undated", title: "", href: y ? path("year", y) : "", n: y ? count("year", y) : "", own: [c] });
+  });
+  // A stretch of time without a title of its own is named by its chapters.
+  const yearly = years.sort((a, b) => b.at - a.at).map(v => {
+    const href = !v.title && v.own.length === 1 ? path("period", v.own[0].id) : v.href, tag = href ? "a" : "div";
+    return `<${tag}${href ? ` href="${esc(href)}"` : ""} class="yr"><time>${esc(v.when)}</time><b>${esc(v.title || v.own.map(c => c.title).join(" · "))}</b><small>${v.n}</small></${tag}>`;
+  }).join("");
+  const themes = careerThemes().map(n => `<li><a class="theme" href="${esc(path("theme", n.id))}"><b>${esc(n.title)}</b>${n.summary_l1 ? `<span>${esc(n.summary_l1)}</span>` : ""}<small>${count("theme", n.id)}</small></a></li>`).join("");
 
-  const roles = [...(STATE.roles || [])].sort((a, b) => (b.start_date || "").localeCompare(a.start_date || ""))
-    .map(r => row(`onclick="selectRole('${esc(r.id)}')"`, r.title, r.organization, r.period_label ? shortPeriod(r.period_label) : "", stories("role", r.id)));
-  const eras = careerEras().map(n => row(thread("era", n), n.title, sayDate(n.period_label), stories("era", n.id)));
-  const themes = careerThemes().map(n => row(thread("theme", n), n.title, stories("theme", n.id)));
-
-  const skills = careerSkills(), SHOWN = 18;
-  const chip = (sk, i) => `<button type="button" class="chip${i >= SHOWN ? " extra" : ""}" data-thread-kind="skill" data-thread-id="${esc(sk.name)}">${esc(sk.name)}${sk.uses.length > 1 ? `<span>${sk.uses.length}</span>` : ""}</button>`;
-  const cloud = skills.length ? `<section class="lens"><h3>Skills <span>${skills.length}</span></h3>
-      <div class="chips${SKILLS_ALL ? " all" : ""}">${skills.map(chip).join("")}${skills.length > SHOWN
-        ? `<button type="button" class="link-btn" id="skills-toggle" aria-expanded="${SKILLS_ALL}">${SKILLS_ALL ? "Show fewer" : `${skills.length - SHOWN} more`}</button>` : ""}</div></section>` : "";
-
-  const cols = col("Roles", roles) + col("Eras", eras) + col("Themes", themes);
-  $("career-lenses").innerHTML = (cols ? `<div class="lens-cols">${cols}</div>` : "") + cloud;
-  const toggle = $("skills-toggle");
-  if (toggle) toggle.onclick = () => { SKILLS_ALL = !SKILLS_ALL; renderCareerLenses(); $("skills-toggle").focus(); };
+  $("career-lenses").innerHTML = (yearly ? `<section class="block"><h3>Year by year</h3>${yearly}</section>` : "")
+    + (themes ? `<section class="block"><div class="block-head"><h3>Themes</h3><div class="strip-go"><button type="button" class="icon-btn" data-strip="-1" aria-label="Earlier themes">${ICON.prev}</button><button type="button" class="icon-btn" data-strip="1" aria-label="More themes">${ICON.next}</button></div></div>
+      <ul class="strip" id="themes">${themes}</ul></section>` : "");
+  const strip = $("themes");
+  if (!strip) return;
+  const sync = () => {
+    const end = strip.scrollWidth - strip.clientWidth, [prev, next] = $("career-lenses").querySelectorAll("[data-strip]");
+    prev.parentElement.hidden = end < 2;
+    prev.disabled = strip.scrollLeft < 2;
+    next.disabled = strip.scrollLeft > end - 2;
+    strip.classList.toggle("more-left", !prev.disabled);
+    strip.classList.toggle("more-right", !next.disabled);
+  };
+  strip.addEventListener("scroll", sync, { passive: true });
+  // A theme reached with the keyboard comes fully into view.
+  strip.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) e.target.parentElement.scrollIntoView({ block: "nearest", inline: "center" }); });
+  STRIP_SIZE.disconnect();
+  STRIP_SIZE.observe(strip);
+  STRIP_SYNC = sync;
+  $("career-lenses").querySelectorAll("[data-strip]").forEach(b => {
+    b.onclick = () => strip.scrollBy({ left: +b.dataset.strip * Math.max(1, Math.floor(strip.clientWidth / strip.firstElementChild.offsetWidth)) * strip.firstElementChild.offsetWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  });
 }
+let STRIP_SYNC = () => {};
+const STRIP_SIZE = new ResizeObserver(() => STRIP_SYNC());
 
 // Other ways the same material has been told: per story, and for the career as a whole.
 function tellingHTML(n) {
@@ -2429,8 +2516,14 @@ function sourceMap() {
 }
 const storySources = (ep) => (ep.source_refs || []).map(id => sourceMap().get(id)).filter(Boolean);
 
-/* Major stories in rank order. The open story's family shows its sub-stories; a filter shows every match; a role,
-   theme, skill or stretch of time narrows the list to its stories in the order they happened. */
+// "2022–2026": enough to place a story in a list; its own page has the full dates.
+function yearsOf(ep) {
+  const sp = careerSpan(ep);
+  return sp ? [...new Set([Math.floor(sp[0] / 12), Math.floor((sp[1] - 1) / 12)])].join("–") : shortPeriod(ep.period_label);
+}
+/* Major stories in rank order. Sub-stories are listed on their story's page, and join this list while one of them is
+   open; a filter shows every match. A story opened from a role, theme, skill or stretch of time keeps the list to the
+   stories beside it there, in the order they happened. */
 function renderStoriesIndex() {
   const eps = STATE.episodes || [], byId = new Map(eps.map(e => [e.id, e]));
   const rankOf = new Map((STATE.ranking?.stories || []).map(x => [x.id, x]));
@@ -2438,9 +2531,10 @@ function renderStoriesIndex() {
   $("story-tools").classList.toggle("hidden", eps.length < 6);
   $("open-rank-btn").classList.toggle("hidden", eps.length < 2);
 
-  const label = scopeLabel(STORY_SCOPE);
+  let label = scopeLabel(STORY_SCOPE);
   if (!label) STORY_SCOPE = null;
-  const inScope = STORY_SCOPE ? new Set(scopeStories(STORY_SCOPE.kind, STORY_SCOPE.id).map(ep => ep.id)) : null;
+  if (STORY_FOCUS !== "story") label = null;
+  const inScope = label ? new Set(scopeStories(STORY_SCOPE.kind, STORY_SCOPE.id).map(ep => ep.id)) : null;
   const words = $("story-filter-q").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const list = eps.filter(ep => {
     if (inScope && !inScope.has(ep.id)) return false;
@@ -2452,44 +2546,37 @@ function renderStoriesIndex() {
       <button type="button" class="index-scope" onclick="openScope()"><i>${label[0]}</i>${esc(label[1])}</button>
       <button class="link-btn" type="button" onclick="clearScope()">All stories</button></div>` : "";
 
-  const most = Math.max(1, ...eps.map(e => (e.source_refs || []).length));
-  const item = (ep, sub, flat) => {
+  const item = (ep, sub) => {
     const active = STORY_MODE !== "new" && STORY_FOCUS === "story" && ep.id === ACTIVE_STORY_ID;
-    const kids = !sub && !flat ? (ep.sub_stories || []).length : 0;
-    const srcs = storySources(ep), states = ["L2", "L3"].map(t => tierState(ep, t));
+    const states = ["L2", "L3"].map(t => tierState(ep, t));
     const flag = states.includes("blocked") ? '<span class="flagged bad">Blocked terms</span>'
       : states.includes("stale") ? '<span class="flagged">Shared version out of date</span>'
       : states[0] === "missing" ? '<span class="flagged">Not shareable yet</span>' : "";
     return `
     <a class="index-item ${sub ? "sub-item" : ""} ${active ? "active" : ""}" href="${esc(path("story", ep.id))}"${active ? ' aria-current="true"' : ""}>
-      ${flat && ep.parent_episode_id ? `<span class="index-parent-tag">${esc(ep.parent_title || "")}</span>` : ""}
       <span class="index-title">${esc(ep.title)}</span>
-      <span class="index-sub"><span>${esc(shortPeriod(ep.period_label))}${kids ? ` · ${plural(kids, "sub-story", "sub-stories")}` : ""}</span>${flag}</span>
-      ${srcs.length ? `<span class="strip" title="${plural(srcs.length, "source")}">${stripBar(mixOf(srcs), srcs.length / most)}<span>${srcs.length}</span></span>` : ""}
+      <span class="index-sub"><span>${esc(yearsOf(ep))}</span>${flag}</span>
     </a>`;
   };
   const host = $("story-index-list"), none = (text) => `<p class="index-none">${text}</p>`;
   if (inScope) {
-    host.innerHTML = [...list].sort(byStart).map(ep => item(ep, false, true)).join("") || none(words.length ? "No matching stories" : "No stories here yet");
+    host.innerHTML = [...list].sort(byStart).map(ep => item(ep, false)).join("") || none(words.length ? "No matching stories" : "No stories here yet");
     return;
   }
   const open = byId.get(ACTIVE_STORY_ID);
-  const family = STORY_FOCUS === "story" && STORY_MODE !== "new" && open ? (open.parent_episode_id || open.id) : "";
+  const family = STORY_FOCUS === "story" && STORY_MODE !== "new" && open ? open.parent_episode_id : "";
   const kept = new Set(list.map(e => e.id));
-  let tier = "";
   host.innerHTML = eps.filter(ep => !ep.parent_episode_id || !byId.has(ep.parent_episode_id)).sort(byRank).map(m => {
     const kids = list.filter(ep => ep.parent_episode_id === m.id).sort(byRank);
     if (!kept.has(m.id) && !kids.length) return "";
-    const name = rankOf.get(m.id)?.tier_name || "", head = name && name !== tier ? `<div class="index-group">${esc(name)}</div>` : "";
-    tier = name || tier;
-    return head + item(m, false, false) + (words.length || m.id === family ? kids : []).map(k => item(k, true, false)).join("");
+    return item(m, false) + (words.length || m.id === family ? kids : []).map(k => item(k, true)).join("");
   }).join("") || none(words.length ? "No matching stories" : "No stories yet");
 }
 
 /* ===== STORIES: WHAT IS OPEN BESIDE THE LIST ===== */
-const LEVEL_WORD = { 3: "Flagship", 2: "Core", 1: "Proof", 0: "Background" };
 const openEp = () => STATE?.episodes.find(e => e.id === ACTIVE_STORY_ID);
 function renderStoryPanel() {
+  STORIES_DRAWN = "";
   const ep = openEp(), reading = STORY_MODE === "read" && !!ep;
   if (!reading) STORY_TIER = "L1";
   if (STORY_TIER === "L1") { TIER_EDIT = false; TIER_DRAFT = null; }
@@ -2512,6 +2599,7 @@ function renderStoryPanel() {
     const st = tierState(ep, t);
     flag.hidden = st === "ready";
     flag.className = "flag " + (st === "blocked" ? "bad" : "");
+    flag.textContent = { missing: "Missing", stale: "Out of date", blocked: "Blocked" }[st] || "";
     b.setAttribute("aria-label", `${TIER_NAME[t]}, ${TIER_WORD[st]}`);
   });
   // A version that is not written has nothing to edit yet; its sheet offers the draft instead.
@@ -2519,6 +2607,7 @@ function renderStoryPanel() {
   $("story-sheet").classList.toggle("hidden", !isPrivate);
   $("tier-sheet").classList.toggle("hidden", isPrivate);
   if (isPrivate) renderStorySheet(ep); else renderTierSheet(ep);
+  fitLong();
   if (ep) renderEvidence(ep);
   requestAnimationFrame(syncMarkers);
 }
@@ -2540,16 +2629,15 @@ const part = (title, body, n = null) => `<section class="part"><h4>${title}${n !
 const para = (text) => String(text || "").split(/\n{2,}/).filter(x => x.trim()).map(x => `<p>${esc(x)}</p>`).join("");
 const plainList = (items) => `<ul class="plain">${items.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
 const numbered = (items) => `<ol class="decisions-list">${items.map(d => `<li>${esc(d)}</li>`).join("")}</ol>`;
-const step = (ep, text) => `<li><button class="thread-step" type="button" onclick="selectStory('${esc(ep.id)}')">
-    <span class="thread-when">${esc(shortPeriod(ep.period_label))}</span>
-    <span class="thread-what"><strong>${esc(ep.title)}</strong>${text ? `<span>${esc(cleanSnippet(text, 200))}</span>` : ""}</span>
+const step = (ep, text = "", kids = (ep.sub_stories || []).length) => `<li><button class="thread-step" type="button" onclick="selectStory('${esc(ep.id)}')">
+    <span class="thread-when">${esc(briefPeriod(ep.period_label))}</span>
+    <span class="thread-what"><strong>${esc(ep.title)}</strong>${text || kids ? `<span>${text ? esc(cleanSnippet(text, 200)) : plural(kids, "sub-story", "sub-stories")}</span>` : ""}</span>
   </button></li>`;
 
 function storyMeta(ep) {
-  const role = (STATE.roles || []).find(r => r.id === ep.role_id), level = LEVEL_WORD[ep.importance] || "";
-  return [ep.importance >= 3 ? `<b>${level}</b>` : esc(level),
-    role ? `<button type="button" onclick="selectRole('${esc(role.id)}')">${esc([role.title, role.organization].filter(Boolean).join(", "))}</button>` : "",
-    esc(shortPeriod(ep.period_label)), esc(ep.status || "")].filter(Boolean).join(" · ");
+  const role = (STATE.roles || []).find(r => r.id === ep.role_id);
+  return [role ? `<button type="button" onclick="selectRole('${esc(role.id)}')">${esc([role.title, role.organization].filter(Boolean).join(", "))}</button>` : "",
+    esc(shortPeriod(ep.period_label)), ep.status && ep.status !== "shipped" ? esc(ep.status[0].toUpperCase() + ep.status.slice(1)) : ""].filter(Boolean).join(" · ");
 }
 
 function renderStorySheet(ep) {
@@ -2579,27 +2667,27 @@ function renderStorySheet(ep) {
       <label><input type="checkbox" ${a.share_l3 ? "checked" : ""} onchange="toggleArt('${esc(a.id)}', null, this.checked)"> Public</label>
     </div>`).join("")}</div>`;
 
+  const folds = [ep.shared_credit_l1 ? fold("credit", "Shared credit", "", para(ep.shared_credit_l1)) : "",
+    (ep.limits || []).length ? fold("limits", "Limits", ep.limits.length, plainList(ep.limits)) : "",
+    (ep.questions || []).length ? fold("questions", "Open questions", ep.questions.length, plainList(ep.questions)) : "",
+    arts.length ? fold("visuals", "Visuals", arts.length, visuals) : "",
+    tellings.length ? fold("tellings", "Other tellings", tellings.length, tellings.map(tellingHTML).join("")) : ""].join("");
+
   // Folds stay open across a save, so a change does not close the list it was made in.
   const wasOpen = host.dataset.story === ep.id ? [...host.querySelectorAll(".fold[open]")].map(d => d.dataset.fold) : [];
   host.innerHTML = `
     ${parent ? `<button type="button" class="relay-parent-btn" onclick="selectStory('${esc(parent.id)}')"><span aria-hidden="true">↑</span>${esc(parent.title)}</button>` : ""}
     <div class="sheet-head"><div><div class="sheet-meta">${storyMeta(ep)}</div><h3>${esc(ep.title)}</h3></div></div>
-    ${ep.outcome_l1 ? `<p class="story-outcome">${figures(ep.outcome_l1)}</p>` : ""}
-    ${signals.map(n => `<p class="lead-with"><b>Lead with ${esc(n.title)}</b>${n.summary_l1 ? ` ${esc(n.summary_l1)}` : ""}</p>`).join("")}
-    ${ep.summary_l1 ? `<p class="story-lead">${esc(ep.summary_l1)}</p>` : ""}
-    ${ep.context_l1 ? part("Context", para(ep.context_l1)) : ""}
-    ${ep.contribution_l1 ? part("My part", para(ep.contribution_l1)) : ""}
+    ${ep.outcome_l1 || signals.length ? part("Result", `${ep.outcome_l1 ? `<p class="story-outcome">${figures(ep.outcome_l1)}</p>` : ""}${
+      signals.map(n => `<p class="lead-with"><b>Lead with ${esc(n.title)}</b>${n.summary_l1 ? ` ${esc(n.summary_l1)}` : ""}</p>`).join("")}`) : ""}
+    ${ep.summary_l1 ? part("What happened", longText(ep.summary_l1)) : ""}
+    ${ep.context_l1 ? part("Context", longText(ep.context_l1)) : ""}
+    ${ep.contribution_l1 ? part("My part", longText(ep.contribution_l1)) : ""}
     ${(ep.decisions || []).length ? part("Key decisions", numbered(ep.decisions)) : ""}
-    ${ep.shared_credit_l1 ? part("Shared credit", para(ep.shared_credit_l1)) : ""}
-    ${(ep.limits || []).length ? part("Limits", plainList(ep.limits)) : ""}
-    ${(ep.questions || []).length ? part("Open questions", plainList(ep.questions)) : ""}
-    ${kids.length ? part("Supporting sub-stories &amp; tasks", `<ol class="thread-list">${kids.map(k => step(k, k.outcome_l1 || k.summary_l1)).join("")}</ol>
-      <button type="button" class="link-btn" style="margin-top:8px" onclick="startSubStory('${esc(ep.id)}')">Add a sub-story</button>`, kids.length) : ""}
+    ${kids.length ? part("Supporting sub-stories &amp; tasks", `<ol class="thread-list">${kids.map(k => step(k)).join("")}</ol>
+      <button type="button" class="link-btn" style="margin-top:12px" onclick="startSubStory('${esc(ep.id)}')">${ICON.plus}Add a sub-story</button>`, kids.length) : ""}
     ${skills.length ? part("Skills", `<div class="chips">${skills.map(s => `<button type="button" class="chip" data-thread-kind="skill" data-thread-id="${esc(known.get(s.trim().toLowerCase()) || s)}">${esc(s)}</button>`).join("")}</div>`) : ""}
-    ${arts.length || tellings.length ? `<div class="folds">
-      ${arts.length ? fold("visuals", "Visuals", arts.length, visuals) : ""}
-      ${tellings.length ? fold("tellings", "Other tellings", tellings.length, tellings.map(tellingHTML).join("")) : ""}</div>` : ""}
-    ${(ep.tags || []).length ? `<p class="story-tags meta">${ep.tags.map(t => `<span>${esc(t)}</span>`).join("")}</p>` : ""}`;
+    ${folds ? `<div class="folds">${folds}</div>` : ""}`;
   host.dataset.story = ep.id;
   wasOpen.forEach(k => { const d = host.querySelector(`.fold[data-fold="${k}"]`); if (d) d.open = true; });
 }
@@ -2612,9 +2700,9 @@ $("story-sheet").addEventListener("click", (e) => {
 });
 
 /* ===== STORIES: THE EVIDENCE BESIDE ONE STORY =====
-   Which channels it rests on, when that material was written, then the quotes and documents themselves. */
+   Which channels it rests on, each of which narrows the list, then the quotes and documents themselves. */
 let EV = { id: null, tab: "", ch: "", all: false };
-const EV_SHOWN = 14;
+const EV_SHOWN = 8;
 function renderEvidence(ep) {
   const srcs = storySources(ep), claims = ep.claims || [], byId = sourceMap();
   if (EV.id !== ep.id) EV = { id: ep.id, tab: claims.length ? "quotes" : "sources", ch: "", all: false };
@@ -2626,48 +2714,29 @@ function renderEvidence(ep) {
 
   const said = (a) => {
     const s = byId.get(a.source_id);
-    return `<button type="button" class="quote-btn" style="--c:${chanHue(chanKey(s?.channel))}" data-src="${esc(a.source_id)}" data-start="${a.start ?? ""}" data-end="${a.end ?? ""}" data-quote="${esc(a.quote || "")}">
-      <span>${esc(cleanSnippet(a.quote, 420))}</span><small>${esc([chanName(chanKey(s?.channel)), sayDate(s?.event_date)].filter(Boolean).join(" · "))}</small></button>`;
+    return `<button type="button" class="quote-btn" data-src="${esc(a.source_id)}" data-start="${a.start ?? ""}" data-end="${a.end ?? ""}" data-quote="${esc(a.quote || "")}">
+      <span>“${esc(cleanSnippet(a.quote, 420))}”</span><small>${chanIcon(s?.channel)}${esc([chanName(chanKey(s?.channel)), sayDate(s?.event_date)].filter(Boolean).join(" · "))}</small></button>`;
   };
   const KIND = { correction: "Correction", self_report: "Personal note", interpretation: "Takeaway" };
-  const STATUS = { qualified: ["Qualified", "warn"], candidate: ["Needs a check", "warn"], disputed: ["Disputed", "bad"], rejected: ["Rejected", "bad"], withdrawn: ["Withdrawn", "bad"] };
+  const STATUS = { qualified: ["True with limits", "warn"], candidate: ["Needs a check", "warn"], disputed: ["Disputed", "bad"], rejected: ["Rejected", "bad"], withdrawn: ["Withdrawn", "bad"] };
   const quote = (c) => {
     const st = STATUS[c.status], tags = [st ? `<span class="tag ${st[1]}">${st[0]}</span>` : "", KIND[c.kind] ? `<span class="tag">${KIND[c.kind]}</span>` : ""].filter(Boolean).join(" ");
-    return `<li class="quote">${tags}<p>${esc(c.statement)}</p>${(c.anchors || []).map(said).join("")}${(c.counter_anchors || []).length ? `<p class="meta" style="margin-top:10px">Against it</p>${c.counter_anchors.map(said).join("")}` : ""}</li>`;
+    // One quote carries the point; the others wait behind their count.
+    const [first, ...more] = c.anchors || [];
+    return `<li class="quote">${tags}<p>${esc(c.statement)}</p>${first ? said(first) : ""}${more.length ? `<details class="more-said"><summary>${plural(more.length, "more quote")}</summary>${more.map(said).join("")}</details>` : ""}${
+      (c.counter_anchors || []).length ? `<p class="meta against">Evidence against</p>${c.counter_anchors.map(said).join("")}` : ""}</li>`;
   };
   const doc = (s) => `<li><button type="button" class="src-row" data-src="${esc(s.id)}">${chanIcon(s.channel)}<b>${esc(s.title)}</b><small>${esc(sayDate(s.event_date) || "Undated")}</small></button></li>`;
   const items = EV.tab === "quotes" ? quotes : docs, shown = EV.all ? items : items.slice(0, EV_SHOWN);
   const tab = (key, label, n) => `<button type="button" class="${EV.tab === key ? "active" : ""}" aria-pressed="${EV.tab === key}" data-ev-tab="${key}">${label} <span>${nf(n)}</span></button>`;
 
   $("story-ev").innerHTML = `<div class="ev-in">
-    <div class="ev-head"><h3>Evidence</h3><button type="button" class="link-btn" data-ev-note>Add a note</button></div>
-    ${srcs.length ? evidenceChart(srcs) + `<ul class="ev-key">${mix.map(([k, n]) => `<li><button type="button" aria-pressed="${EV.ch === k}" data-ev-ch="${esc(k)}"><i class="sw" style="--c:${chanHue(k)}"></i><span>${esc(chanName(k))}</span><span>${nf(n)}</span></button></li>`).join("")}</ul>` : '<div style="height:16px"></div>'}
+    <div class="ev-head"><h3>Evidence</h3><button type="button" class="link-btn" data-ev-note>${ICON.plus}Add a note</button></div>
+    ${srcs.length ? `<ul class="ev-key">${mix.map(([k, n]) => `<li><button type="button" aria-pressed="${EV.ch === k}" data-ev-ch="${esc(k)}">${chanIcon(k)}<span>${esc(chanName(k))}</span><span>${nf(n)}</span></button></li>`).join("")}</ul>` : '<div style="height:20px"></div>'}
     <div class="seg full"><span class="seg-thumb"></span>${tab("quotes", "Quotes", quotes.length)}${tab("sources", "Sources", docs.length)}</div>
     ${items.length ? `<ul class="ev-list">${shown.map(EV.tab === "quotes" ? quote : doc).join("")}</ul>` : `<p class="meta" style="margin-top:16px">${EV.tab === "quotes" ? "No quotes yet" : "No sources linked yet"}</p>`}
     ${items.length > shown.length ? `<div class="ev-foot"><button type="button" class="link-btn" data-ev-all>Show all ${nf(items.length)}</button></div>` : ""}
   </div>`;
-}
-// Sources by month, or by quarter when they run past two years.
-function evidenceChart(srcs) {
-  const dated = srcs.map(s => ({ s, m: srcMonth(s.event_date) })).filter(x => x.m != null);
-  if (dated.length < 2) return "";
-  let lo = Math.min(...dated.map(x => x.m)), hi = Math.max(...dated.map(x => x.m));
-  const by = hi - lo > 24 ? 3 : 1;
-  lo = Math.floor(lo / by); hi = Math.floor(hi / by);
-  if (hi === lo) return "";
-  const pads = Math.max(0, 12 - (hi - lo + 1));
-  lo -= Math.floor(pads / 2); hi += Math.ceil(pads / 2);
-  const n = hi - lo + 1, slots = Array.from({ length: n }, () => []);
-  dated.forEach(x => slots[Math.floor(x.m / by) - lo].push(x.s));
-  const max = Math.max(...slots.map(x => x.length)), H = 66, W = n * 10, pad = n > 40 ? 0.6 : 1.4;
-  const say = (i) => by === 3 ? quarterSay(lo + i) : `${MON[(lo + i) % 12]} ${Math.floor((lo + i) / 12)}`;
-  const bars = slots.map((ss, i) => {
-    let y = H;
-    const mix = mixOf(ss);
-    return mix.map(([k, c]) => { const h = (c / max) * H; y -= h; return `<rect x="${i * 10 + pad}" y="${y.toFixed(2)}" width="${10 - pad * 2}" height="${h.toFixed(2)}" style="fill:${chanHue(k)}"/>`; }).join("")
-      + (ss.length ? `<rect class="col" x="${i * 10}" y="0" width="10" height="${H}" data-tip="${esc(`${say(i)} · ${plural(ss.length, "source")}\n${mixSay(mix)}`)}"/>` : "");
-  }).join("");
-  return `<div class="ev-chart" role="img" aria-label="${dated.length} dated sources from ${say(0)} to ${say(n - 1)}"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${bars}</svg><div class="ev-axis"><span>${say(0)}</span><span>${say(n - 1)}</span></div></div>`;
 }
 $("story-ev").addEventListener("click", (e) => {
   const hit = (sel) => e.target.closest(sel), ep = openEp();
@@ -2700,6 +2769,7 @@ $("save-claim-btn").onclick = async () => {
       evidence_quotes: src && quote ? [{ source_id: src, quote }] : [],
     });
     closeDialog("note-dialog");
+    Object.assign(EV, { tab: "quotes", ch: "" });   // where the new note is
     toast("Saved the note");
     await refresh();
   } catch (err) { toast(err.message); }
@@ -2994,13 +3064,13 @@ function mountTermCheck(ep) {
 
 /* ===== STORIES: A ROLE, OR WHAT TIES SEVERAL STORIES TOGETHER ===== */
 const sheetHead = (meta, title, actions = "") => `<div class="sheet-head"><div><div class="sheet-meta">${esc(meta.filter(Boolean).join(" · "))}</div><h3>${esc(title)}</h3></div>${actions}</div>`;
-const steps = (eps, textOf = (ep) => ep.outcome_l1 || ep.summary_l1) => eps.length ? `<ol class="thread-list">${eps.map(ep => step(ep, textOf(ep))).join("")}</ol>` : "";
+const topsOf = (eps) => { const ids = new Set(eps.map(e => e.id)); return eps.filter(e => !ids.has(e.parent_episode_id)); };
+const steps = (eps) => eps.length ? `<ol class="thread-list">${eps.map(ep => step(ep)).join("")}</ol>` : "";
 
 function renderRoleSheet() {
   const host = $("role-sheet"), r = (STATE.roles || []).find(x => x.id === ACTIVE_ROLE_ID);
   if (!r) { host.innerHTML = ""; return; }
-  const told = STATE.episodes.filter(e => e.role_id === r.id), ids = new Set(told.map(e => e.id));
-  const tops = told.filter(e => !e.parent_episode_id || !ids.has(e.parent_episode_id)).sort(byStart), stats = r.portfolio_stats || [];
+  const told = STATE.episodes.filter(e => e.role_id === r.id), tops = topsOf(told).sort(byStart), stats = r.portfolio_stats || [];
   host.innerHTML = `
     ${sheetHead(["Role", r.organization, shortPeriod(r.period_label), told.length ? plural(told.length, "story", "stories") : ""], r.title, `
       <div class="row"><button class="btn secondary sm" type="button" onclick="editRole('${esc(r.id)}')">Edit</button>
@@ -3010,7 +3080,7 @@ function renderRoleSheet() {
     ${r.summary_l1 ? `<p class="story-lead">${esc(r.summary_l1)}</p>` : ""}
     ${stats.length ? part("Scale", `<ul class="plain">${stats.map(s => `<li>${figures(s)}</li>`).join("")}</ul>`) : ""}
     ${r.scope_l2 ? part("Confidential-safe wording", para(r.scope_l2)) : ""}
-    ${tops.length ? part("Stories", steps(tops), tops.length) : ""}`;
+    ${tops.length ? part("Stories", steps(tops)) : ""}`;
 }
 
 function renderThreadSheet() {
@@ -3071,11 +3141,11 @@ function renderThreadSheet() {
   const eps = STATE.episodes.filter(ep => within(careerSpan(ep))).sort(byStart);
   const roles = (STATE.roles || []).filter(r => within(careerSpan(r)));
   const srcs = span ? STATE.sources.filter(s => { const m = srcMonth(s.event_date); return m != null && m >= span[0] && m < span[1]; }).length : 0;
-  host.innerHTML = `${sheetHead([era ? "Era" : "Year", era?.period_label, plural(eps.length, "story", "stories"), srcs ? plural(srcs, "source") : ""], era ? era.title : String(id))}
+  host.innerHTML = `${sheetHead([era ? eraWord(era) : "Year", era?.period_label, plural(eps.length, "story", "stories"), srcs ? plural(srcs, "source") : ""], era ? era.title : String(id))}
     ${leads.map(n => `${era ? "" : `<h4 class="part-h">${esc(n.title)}</h4>`}${n.summary_l1 ? `<p class="story-lead">${esc(n.summary_l1)}</p>` : ""}${n.points.length ? plainList(n.points) : ""}`).join("")}
     ${roles.length ? part("Roles", `<div class="chips">${roles.map(r => `<button type="button" class="chip" onclick="selectRole('${esc(r.id)}')">${esc([r.title, r.organization].filter(Boolean).join(", "))}</button>`).join("")}</div>`) : ""}
-    ${chapters.length ? part("Chapters", chapters.map(n => `<section class="chapter"><div class="thread-when">${esc(n.period_label)}</div><h4>${esc(n.title)}</h4>${chapterBody(n)}</section>`).join(""), chapters.length) : ""}
-    ${eps.length ? part("Stories", steps(eps), eps.length) : ""}
+    ${chapters.length ? part("Chapters", `<div class="chapters">${chapters.map(n => `<details class="fold"><summary><small>${esc(n.period_label)}</small>${esc(n.title)}</summary><div class="fold-body chapter">${chapterBody(n)}</div></details>`).join("")}</div>`) : ""}
+    ${eps.length ? part("Stories", steps(topsOf(eps))) : ""}
     ${!chapters.length && !eps.length && !leads.length ? '<p class="meta">Nothing here yet</p>' : ""}`;
 }
 
@@ -3091,9 +3161,9 @@ function renderRank(host) {
       <span class="rank-n">${x.rank}</span>
       <button type="button" class="rank-main" onclick="selectStory('${esc(x.id)}')">
         <strong>${esc(x.title)}</strong>
-        <span>${x.signals.map(sg => `<b>Lead with: ${esc(sg)}</b> · `).join("")}${esc(x.why.join(" · "))}</span>
+        ${x.signals.length ? `<span>Lead with ${esc(x.signals.join(", "))}</span>` : ""}
       </button>
-      <span class="rank-score" data-tip="${esc(parts)}"><i style="--w:${x.score}%"></i>${x.score}</span>
+      <span class="rank-score" data-tip="${esc(`Score ${x.score} of 100\n${parts}\n${x.why.join(", ")}`)}">${x.score}</span>
       <span class="rank-move">
         <button type="button" data-move="${esc(x.id)}:-1" aria-label="Move ${esc(x.title)} up" ${i ? "" : "disabled"} onclick="moveRank('${esc(x.id)}', -1)">${ARROW_UP}</button>
         <button type="button" data-move="${esc(x.id)}:1" aria-label="Move ${esc(x.title)} down" ${i < rows.length - 1 ? "" : "disabled"} onclick="moveRank('${esc(x.id)}', 1)">${ARROW_DOWN}</button>
@@ -3103,6 +3173,7 @@ function renderRank(host) {
   host.innerHTML = `${sheetHead([rk.saved ? "Your order" : "Suggested order", plural(rows.length, "story", "stories")], "Stack rank", rk.saved
       ? '<button type="button" class="btn secondary sm" onclick="resetRank()">Back to suggested</button>'
       : '<button type="button" class="btn sm" onclick="saveRank()">Use this order</button>')}
+    <div class="rank-row rank-cols" aria-hidden="true"><span></span><span></span><span>Score</span><span></span></div>
     <ol class="rank-list">${list}</ol>`;
 }
 // Saving the rank sets each story's prominence from its place; a move saves straight away.
@@ -3155,7 +3226,7 @@ function shareCount(tier) {
   return tier === "L1" ? n : n - (STATE.audit?.[tier]?.missing_projections || []).length;
 }
 function renderShare() {
-  const opt = (name, value, label, on, aside) => `<label class="opt"><input type="radio" name="${name}" value="${value}"${on ? " checked" : ""}><span>${esc(label)}</span>${aside}</label>`;
+  const opt = (name, value, label, on, aside = "") => `<label class="opt"><input type="radio" name="${name}" value="${value}"${on ? " checked" : ""}><span>${esc(label)}</span>${aside || "<small></small>"}${ICON.check}</label>`;
   const held = (t) => t !== "L1" && STATE.audit?.[t] && !STATE.audit[t].clean;
   const pick = (id, legend, html) => {
     const box = $(id), at = box.contains(document.activeElement);
@@ -3163,8 +3234,8 @@ function renderShare() {
     if (at) box.querySelector(":checked")?.focus();
   };
   pick("share-tiers", "Version", ["L1", "L2", "L3"].map(t => opt("share-tier", t, TIER_NAME[t], t === SHARE_TIER,
-    held(t) ? '<span class="bad">Held back</span>' : `<span>${plural(shareCount(t), "story", "stories")}</span>`)).join(""));
-  pick("share-formats", "Format", Object.entries(FORMATS).map(([k, f]) => opt("share-format", k, f.name, k === SHARE_FORMAT, "<span></span>")).join(""));
+    held(t) ? '<small class="bad">Held back</small>' : "")).join(""));
+  pick("share-formats", "Format", Object.entries(FORMATS).map(([k, f]) => opt("share-format", k, f.name, k === SHARE_FORMAT)).join(""));
 
   const f = FORMATS[SHARE_FORMAT];
   [["share-main", f.main], ["share-second", f.second]].forEach(([id, [icon, label, run]]) => {
@@ -3174,7 +3245,7 @@ function renderShare() {
   const audit = SHARE_TIER === "L1" ? null : STATE.audit?.[SHARE_TIER];
   const missing = (audit?.missing_projections || []).length, stale = (audit?.stale_projections || []).length;
   $("share-draft-missing").classList.toggle("hidden", !(missing + stale));
-  $("share-draft-missing").textContent = missing && stale ? `Draft ${missing} missing, redo ${stale}` : missing ? `Draft ${missing} missing` : `Redo ${stale} out of date`;
+  $("share-draft-missing").textContent = missing && stale ? `Draft ${missing} missing, redo ${stale}` : missing ? `Draft ${plural(missing, "missing story", "missing stories")}` : `Redo ${plural(stale, "out-of-date story", "out-of-date stories")}`;
   loadSharePreview();
 }
 ["share-tiers", "share-formats"].forEach(id => $(id).addEventListener("change", (e) => {
@@ -3217,11 +3288,11 @@ function markdownHTML(src) {
   return out.join("");
 }
 
-let SHARE_SEQ = 0, SHARE_SHOWN = "";
+let SHARE_SEQ = 0, SHARE_SHOWN = "", SHARE_COMING = "";
 async function loadSharePreview() {
-  const tier = SHARE_TIER, format = SHARE_FORMAT, seq = ++SHARE_SEQ, key = `${tier}/${format}/${STATE_AT}`;
+  const tier = SHARE_TIER, format = SHARE_FORMAT, seq = ++SHARE_SEQ, key = `${tier}/${format}/${STATE_N}`;
   const stage = $("share-stage"), frame = $("share-frame"), textBox = $("share-text"), name = TIER_NAME[tier].toLowerCase();
-  if (key === SHARE_SHOWN) return;
+  if (key === SHARE_SHOWN || key === SHARE_COMING) return;
   // The stage holds the export, or a note in its place when there is nothing to export.
   const show = (what, note = "") => {
     SHARE_SHOWN = key;
@@ -3242,6 +3313,7 @@ async function loadSharePreview() {
       : `<h3>No ${name} versions yet</h3><button type="button" class="btn" onclick="batchSanitize('${tier}')">Draft them from the private versions</button>`);
   }
   stage.classList.add("loading");
+  SHARE_COMING = key;
   try {
     const body = await readExport(tier, `format=${format}&inline=true`);
     if (seq !== SHARE_SEQ) return;
@@ -3261,7 +3333,9 @@ async function loadSharePreview() {
     textBox.scrollTop = 0;
     show("text");
   } catch (err) {
-    if (seq === SHARE_SEQ) show("note", `<h3>Not exported</h3><p>${esc(err.message)}</p>`);
+    if (seq === SHARE_SEQ) { show("note", `<h3>Not exported</h3><p>${esc(err.message)}</p>`); SHARE_SHOWN = ""; }
+  } finally {
+    if (SHARE_COMING === key) SHARE_COMING = "";
   }
 }
 
@@ -3358,7 +3432,7 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 const monthOf = (d) => { const m = /^(\d{4})(?:-(\d{2}))?/.exec(d || ""); return !m ? "Undated" : m[2] ? `${MONTHS[+m[2] - 1] || ""} ${m[1]}` : m[1]; };
 let VISIBLE = { key: "", list: [] };
 function visibleSources() {
-  const key = VAULT_FILTER + STATE_AT;
+  const key = VAULT_FILTER + STATE_N;
   if (VISIBLE.key !== key) VISIBLE = {
     key,
     list: STATE.sources.filter(s => VAULT_FILTER === "all" || (VAULT_FILTER === "review" ? s.needs_review : chanKey(s.channel) === VAULT_FILTER))
@@ -3384,6 +3458,7 @@ function renderSourcesList() {
   const host = $("sources-list");
   if (VAULT_SEARCH_HITS) {
     const { sources, words } = VAULT_SEARCH_HITS;
+    host.dataset.drawn = "";
     host.innerHTML = `<div class="index-group">${plural(sources.length, "result")}</div>` + sources.map(h => sourceRow(h.source_id, h.channel, marked(h.title, words),
       `<span>${esc(sayDate(h.event_date) || "Undated")}</span>${h.snippet ? `<span class="hit">${snippetHTML(h.snippet, words)}</span>` : ""}`)).join("");
     return;
@@ -3392,11 +3467,24 @@ function renderSourcesList() {
   if (!SOURCE_LIMIT) { SOURCE_LIMIT = SOURCE_STEP; host.scrollTop = 0; }
   const at = all.findIndex(s => s.id === ACTIVE_SOURCE_ID);
   if (at >= SOURCE_LIMIT) SOURCE_LIMIT = at + 20;
+  // When only the open document has changed, the rows stay and the mark moves.
+  const now = [STATE_N, VAULT_FILTER, SOURCE_LIMIT].join("/");
+  if (host.dataset.drawn === now) {
+    host.querySelectorAll(".index-item").forEach(a => {
+      const on = a.dataset.source === ACTIVE_SOURCE_ID;
+      a.classList.toggle("active", on);
+      if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+    });
+    return;
+  }
+  host.dataset.drawn = now;
   let month = "";
   host.innerHTML = all.slice(0, SOURCE_LIMIT).map(s => {
     const m = monthOf(s.event_date), head = m !== month ? `<div class="index-group">${m}</div>` : "";
     month = m;
-    return head + sourceRow(s.id, s.channel, esc(s.title), `<span>${esc(sayDate(s.event_date) || "Undated")}</span>${reviewWord(s)}`);
+    // The month heads the row, so only the day is left to say.
+    const day = /^\d{4}-\d{2}-\d{2}/.test(s.event_date || "") ? sayDate(s.event_date).replace(/ \d{4}$/, "") : "";
+    return head + sourceRow(s.id, s.channel, esc(s.title), `${day ? `<span>${esc(day)}</span>` : ""}${reviewWord(s)}`);
   }).join("") + (all.length > SOURCE_LIMIT ? '<div id="sources-more" style="height:80px"></div>' : "") || '<p class="index-none">No documents here yet</p>';
   const more = $("sources-more");
   if (more) SOURCE_MORE.observe(more);
@@ -3465,10 +3553,6 @@ async function loadSource(id) {
     if (ACTIVE_SOURCE_ID === id) $("source-reader").innerHTML = `<p class="page-empty">${esc(/unknown source/i.test(err.message) ? "This document is no longer in the vault" : err.message)}</p>`;
   }
 }
-function emptyReader() {
-  ACTIVE_SOURCE_OBJ = null;
-  $("source-reader").innerHTML = STATE.sources.length ? "" : '<p class="page-empty">No documents yet</p>';
-}
 const originalLink = (s) => /^https:\/\//.test(s.url || "") ? `<a class="link-btn" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Original</a>` : "";
 function renderSourceReader(s) {
   const linked = STATE.episodes.filter(ep => (ep.source_refs || []).includes(s.id)), other = STATE.episodes.filter(ep => !(ep.source_refs || []).includes(s.id));
@@ -3483,8 +3567,8 @@ function renderSourceReader(s) {
         <button type="button" onclick="deleteSource('${esc(s.id)}')">Delete document</button></div></details></div>
     ${s.review_reason ? `<p class="tier-note">Background: ${esc(s.review_reason)}</p>` : ""}
     <div class="attach-bar">
-      ${linked.map(ep => `<span class="linked"><a href="${esc(path("story", ep.id))}">${esc(ep.title)}</a><button type="button" aria-label="Unlink from ${esc(ep.title)}" onclick="unlinkSource('${esc(ep.id)}','${esc(s.id)}')">${ICON.x}</button></span>`).join("")}
-      ${other.length ? `<select id="attach-story-sel" aria-label="Attach to a story"><option value="">${linked.length ? "Attach to another story" : "Attach to a story"}</option>${other.map(ep => `<option value="${esc(ep.id)}">${esc(ep.title)}</option>`).join("")}</select>` : ""}
+      ${linked.length ? '<span class="meta">Used in</span>' : ""}${linked.map(ep => `<span class="linked"><a href="${esc(path("story", ep.id))}">${esc(ep.title)}</a><button type="button" aria-label="Unlink from ${esc(ep.title)}" onclick="unlinkSource('${esc(ep.id)}','${esc(s.id)}')">${ICON.x}</button></span>`).join("")}
+      ${other.length ? `<select id="attach-story-sel" aria-label="Add to a story"><option value="">${linked.length ? "Add to another story" : "Add to a story"}</option>${other.map(ep => `<option value="${esc(ep.id)}">${esc(ep.title)}</option>`).join("")}</select>` : ""}
     </div>
     <div class="doc-text ${VAULT_DOC_MONO ? "mono" : ""}">${marked(s.raw_text || "", words)}</div>`;
   if ($("attach-story-sel")) $("attach-story-sel").onchange = (e) => e.target.value && linkSource(e.target.value, s.id);
@@ -3512,8 +3596,8 @@ window.reviewSource = async () => {
     source.review_reason = reason;
     await refresh();
     if (!reopen && VAULT_FILTER === "review") {   // working through the pile: on to the next one
-      ACTIVE_SOURCE_ID = null;
-      history.replaceState(null, "", path("sources", "review"));
+      const next = visibleSources()[0];
+      history.replaceState(null, "", next ? path("source", next.id) : path("sources", "review"));
       applyRoute();
     }
     toast(reopen ? "Reopened for review" : "Kept as background");
@@ -3569,6 +3653,7 @@ function closePeek(back = false) {
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || document.querySelector("dialog[open]")) return;
   const menu = document.querySelector("details.more[open]");
+  document.querySelectorAll(".score-part").forEach(p => { p.classList.remove("on"); p.classList.toggle("shut", p.matches(":hover, :focus-within")); });
   if (menu) { menu.open = false; menu.querySelector("summary").focus(); } else closePeek(true);
 });
 
@@ -3577,7 +3662,7 @@ let FOUND = [], FOUND_AT = 0, FIND_SEQ = 0, FIND_TIMER = null;
 const COMMANDS = () => {
   const empty = !(STATE.sources.length || STATE.episodes.length);
   return [
-    ...Object.entries(PLACE_NAME).map(([k, label]) => ({ icon: "go", title: label, run: () => switchTab(k) })),
+    ...Object.entries(PLACE_TITLE).map(([k, label]) => ({ icon: "go", title: k === "home" ? "Home" : label, run: () => switchTab(k) })),
     ...(empty ? [{ icon: "copy", title: "Copy first prompt", run: () => copyMcpSetup() }] : [
       { icon: "copy", title: "Copy Go Wider prompt", run: () => copyWiderPrompt() },
       { icon: "copy", title: "Copy Go Deeper prompt", run: () => copyDeeperPrompt() },
@@ -3804,9 +3889,7 @@ $("sync-emb-btn").onclick = async () => {
 /* ===== INBOX TRIAGE: WHERE UNREVIEWED SOURCES MAY BELONG ===== */
 function startTriage() {
   TRIAGE_TRAIL.splice(1);
-  if (PLACE !== "sources") go("#/sources");
-  $("tab-vault").dataset.open = "true";
-  showTriage();
+  go("#/triage");
 }
 $("triage-btn").onclick = startTriage;
 window.showTriage = async (move = 0) => {
