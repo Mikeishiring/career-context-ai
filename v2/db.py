@@ -4106,10 +4106,29 @@ class CareerVault:
         revisions = {i["topic"]: i["revision"] for i in work_profile(self)["items"]}
         propose_pattern(
             self, topic="pattern", revision=revisions["pattern"],
-            observation="You give teams a way to make the next decision. Hiring managers got a scorecard tied to the first 90 days. The risk team could compare a new rule with live traffic before switching it on.",
-            boundary="The work took different forms. In risk, Engineering built the replay system and you led impact scoring and sign-off.",
+            observation="You helped two teams decide what to measure. Hiring managers scored work samples against the first 90 days of the job. In risk, you agreed to review false declines each week before switching on a new rule.",
+            boundary="The clinic rollout took a different approach. You and Clinical Ops ran training and data mapping together to avoid waiting for one to finish.",
             question="Did you enjoy designing the test more, or getting people to agree on what would count as a good result?",
-            episode_ids=[ep2["id"], ep1["id"]], source_refs=[s3["id"], s2["id"]],
+            episode_ids=[ep2["id"], ep1["id"]], source_refs=[s3["id"], s2["id"], s1["id"]], counter_refs=[s4["id"]],
+            comparison={
+                "scope": "comparison",
+                "alternative": "A hiring panel and a risk team both need checks. The job itself may explain the similarity.",
+                "search": "Compared the onboarding playbook with the risk discussion and an earlier clinic rollout.",
+                "cases": [
+                    {"event": "intake", "kind": "support", "setting": "Hiring",
+                     "summary": "With the recruiting lead and six managers, you cut decision time from 34 to 19 days across 42 hires. Managers’ 90-day ratings rose from 3.6 to 4.5 out of 5.",
+                     "action": {"source_id": s3["id"], "quote": "Rebuilt intake rubrics, work-sample scorecards, and 30-60-90 onboarding checklists"},
+                     "later": {"source_id": s3["id"], "quote": "cut time-to-decision from 34 days to 19 days across 42 hires while improving 90-day manager ramp ratings from 3.6 to 4.5/5", "kind": "record"}},
+                    {"event": "rule", "kind": "support", "setting": "Risk",
+                     "summary": "Engineering built the replay system. You led scoring and sign-off. In six weeks, false declines fell 38% in the European group with no rise in fraud loss.",
+                     "action": {"source_id": s2["id"], "quote": "owned merchant impact scoring, stakeholder sign-off, and rollout playbook"},
+                     "later": {"source_id": s1["id"], "quote": "Result after 6 weeks: EU cohort false declines dropped 38% with zero fraud-loss regression.", "kind": "record"}},
+                    {"event": "rollout", "kind": "challenge", "setting": "Clinics",
+                     "summary": "The median launch took 16 days across 28 clinics, down from 42.",
+                     "action": {"source_id": s4["id"], "quote": "Split onboarding into parallel readiness tracks"},
+                     "later": {"source_id": s4["id"], "quote": "from 42 days to 16 days across 28 clinics", "kind": "record"}},
+                ],
+            },
         )
         propose_pattern(
             self, topic="decisions", revision=revisions["decisions"],

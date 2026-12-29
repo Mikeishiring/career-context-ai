@@ -22,7 +22,7 @@ The person reading your career story **has never worked at your company**. They 
 Slack threads and git commits capture *individual episodes*, not *total scale*. If someone ran 40+ searches, shipped 30 releases, or closed 50 deals—and you only write up one richly documented thread—you accidentally shrink a multi-year career into a single anecdote.
 - **Always pull aggregate operational stats first** from systems of record (ATS/roles, Notion/docs, outbound tools, CRM/deals, Linear/Jira, GitHub/releases, analytics) to establish true volume, breadth, and recurring patterns.
 - **Flag missing trackers loudly** (e.g., disconnected Notion, unexported ATS/CRM tables, outbound tools) whenever raw chat logs under-represent the person's full body of work.
-- **Frame single episodes as proof of the pattern** (*"Across 40+ searches / 34 hires... for example, when a specialist security search stalled..."*), never as the whole remit.
+- **Keep the scale honest.** Use a single episode to illustrate a wider result only when the notes establish that result separately. One episode can carry a story on its own.
 
 ---
 
@@ -134,6 +134,19 @@ Use this review when the person asks how they work. Keep the evidence and interp
 3. **Test a communication claim in both directions.** Define the dates, channels, unit and eligibility rule before counting. Match starters, participants, requests and replies by stable IDs. Read the surrounding thread. Separate checks on an open item from first requests, updates, mentions and requests for visibility after completion. Apply the same rule in both directions. Count events and distinct threads. Record exclusions, missing channels and counterexamples. A delay alone says nothing about ownership or performance.
 4. **Offer a reading the person can challenge.** Compare examples across periods and kinds of work. Include evidence against the pattern and the person's corrections. Separate direct feedback, observable results, self-description, interpretation and advice. Describe what the person tends to do, where it helps and when it costs them. Use an archetype only as a tentative description of work habits. Avoid personality diagnoses or a performance grade inferred from activity.
 
+#### Test the first explanation
+
+Keep the search repeatable and the interpretation open. There is no list of personality types to fill. Work from the cases to the words. Keep the reading revisable.
+
+1. **Look beyond the familiar stories first.** Read the current private topic and its corrections. Run `career_work_evidence` with the topic alone, or `python -m v2.career work-evidence DB --topic handoff`. Check `by_year_channel`, `shared_citations` and `shared_events`. Uncited means absent from this draft. A record may already have been read, put in background or used for another question. The same project in three answers is still one project.
+2. **Choose part of the comparison before searching the words.** The tool rotates years and channels and uses a repeatable order by record ID within each group. Include ordinary work, quieter periods, different people and a different kind of work. Follow `next_offset` with the same filters until the relevant groups have been covered. Use a stable vault across pages. Open originals with `career_read_source` and follow the remaining pages of long records. Record what was actually read and which periods remain thin.
+3. **Try to disprove the first reading.** Write down what else could explain it and what would look different. Use separate `query` searches (CLI `--query`) for both behaviours, then check replies, later records, abandoned work and pre-existing instructions. Search terms are alternatives. Look outside the search vocabulary too. For example, compare an unsolicited early update with a request for news after a decision. Document an unsuccessful search without inventing a counterexample.
+4. **Reconstruct events.** Keep a conversation, its summary, the work it produced and the later report of that work together. Check actors and sequence. A record that reports a result, someone else's response and the person's own account are different kinds of evidence. A thank-you establishes what someone valued. Adoption needs actual use. A tool can catch shared IDs, identical text and some links to the same original. It cannot recognise every retelling or decide what a passage proves.
+5. **Stress-test each point.** Write one main observation per question. Remove the strongest event and try to write the same sentence. Then remove the busiest relationship, team or time period. If the reading changes, state where it holds or keep it as a question. Recheck each sentence even when the tool accepts the case structure. Evidence for a strength cannot carry a separate claim about a weakness. A single month cannot establish a habit over years.
+6. **Make a blind spot useful.** Pair the behaviour with an observable consequence and a time the person handled a similar situation differently. Separate actual delay from work finished but invisible to others. Ask what would help them tell those situations apart. Leave a motive, cost or proposed fix open unless the records support it.
+
+For counts, identify app accounts and missing participants. Deduplicate overlapping searches by message ID and related exchanges by decision. Report events, conversations and the concentration by person separately. Compare the same eligible population in each direction. Check a sample selected without matching phrases. A count of reminders cannot tell you the probability of being late without comparable assignments and due dates.
+
 #### Ask a question the records cannot settle
 
 Start with one exchange and follow it to an action by someone else. Use a second setting to challenge the first reading. Two files about one meeting still describe one case. A person can start a Slack thread in response to an assignment made elsewhere. Check the earlier brief before crediting the idea. If the person asks how well they did, compare the agreed goal with a documented result, independent feedback and what changed after that feedback. Leave any missing comparison open.
@@ -165,9 +178,34 @@ Read the current topic revision. With real record IDs, send a draft through `car
   "question": "How did the two teams decide whether to keep using the rota?",
   "source_refs": ["rota-request", "next-shift-log"],
   "counter_refs": ["second-site-retrospective"],
-  "episode_ids": ["shift-handover"]
+  "episode_ids": ["shift-handover"],
+  "comparison": {
+    "scope": "comparison",
+    "alternative": "Only the first site had someone free to run the rota.",
+    "search": "Checked the next two shifts and the second site's retrospective for changes and abandoned trials.",
+    "cases": [
+      {
+        "event": "first-site-trial", "setting": "Shift planning", "kind": "support",
+        "summary": "The next shift ran the rota and edited the notes.",
+        "action": {"source_id": "rota-request", "quote": "I wrote the first rota."},
+        "later": {"source_id": "next-shift-log", "quote": "We ran it and changed the notes.", "kind": "response"}
+      },
+      {
+        "event": "second-site-trial", "setting": "Shift planning", "kind": "challenge",
+        "summary": "The second site tried the rota and returned to email.",
+        "action": {"source_id": "second-site-retrospective", "quote": "We tried the rota here."},
+        "later": {"source_id": "second-site-retrospective", "quote": "We went back to email.", "kind": "response"}
+      }
+    ]
+  }
 }
 ```
+
+Use one stable event key per decision across topics. Reuse the same setting name for the same kind of work. Include all supporting passage IDs in `source_refs` and all contrary ones in `counter_refs`. Use a short unique exact passage from each stored text. If the source is a reading note, check the original and label the note as such. Never present a summary as someone's words. The tool stores positions and fingerprints. Omit `later` when the next action is unknown. Use `response` for someone else's reply, `record` for an observed result and `self` for the person's own account.
+
+Where several cases depend on a reviewer, project or period, give each affected case the same anonymous key in `groups`, for example `"groups": ["reviewer-a", "rollout-b"]`. Include exceptions. Verify the link from the actual speakers, participants or project records. The person who saved a note may be reporting what someone else said. Never guess from a display name. A reviewer who praised one decision and questioned another can tell you where the difference lies. They still represent one perspective.
+
+Without a comparison the draft counts as an example. Compare 2–12 separate events for a bounded reading. Use `scope: "pattern"` only if dropping **any** supporting event or entire shared group leaves at least two settings and one documented response or result. Challenges and self-reports cannot clear that threshold. Inspect `checks.shared_groups` for concentrated feedback on either side. The check tests the structure supplied by the reader. It cannot verify motive, independence, representativeness or causation. Never split an event, rename a setting or turn a self-report into a result to pass. Keep a weaker reading as a comparison, or leave it open.
 
 Ask in conversation and wait. If the answer challenges the premise, preserve the correction and recheck the story. A factual correction and a different interpretation need different treatment. Change a shared claim only on evidence for that claim. In Studio, the person can write their own view, confirm, qualify or reject a draft. Reopen the topic after saving and check that the links, answer and exception still match. Keep a question open when the comparison is missing.
 

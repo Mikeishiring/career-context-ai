@@ -89,7 +89,9 @@ The [private review](SKILL.md#private-work-review) asks how work starts, how you
 
 **At a glance** uses your wording first. A changed draft or source needs another look. Earlier private notes stay separate. The review stays out of shared versions, exports and scores. A trusted private assistant can read it and a database backup includes it.
 
-The private tools are `career_work_profile` and `career_propose_pattern`. For local files, use `python -m v2.career work-profile DB` and `python -m v2.career propose-pattern DB` with the [draft fields](references/story-calibration/SKILL.md#working-patterns) as JSON on standard input. Only you submit answers in Studio.
+Under a question, compare what you did with a reply or a recorded result. Select either passage to read it in context. A single incident stays an example. A recurring pattern needs support across different kinds of work even after removing the strongest example or a group of examples linked to one reviewer or project. The assistant identifies those links and suggests another possible reading. You decide what fits.
+
+The private tools are `career_work_profile`, `career_work_evidence` and `career_propose_pattern`. For local files, run `python -m v2.career work-profile DB`, then `python -m v2.career work-evidence DB --topic handoff` to find uncited sources across dates and channels. Send the [draft fields](references/story-calibration/SKILL.md#working-patterns) as JSON on standard input to `python -m v2.career propose-pattern DB`. Only you submit answers in Studio.
 
 ---
 

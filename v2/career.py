@@ -38,7 +38,7 @@ from .importers import (
     import_x,
 )
 from .mcp_server import CareerMCPServer, build_mcp_config, install_mcp_client_config
-from .reflection import QUESTIONS, propose_pattern, work_profile
+from .reflection import QUESTIONS, propose_pattern, work_evidence, work_profile
 from .semantic import hybrid_search, semantic_triage_unlinked, sync_embeddings
 from .server import create_server
 
@@ -185,6 +185,13 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("work-profile", help="Read the private work review and next question")
     s.add_argument("db")
     s.add_argument("--topic", choices=list(QUESTIONS))
+
+    s = sub.add_parser("work-evidence", help="Check a private reading and find uncited sources by year and channel")
+    s.add_argument("db")
+    s.add_argument("--topic", choices=list(QUESTIONS), required=True)
+    s.add_argument("--query", default="", help="Optional full-text search terms")
+    s.add_argument("--offset", type=int, default=0)
+    s.add_argument("--limit", type=int, default=12)
 
     s = sub.add_parser("propose-pattern", help="Read a private, evidence-linked draft from JSON on stdin")
     s.add_argument("db")
@@ -355,7 +362,7 @@ def main(argv: list[str] | None = None) -> int:
                 vault.close()
             return 0
 
-        with CareerVault(args.db, readonly=args.cmd == "work-profile") as vault:
+        with CareerVault(args.db, readonly=args.cmd in ("work-profile", "work-evidence")) as vault:
             if args.cmd == "init":
                 _print(vault.init(name=args.name, headline=args.headline, goal=args.goal))
             elif args.cmd == "status":
@@ -455,6 +462,8 @@ def main(argv: list[str] | None = None) -> int:
                 _print(vault.next_round(limit=args.limit, previous_checkpoint=args.previous_checkpoint))
             elif args.cmd == "work-profile":
                 _print(work_profile(vault, args.topic))
+            elif args.cmd == "work-evidence":
+                _print(work_evidence(vault, args.topic, query=args.query, offset=args.offset, limit=args.limit))
             elif args.cmd == "propose-pattern":
                 _print(propose_pattern(vault, **json.load(sys.stdin)))
             elif args.cmd == "read-source":
