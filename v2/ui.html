@@ -125,14 +125,74 @@ label, .field-label { display: block; margin: 14px 0 5px; font-size: 0.83rem; fo
 .tag.warn { background: var(--warn-bg); color: var(--warn); }
 .tag.bad { background: var(--bad-bg); color: var(--bad); }
 
-.chan-fold > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: -3px 4px 0 auto; border: solid var(--muted); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); transition: transform 200ms var(--ease), border-color 120ms ease; }
-.chan-fold[open] > summary::after { transform: translateY(4px) rotate(225deg); }
 
 /* ===== PLACES ===== */
 .page { max-width: 1136px; margin: 0 auto; padding: 64px clamp(16px, 4.4vw, 48px) 128px; }
 .offline-note { margin: 18px 20px; font-size: 0.92rem; }
 .offline-note code { font: 0.86rem var(--mono); }
 .page-empty { padding: 64px 20px; text-align: center; color: var(--muted); }
+
+/* ===== CAREER: PRIVATE WORK REVIEW ===== */
+#tab-career { padding-top: 32px; }
+.career-bar { justify-content: space-between; gap: 12px; margin-bottom: 40px; }
+.work-grid { display: grid; grid-template-columns: minmax(202px, 23%) minmax(0, 1fr); gap: clamp(32px, 6vw, 80px); }
+.work-nav { align-self: start; }
+.work-nav .meta { display: block; margin: 0 10px 12px; font-variant-numeric: tabular-nums; }
+.work-nav a { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 10px 11px; border-radius: var(--r); text-decoration: none; font-size: .93rem; color: var(--ink-2); }
+.work-nav a:hover { background: var(--sunk); }
+.work-nav a[aria-current] { font-weight: 600; color: var(--ink); background: var(--hover); }
+.work-nav a small { font-size: .76rem; color: var(--muted); font-weight: 500; }
+.work-nav a[data-stale] small, .work-warn { color: var(--warn); }
+.work-nav a.work-archive { margin-top: 16px; }
+.work-pick { display: none; }
+.work-page { min-width: 0; max-width: 43rem; overflow-wrap: anywhere; }
+.work-page h2 { font: var(--title-weight) clamp(1.75rem, 3.0vw, 2.4rem)/1.12 var(--title); letter-spacing: var(--title-spacing); text-wrap: balance; }
+.work-page h2:focus { outline: none; }
+.work-page p { margin: 12px 0 0; line-height: 1.65; color: var(--ink-2); white-space: pre-line; text-wrap: pretty; }
+.work-page .work-lead { margin-top: 20px; font-size: 1.1rem; color: var(--ink); }
+.work-page .work-meta { margin-top: 20px; font-size: .84rem; color: var(--muted); }
+.work-page .work-meta + .work-lead { margin-top: 5px; }
+.work-page .work-warn { font-weight: 600; color: var(--warn); }
+.work-page .work-latest { background: var(--sunk); margin: 0 0 12px; padding: 12px; border-radius: var(--r); }
+.work-page .field-alert { color: var(--bad); }
+.work-form { margin-top: 30px; }
+.work-form label { font-size: 1rem; margin-bottom: 10px; color: var(--ink); font-weight: 600; line-height: 1.45; }
+.work-form textarea { display: block; min-height: 5.5rem; }
+.work-actions { margin-top: 12px; gap: 10px 16px; }
+.work-actions select { width: auto; max-width: 100%; }
+.work-actions .next-work { margin-left: auto; }
+.work-links { margin-top: 36px; }
+.work-links h3 { font-size: 1rem; margin-bottom: 12px; }
+.work-links a, .work-links .lost { display: flex; align-items: baseline; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); text-decoration: none; font-size: .9rem; }
+.work-links small { width: 6rem; flex: none; font-size: .8rem; color: var(--muted); }
+.work-links a span { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.work-links a:hover span { text-decoration-color: currentColor; }
+.work-notes .work-links { margin-top: 14px; }
+.work-notes section { margin-bottom: 42px; }
+.work-digest .row { justify-content: space-between; margin-bottom: 28px; }
+.work-digest section { border-top: 1px solid var(--line); padding: 18px 0 24px; }
+.work-digest h3 { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.work-digest .link-btn { font-size: 1.05rem; letter-spacing: -.01em; }
+.work-digest .meta { font-weight: 450; letter-spacing: normal; }
+.work-digest p { margin-top: 6px; font-size: 1rem; color: var(--ink); }
+.work-digest .work-boundary { font-size: .93rem; color: var(--ink-2); }
+#home-work { margin-top: 8px; }
+@media (max-width: 740px) {
+  #tab-career { padding-top: 20px; }
+  .career-bar { gap: 8px; margin-bottom: 16px; }
+  #work-tools > .meta, #work-copy .ic, #work-copy .wide-word { display: none; }
+  #work-copy { padding-inline: 9px; }
+  .work-digest .row { margin-bottom: 18px; }
+  .work-actions { gap: 10px; }
+  .work-actions select { font-size: .86rem; }
+  .work-grid { display: block; }
+  .work-nav { display: none; }
+  .work-pick { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
+  .work-pick select { flex: 1; }
+  .work-pick .meta { font-variant-numeric: tabular-nums; }
+  .work-links small { width: 4.5rem; }
+  .work-page .work-lead { font-size: 1rem; }
+}
 
 /* ===== HOME: where things stand, the two ways to improve them, and where the stories come from ===== */
 .home-loading { visibility: hidden; }
@@ -153,11 +213,6 @@ label, .field-label { display: block; margin: 14px 0 5px; font-size: 0.83rem; fo
 .gaps a { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; padding: 8px 0; font-size: 0.95rem; line-height: 1.4; text-decoration: none; }
 .gaps .ic { width: 16px; height: 16px; color: var(--muted); transition: transform 160ms var(--ease), color 120ms ease; }
 .gaps a:hover .ic { color: var(--ink); transform: translateX(2px); }
-.gaps-more > summary { min-height: 48px; display: flex; align-items: center; border-top: 1px solid var(--line); cursor: pointer; list-style: none; font-size: 0.9rem; color: var(--muted); }
-.gaps-more > summary::-webkit-details-marker { display: none; }
-.gaps-more > summary:hover { color: var(--ink); }
-.gaps-more[open] > summary { display: none; }
-.gaps-more .gaps { margin: 0; }
 /* One bar of 100 points in its four parts. What a part counts, and what would add to it, opens under it. */
 .score { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: stretch; gap: 24px clamp(32px, 5vw, 64px); margin-top: 64px; }
 .score-parts { display: grid; grid-template-columns: 25fr 30fr 20fr 25fr; gap: 4px; }
@@ -292,13 +347,9 @@ label, .field-label { display: block; margin: 14px 0 5px; font-size: 0.83rem; fo
 .quote { padding: 22px 0; }
 .quote > p { font-size: 0.94rem; line-height: 1.5; font-weight: 500; text-wrap: pretty; }
 .quote > .against { margin-top: 16px; font-weight: 450; }
-.more-said > summary { display: inline-flex; min-height: 34px; margin-top: 6px; align-items: center; cursor: pointer; list-style: none; font-size: 0.84rem; color: var(--muted); }
-.more-said > summary::-webkit-details-marker { display: none; }
-.more-said > summary:hover { color: var(--ink); }
-.more-said[open] > summary { display: none; }
 .quote .tag { margin-bottom: 7px; }
 .quote-btn { display: grid; gap: 8px; width: 100%; margin-top: 12px; padding: 0; border: 0; background: none; text-align: left; font-size: 0.9rem; line-height: 1.55; color: var(--ink-2); }
-.quote-btn > span:first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+.quote-btn > span:first-child { overflow-wrap: anywhere; white-space: pre-line; }
 .quote-btn:hover > span:first-child { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
 .quote-btn small { display: flex; align-items: center; gap: 7px; font-size: 0.79rem; color: var(--muted); }
 .src-row { display: grid; grid-template-columns: 17px minmax(0, 1fr); gap: 3px 11px; width: 100%; padding: 14px 0; border: 0; background: none; text-align: left; }
@@ -327,9 +378,7 @@ label, .field-label { display: block; margin: 14px 0 5px; font-size: 0.83rem; fo
 .term-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; padding: 9px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .term-row .btn { white-space: normal; text-align: left; padding-block: 6px; }
 .l1-ref { margin-bottom: 20px; padding: 0 14px; border-radius: var(--r); background: var(--sunk); }
-.l1-ref summary { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; font-size: 0.87rem; font-weight: 600; list-style: none; }
-.l1-ref summary .ref-label { flex: none; }
-.l1-ref summary .ref-preview { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 450; color: var(--muted); }
+.l1-ref h4 { padding: 12px 0; font-size: 0.87rem; }
 .l1-ref p { padding-bottom: 12px; font-size: 0.92rem; line-height: 1.58; }
 
 /* ===== SHARE: choose a version and a form, and see exactly what the reader gets ===== */
@@ -392,9 +441,7 @@ label, .field-label { display: block; margin: 14px 0 5px; font-size: 0.83rem; fo
 .chan-list small { display: block; font-size: 0.77rem; font-weight: 450; line-height: 1.2; color: var(--warn); }
 .chan-list li.rule { height: 1px; margin: 8px 12px; background: var(--line); }
 .chan-fold { margin: 12px 20px 20px; font-size: 0.86rem; }
-.chan-fold summary { display: flex; align-items: center; min-height: 34px; cursor: pointer; list-style: none; color: var(--muted); }
-.chan-fold summary::-webkit-details-marker { display: none; }
-.chan-fold summary:hover { color: var(--ink); }
+.chan-fold h3 { margin-bottom: 6px; line-height: 1.45; color: var(--ink-2); font-size: inherit; font-weight: 550; }
 .chan-fold ul { list-style: none; margin: 4px 0 0; padding: 0; color: var(--muted); }
 .chan-fold li { display: flex; align-items: center; gap: 10px; min-height: 30px; overflow-wrap: anywhere; }
 .chan-fold svg { opacity: 0.55; filter: grayscale(1); }
@@ -509,7 +556,7 @@ body.dropping::after { content: "Drop to add to Sources"; position: fixed; inset
   .chan-list li { flex: none; }
   .chan-list li.rule, .chan-list small, .chan-fold { display: none; }
   .chan-list a { grid-template-columns: auto auto auto; border: 1px solid var(--line-strong); padding: 0 11px; min-height: 40px; }
-  .opt, .hand-row, .chan-fold summary { min-height: 44px; }
+  .opt, .hand-row { min-height: 44px; }
   .share-stage { height: 80dvh; padding: 16px 0 0; }
   .share-sheet { border-radius: 0; }
   .peek { top: 0; z-index: 70; }
@@ -590,7 +637,8 @@ body.dropping::after { content: "Drop to add to Sources"; position: fixed; inset
   <!-- HOME: where things stand in one sentence and one score, the two prompts with what each would fix, then where the stories come from -->
   <section id="tab-home" class="page home-loading">
     <div class="home-top">
-      <h2 class="home-lead" id="home-lead"></h2>
+      <div><h2 class="home-lead" id="home-lead"></h2>
+        <a class="link-btn" href="#/career/how-i-work" id="home-work">How I work<i data-ic="go"></i></a></div>
       <div class="btn-split" id="home-more">
         <button type="button" class="btn secondary" onclick="copyMcpSetup()"><i data-ic="copy"></i>Copy setup</button>
         <details class="more">
@@ -625,8 +673,22 @@ body.dropping::after { content: "Drop to add to Sources"; position: fixed; inset
 
   <!-- CAREER: what the vault understands about the career as a whole. Each part of it opens in Stories. -->
   <section id="tab-career" class="page hidden">
-    <div id="career-view"></div>
-    <p class="page-empty hidden" id="career-empty">Nothing here yet. <a class="link-btn" href="#/">Start on Home</a></p>
+    <div class="row career-bar">
+      <div class="seg" id="career-seg" role="group" aria-label="Career view">
+        <span class="seg-thumb"></span>
+        <button type="button" data-hash="#/career">Overview</button>
+        <button type="button" data-hash="#/career/how-i-work">How I work</button>
+      </div>
+      <div class="row" id="work-tools" hidden>
+        <span class="meta">Private</span>
+        <button type="button" class="btn sm secondary" id="work-copy"><i data-ic="copy"></i><span>Copy <span class="wide-word">review </span>prompt</span></button>
+      </div>
+    </div>
+    <div id="career-overview">
+      <div id="career-view"></div>
+      <p class="page-empty hidden" id="career-empty">Nothing here yet. <a class="link-btn" href="#/">Start on Home</a></p>
+    </div>
+    <div class="work-grid" id="work-review" hidden></div>
   </section>
 
   <!-- STORIES: the list in rank order, one story in its three versions, and the evidence it rests on. A role,
@@ -685,12 +747,12 @@ body.dropping::after { content: "Drop to add to Sources"; position: fixed; inset
           <button class="btn secondary draft hidden" type="button" id="share-draft-missing" onclick="batchSanitize(SHARE_TIER)"></button>
         </div>
         <div class="hand">
-          <details class="fold"><summary>Prompts for an AI</summary><div class="fold-body">
+          <section class="fold"><h3>Prompts for an AI</h3><div class="fold-body">
             <button type="button" class="hand-row" onclick="copyHandoffPrompt('resume')">Tailor a résumé to a job<i data-ic="copy"></i></button>
             <button type="button" class="hand-row" onclick="copyHandoffPrompt('interview')">Interview practice<i data-ic="copy"></i></button>
             <button type="button" class="hand-row" onclick="copyHandoffPrompt('external')">Brief a reader’s AI<i data-ic="copy"></i></button>
             <button type="button" class="hand-row" onclick="copyShareMcp()">Read-only MCP config<i data-ic="copy"></i></button>
-          </div></details>
+          </div></section>
           <button type="button" class="hand-row" onclick="openDialog('terms-dialog')">Blocked terms<span id="share-blocked-count">0</span></button>
         </div>
       </div>
@@ -724,8 +786,8 @@ body.dropping::after { content: "Drop to add to Sources"; position: fixed; inset
       <div class="pane-tools"><button class="btn wide" type="button" onclick="openDialog('add-dialog')"><i data-ic="plus"></i>Add file or note</button></div>
       <div class="scroll">
         <ul class="chan-list" id="vault-channel-bar"></ul>
-        <details class="chan-fold" id="scan-checkpoints" hidden><summary>Unfinished searches</summary><ul></ul></details>
-        <details class="chan-fold" id="chan-missing" hidden><summary>No records yet</summary><ul></ul></details>
+        <section class="chan-fold" id="scan-checkpoints" hidden><h3>Unfinished searches</h3><ul></ul></section>
+        <section class="chan-fold" id="chan-missing" hidden><h3>No records yet</h3><ul></ul></section>
       </div>
     </aside>
     <div class="pane doc-pane">
@@ -891,8 +953,8 @@ let STORY_TIER = "L1";      // which version of the open story is on screen: L1,
 let TIER_EDIT = false;      // true while the confidential-safe or public version on screen is being written
 let TIER_DRAFT = null;      // a draft made from the private version, waiting in the editor to be saved
 let STORY_FOCUS = "story";  // what Stories has open beside the list: a "story", a "role" or a "thread"
-let STORY_SCOPE = null;     // what the list is narrowed to: { kind: "role" | "theme" | "skill" | "era" | "period" | "year", id }
-let ACTIVE_THREAD = null;   // the thread open beside the list: { kind: "rank" | "theme" | "skill" | "era" | "period" | "year", id }
+let STORY_SCOPE = null;     // { kind, id } narrows the story list
+let ACTIVE_THREAD = null;   // { kind, id } open beside the list
 let SHARE_TIER = "L2";      // the version Share is showing
 let SHARE_FORMAT = "html";  // and the form it takes
 let ACTIVE_SOURCE_ID = null;
@@ -950,7 +1012,7 @@ async function api(path, body = null, extraHeaders = {}) {
   } : { headers: extraHeaders };
   const res = await send(path, opts);
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error || "Request failed");
+  if (!res.ok) throw Object.assign(new Error(data.error || "Request failed"), {status: res.status});
   return data;
 }
 
@@ -1045,6 +1107,8 @@ document.addEventListener("visibilitychange", () => document.body.classList.togg
    The address says what is on screen, so refresh, back, forward and a pasted link all work.
      #/                      Home            #/career               Career
      #/stories               the list        #/story/<id>[/L2|L3]   one story, in one version
+     #/career/how-i-work/[topic]             private work review
+     #/questions             unresolved questions in private stories
      #/role|theme|skill|era|period|year/<id>  what ties several stories together
      #/rank                  the ranking     #/new                  a blank story
      #/share/<tier>/<format> Share           #/sources[/<channel>]  the documents      #/source/<id>  one document
@@ -1057,7 +1121,7 @@ const PLACE_OF = {
 };
 const PLACE_VIEW = { home: "tab-home", career: "tab-career", stories: "tab-stories", share: "tab-sharing", sources: "tab-vault" };
 const PLACE_TITLE = { home: "Career Context Studio", career: "Career", stories: "Stories", share: "Share", sources: "Sources" };
-const THREADS = ["theme", "skill", "era", "period", "year"];
+const THREADS = ["theme", "skill", "era", "period", "year", "questions"];
 const LIST_Y = {};          // how far down each list was when something was opened from it on a phone
 let ROUTE = null;           // the address now on screen
 let STORIES_DRAWN = "";     // what Stories last drew; drawing anything else in it clears this
@@ -1067,6 +1131,7 @@ function readRoute() {
 }
 // A form with typing in it is not left without a yes.
 function unsaved() {
+  if (workDirty()) return true;
   const form = STORY_MODE !== "read" ? $("story-sheet") : TIER_EDIT ? $("tier-sheet") : null;
   if (!form || PLACE !== "stories") return false;
   if (TIER_EDIT && TIER_DRAFT) return true;
@@ -1107,7 +1172,11 @@ function applyRoute() {
   if (moved && ROUTE !== null && $(PLACE_VIEW[was]).dataset.open !== "true") LIST_Y[was] = scrollY;
   ROUTE = location.hash;
   let place = "home", open = false, title = "", focus = "";
-  if (at === "career") place = "career";
+  const review = at === "career" && a === "how-i-work";
+  if (at === "career") {
+    place = "career";
+    if (review) title = "How I work";
+  }
   else if (at === "share") {
     place = "share";
     if (TIER_NAME[a]) SHARE_TIER = a;
@@ -1178,7 +1247,7 @@ function applyRoute() {
   if (moved) closePeek();
 
   if (place === "home") requestAnimationFrame(() => FLOW.draw());
-  if (place === "career") fitLong();
+  if (place === "career") renderWorkReview(review, b, moved);
   if (place === "stories") {
     // Coming back to the same story finds it as it was left.
     const now = JSON.stringify([STATE_N, innerWidth, STORY_FOCUS, ACTIVE_STORY_ID, STORY_TIER, STORY_SCOPE, STORY_FOCUS === "role" ? ACTIVE_ROLE_ID : STORY_FOCUS === "thread" ? ACTIVE_THREAD : ""]);
@@ -1200,7 +1269,7 @@ function applyRoute() {
     else if (moved) showTriage();
   }
   if (moved) {
-    const back = NARROW.matches && !open && was === place && LIST_Y[place];
+    const back = place !== "career" && NARROW.matches && !open && was === place && LIST_Y[place];
     scrollTo({ top: back || 0, behavior: "instant" });
     if (was !== place) $("main").focus({ preventScroll: true });
   }
@@ -1256,7 +1325,7 @@ async function refresh({ quiet = false } = {}) {
 }
 // Your assistant writes to the same vault, so coming back to this tab picks up what it saved.
 async function catchUp() {
-  if (!STATE || document.hidden || Date.now() - STATE_AT < 15000) return;
+  if (!STATE || document.hidden || workDirty() || Date.now() - STATE_AT < 15000) return;
   if (STORY_MODE !== "read" || TIER_EDIT || document.querySelector("dialog[open]") || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")) return;
   STATE_AT = Date.now();
   try { await refresh({ quiet: true }); } catch (_) { /* the server is away: the next action says so */ }
@@ -1308,6 +1377,7 @@ window.copyMcpSetup = copying(async () => {
     "2) Start Round 0: ask what work channels I have scrapable access to (Slack, Notion, Calendar, Meeting Transcripts, Google Docs, GitHub, Linear, Gmail, Slides/Figma, LinkedIn, X, Substack, local repos) and log each with career_log_channel_scan.",
     "3) Call career_next_round after every batch. Keep going wider and deeper in the same session. Save each page and continue until the recorded checks pass or all remaining work is blocked.",
     "4) Confirm with career_audit_gaps and report skipped channels, access limits and unresolved work.",
+    "Offer a private work review in Career → How I work. If I opt in, call career_work_profile and ask about one real decision at a time.",
     STATE?.gaps?.deepening_prompt ? "5) Current vault state:\n" + STATE.gaps.deepening_prompt : "",
   ].filter(Boolean).join("\n\n"), "Copied. Paste it into your assistant.");
 });
@@ -1328,6 +1398,7 @@ window.copyNoMcpPrompt = copying(async () => copyText([
   "- Establish portfolio-level scale first (total searches/roles, launches, PRs, deals, or budget across trackers) before zooming into one or two examples so a single detailed thread never shrinks a multi-year remit.",
   "- Avoid corporate buzzwords AND avoid robotic legal disclaimers ('X does not establish Y'). Preserve shared credit honestly and keep proposals, pilots, shipped work, and dropped prototypes distinct.",
   "- Never invent metrics or copy proprietary source code / customer PII.",
+  "Offer a separate private review of how I work. If I want one, ask one question at a time about who initiated the work, disagreements, follow-ups in both directions, reuse, feedback and exceptions. Keep my answers out of shared copy.",
   "Work in batches. Keep a checklist of covered roles, dates, stats, and sources. Revisit missing periods and trackers, follow the evidence for each outcome, and record open gaps between batches.",
   "Start by asking me to paste my resume or describe 1–2 roles (including overall volume/scale), then interview me with 3 focused questions per role to draft Flagship stories (Title, Period, Summary, 2–3 Key Decisions, Outcome, Shared Credit).",
 ].join("\n"), "Copied. Paste it into ChatGPT, Claude or Gemini."));
@@ -1411,12 +1482,14 @@ function renderHome() {
       return { wider: WIDER_GAPS.has(a.id), text: sayGap(a),
         href: GAP_AT[a.id] || (story ? path("story", a.episode_id, a.tier === "L2" || a.tier === "L3" ? a.tier : "") : path(place)) };
     });
-  if (reading) rows.unshift({ wider: false, text: `${plural(reading, "new source")} to read`, href: path("sources", "review") });
+  const openQuestions = STATE.status?.counts?.open_questions;
+  if (openQuestions) rows.unshift({ wider: false, text: plural(openQuestions, "open question"), href: "#/questions" });
+  if (reading) rows.unshift({ wider: false, text: `${plural(reading, "source")} to review`, href: path("sources", "review") });
   if (loop.blocked_count) rows.push({ wider: true, text: `${plural(loop.blocked_count, "search", "searches")} blocked`, href: "#/sources" });
-  const SHOWN = 4, item = (x) => `<li><a href="${esc(x.href)}">${esc(x.text)}${ICON.go}</a></li>`;
+  const item = (x) => `<li><a href="${esc(x.href)}">${esc(x.text)}${ICON.go}</a></li>`;
   const round = (title, name, run, lead, list) => `<section class="round"><h3>${title}</h3>
       <button type="button" class="btn act ${lead ? "lead-act" : "secondary"}" onclick="${run}">${ICON.copy}Copy ${name} prompt</button>
-      ${list.length ? `<ul class="gaps">${list.slice(0, SHOWN).map(item).join("")}</ul>${list.length > SHOWN ? `<details class="gaps-more"><summary>${list.length - SHOWN} more</summary><ul class="gaps">${list.slice(SHOWN).map(item).join("")}</ul></details>` : ""}` : ""}</section>`;
+      ${list.length ? `<ul class="gaps">${list.map(item).join("")}</ul>` : ""}</section>`;
   const ready = !empty && loop.current_phase === "ready", next = loop.next_round;
   $("home-rounds").innerHTML = empty ? "" : round("Find missing work", "Go wider", "copyWiderPrompt()", !ready && next === "wider", rows.filter(x => x.wider))
     + round("Improve your stories", "Go deeper", "copyDeeperPrompt()", !ready && next !== "wider" && next !== "blocked", rows.filter(x => !x.wider));
@@ -1716,6 +1789,172 @@ function renderCareerPage() {
   $("career-empty").classList.toggle("hidden", !bare);
 }
 
+/* Private interview. Other apps can use the shared Career page without reading these answers. */
+const workPath = (id) => path("career", "how-i-work", id);
+const workDirty = () => {
+  const field = $("work-answer"), choice = $("work-position");
+  return PLACE === "career" && !!field && (field.value !== field.defaultValue || choice.value !== choice.dataset.initial);
+};
+addEventListener("beforeunload", e => { if (workDirty()) { e.preventDefault(); e.returnValue = true; } });
+$("work-copy").onclick = copying(() => {
+  const {items, prompt} = STATE.work_profile;
+  const topic = items.find(i => i.topic === readRoute()[2]);
+  // Only the fixed question goes to the clipboard. Never include answers, observations or evidence.
+  const focus = topic ? `\nStart with “${topic.question}” (topic ${topic.topic}).` : "";
+  return copyText(prompt + focus, "Copied the private review prompt");
+});
+$("career-seg").onclick = e => {
+  const button = e.target.closest("button");
+  if (button && !button.classList.contains("active")) go(button.dataset.hash);
+};
+function workLinks(root, showTitle = true) {
+  const make = (ids, kind, label) => (ids || []).map(id => {
+    const item = (kind === "story" ? STATE.episodes : STATE.sources).find(i => i.id === id);
+    return item ? `<a href="${esc(path(kind, id))}"><small>${label}</small><span>${esc(item.title || id)}</span></a>`
+      : `<div class="lost"><small>${label}</small>Record removed</div>`;
+  }).join("");
+  const links = make(root.episode_ids, "story", "Story") + make(root.source_refs, "source", "Source") + make(root.counter_refs, "source", "Context");
+  return links ? `<div class="work-links">${showTitle ? "<h3>Stories and sources</h3>" : ""}${links}</div>` : "";
+}
+function workNotes(notes) {
+  return `<article class="work-page work-notes"><h2 tabindex="-1">Earlier notes</h2>${notes.map(n =>
+    `<section><p class="work-meta">Private reading${n.reviewed ? " · " + esc(sayDate(n.reviewed)) : ""}</p>
+      ${n.synthesis ? `<p class="work-lead">${esc(n.synthesis)}</p>` : ""}
+      ${n.scope ? `<p>${esc(n.scope)}</p>` : ""}</section>`
+      + n.notes.map(p => `<section><p>${esc(p.text)}</p>${workLinks(p, false)}</section>`).join("")).join("")}</article>`;
+}
+// Read all nine together. A rejected, stale or superseded draft never speaks for the person.
+function workDigest(items, next) {
+  const allDraft = items.every(i => !i.answer.position && !i.revised && !i.changed_refs.length);
+  const blocks = items.map(i => {
+    const a = i.answer, d = i.draft, pending = i.revised || i.changed_refs.length;
+    const showDraft = d.observation && !pending && (!a.position || a.position === "fits" && !a.text);
+    const status = pending ? "Revisit" : !a.position ? "Draft"
+      : ({own: "My answer", fits: "This fits", partly: "Partly", disagree: "I disagree"})[a.position];
+    const words = a.text || (showDraft ? d.observation : "");
+    if (!words && !a.position && !pending) return "";
+    return `<section>
+      <h3><a class="link-btn" href="${workPath(i.topic)}">${esc(i.label)}${ICON.next}</a>${allDraft ? "" : `<span class="meta">${status}</span>`}</h3>
+      ${words ? `<p>${esc(words)}</p>` : ""}
+      ${showDraft ? `<p class="work-boundary">${esc(d.boundary)}</p>` : ""}
+    </section>`;
+  }).join("");
+  return `<article class="work-page work-digest"><div class="row"><h2 tabindex="-1">How I work${allDraft ? ` <span class="meta">Draft</span>` : ""}</h2>
+    ${next ? `<a class="btn sm" href="${workPath(next.topic)}">${next.changed_refs.length || next.revised ? "Revisit changes" : next.draft.observation ? "Review draft" : "Next question"}${ICON.next}</a>` : ""}</div>
+    ${blocks}</article>`;
+}
+function renderWorkReview(active, topic, moved) {
+  $("career-overview").hidden = active;
+  $("work-review").hidden = $("work-tools").hidden = !active;
+  $("career-seg").querySelectorAll("button").forEach((b, i) => {
+    b.classList.toggle("active", !!i === active);
+    b.setAttribute("aria-pressed", !!i === active ? "true" : "false");
+  });
+  const host = $("work-review");
+  if (!active) { host.replaceChildren(); return; }
+  if (!moved && workDirty()) return;
+  const {items, earlier_readings: notes, next_topic} = STATE.work_profile;
+  const hasProfile = items.some(i => i.draft.observation || i.answer.position);
+  const choices = hasProfile ? [{topic: "profile", label: "At a glance"}, ...items] : [...items.slice(1), items[0]];
+  if (notes.length) choices.push({topic: "notes", label: "Earlier notes"});
+  const current = choices.find(i => i.topic === topic) || choices[0];
+  if (current.topic !== topic) {
+    ROUTE = workPath(current.topic);
+    history.replaceState(null, "", ROUTE);
+  }
+  document.title = current.topic === "profile" ? "How I work · Career Context" : current.label + " · How I work";
+  const here = choices.indexOf(current);
+  const status = i => i.changed_refs?.length || i.revised ? "Revisit" : i.answer?.position ? "Saved" : "";
+  const saved = items.filter(i => status(i) === "Saved").length;
+  const nav = choices.map(i => `<a href="${workPath(i.topic)}"${i === current ? ' aria-current="page"' : ""}${status(i) === "Revisit" ? " data-stale" : ""}${i.topic === "notes" ? ' class="work-archive"' : ""}>${esc(i.label)}<small>${status(i)}</small></a>`).join("");
+  const select = choices.map(i => `<option value="${i.topic}"${i === current ? " selected" : ""}>${esc(i.label)}${status(i) ? " · " + status(i) : ""}</option>`).join("");
+  const next = items.find(i => i.topic === next_topic);
+  const after = choices.slice(here + 1).find(i => i.question && status(i) !== "Saved")
+    || items.find(i => i !== current && status(i) !== "Saved") || (hasProfile ? choices[0] : null);
+  const content = current.topic === "notes" ? workNotes(notes) : current.topic === "profile" ? workDigest(items, next) : workQuestion(current, after);
+  host.innerHTML = `<nav class="work-nav" aria-label="Work questions"><span class="meta">${saved} of ${items.length} answered</span>${nav}</nav>
+    <div class="work-pick"><select aria-label="Work question" id="work-pick">${select}</select><span class="meta">Private</span></div>${content}`;
+  $("work-pick").onchange = e => {
+    const dest = e.target.value;
+    e.target.value = current.topic;
+    go(workPath(dest));
+  };
+  if (current.question) wireWorkAnswer(current);
+  if (moved) host.querySelector("h2").focus({preventScroll: true});
+}
+function workQuestion(item, next) {
+  const {draft: d, answer: a, revised} = item, changed = item.changed_refs.length > 0;
+  const review = d.observation && !changed;
+  const position = review && !revised && a.position || "own";
+  const response = {own: "My own answer", fits: "This fits", partly: "Partly", disagree: "I disagree"};
+  const options = Object.entries(response).map(([key, label]) => `<option value="${key}"${key === position ? " selected" : ""}>${label}</option>`).join("");
+  const message = changed ? "Evidence changed or was removed. Check the draft again before confirming it." : revised ? "The draft changed after your last answer." : "";
+  return `<article class="work-page"><h2 tabindex="-1">${esc(item.question)}</h2>
+    ${message ? `<p class="work-warn">${message}${a.position ? " Previous answer · " + response[a.position] : ""}</p>` : ""}
+    ${d.observation ? `<p class="work-meta">Draft · ${esc(sayDate(d.updated_at.slice(0, 10)))}</p>
+      <p class="work-lead">${esc(d.observation)}</p><p>${esc(d.boundary)}</p>` : ""}
+    <form id="work-form" class="work-form">
+      <p role="alert" class="field-alert" id="work-error"></p>
+      <label for="work-answer">${esc(d.question || item.probe)}</label>
+      <textarea id="work-answer" rows="3" maxlength="4000" placeholder="${d.observation ? "What would you add or change?" : "Write your answer…"}"></textarea>
+      <div class="row work-actions">
+        <select id="work-position" data-initial="${position}" aria-label="Does the draft fit?"${review ? "" : " hidden"}>${options}</select>
+        <button class="btn" type="submit">Save answer</button>
+        ${a.position ? '<button class="link-btn" type="button" id="work-clear">Remove</button>' : ""}
+        ${next ? `<a class="link-btn next-work" href="${workPath(next.topic)}">${next.topic === "profile" ? "At a glance" : "Next question"}${ICON.next}</a>` : ""}
+      </div>
+    </form>${workLinks(d)}</article>`;
+}
+function wireWorkAnswer(item) {
+  const form = $("work-form"), field = $("work-answer"), choice = $("work-position");
+  field.defaultValue = field.value = item.answer.text || "";
+  const save = async (clear) => {
+    if (clear && !await ask({title: "Remove your answer?", yes: "Remove", danger: true})) return;
+    const error = $("work-error");
+    error.textContent = "";
+    for (const input of form.elements) input.disabled = true;
+    try {
+      await api("/api/work-answer", {topic: item.topic, revision: item.revision,
+        position: clear ? "clear" : choice.value, text: clear ? "" : field.value});
+      if (form.isConnected) {
+        field.defaultValue = field.value;
+        choice.dataset.initial = choice.value;
+      }
+      await refresh();
+      if (PLACE === "career" && readRoute()[2] === item.topic) {
+        ($("work-form")?.querySelector(".next-work") || $("work-answer"))?.focus({preventScroll: true});
+      }
+      toast(clear ? "Answer removed" : "Answer saved privately");
+    } catch (err) {
+      if (!form.isConnected) return toast(err.message);
+      if (err.status === 409) {
+        // Show both versions. Never carry agreement over to a different draft or retry a save for the person.
+        const unsaved = field.value !== field.defaultValue ? field.value : null;
+        try {
+          await refresh();
+          if (PLACE !== "career" || readRoute()[2] !== item.topic) return;
+          renderWorkReview(true, item.topic, true);
+          const current = $("work-answer"), status = $("work-error");
+          status.textContent = err.message;
+          if (unsaved !== null && unsaved !== current.value) {
+            const latest = document.createElement("p");
+            latest.className = "work-latest";
+            latest.textContent = current.value ? "Latest saved answer · " + current.value : "There is no saved text for this question.";
+            current.form.prepend(latest);
+            current.value = unsaved;
+            $("work-position").value = "own";
+          }
+          current.focus();
+        } catch (failure) { error.textContent = failure.message; }
+      } else error.textContent = err.message;
+    } finally {
+      for (const input of form.elements) input.disabled = false;
+    }
+  };
+  form.onsubmit = e => { e.preventDefault(); save(false); };
+  if ($("work-clear")) $("work-clear").onclick = () => save(true);
+}
+
 function fillProfileForm() {
   const p = STATE?.person || {}, set = (id, v) => { $(id).value = $(id).defaultValue = v || ""; };
   set("p-name", p.name); set("p-headline", p.headline);
@@ -1759,7 +1998,7 @@ function renderStoriesIndex() {
   $("open-rank-btn").classList.toggle("hidden", STATE.episodes.length < 2);
   if (!scopeLabel(STORY_SCOPE)) STORY_SCOPE = null;
   const reading = STORY_FOCUS === "story";
-  drawStoryList($("story-index"), { open: reading && STORY_MODE !== "new" ? ACTIVE_STORY_ID : "", scope: reading ? STORY_SCOPE : null, flag: shareFlag });
+  drawStoryList($("story-index"), { open: reading && STORY_MODE !== "new" ? ACTIVE_STORY_ID : "", scope: reading || STORY_SCOPE?.kind === "questions" ? STORY_SCOPE : null, flag: shareFlag });
 }
 
 /* ===== STORIES: WHAT IS OPEN BESIDE THE LIST ===== */
@@ -1796,7 +2035,6 @@ function renderStoryPanel() {
   $("story-sheet").classList.toggle("hidden", !isPrivate);
   $("tier-sheet").classList.toggle("hidden", isPrivate);
   if (isPrivate) renderStorySheet(ep); else renderTierSheet(ep);
-  fitLong();
   if (ep) renderEvidence(ep);
   requestAnimationFrame(syncMarkers);
 }
@@ -1839,11 +2077,10 @@ $("story-sheet").addEventListener("click", (e) => {
 
 /* ===== STORIES: THE EVIDENCE BESIDE ONE STORY =====
    Which channels it rests on, each of which narrows the list, then the quotes and documents themselves. */
-let EV = { id: null, tab: "", ch: "", all: false };
-const EV_SHOWN = 8;
+let EV = { id: null, tab: "", ch: "" };
 function renderEvidence(ep) {
   const srcs = storySources(ep), claims = ep.claims || [], byId = sourceMap();
-  if (EV.id !== ep.id) EV = { id: ep.id, tab: claims.length ? "quotes" : "sources", ch: "", all: false };
+  if (EV.id !== ep.id) EV = { id: ep.id, tab: claims.length ? "quotes" : "sources", ch: "" };
   const mix = mixOf(srcs);
   if (EV.ch && !mix.some(m => m[0] === EV.ch)) EV.ch = "";
   const inCh = (s) => !EV.ch || (!!s && chanKey(s.channel) === EV.ch);
@@ -1853,36 +2090,36 @@ function renderEvidence(ep) {
   const said = (a) => {
     const s = byId.get(a.source_id);
     return `<button type="button" class="quote-btn" data-src="${esc(a.source_id)}" data-start="${a.start ?? ""}" data-end="${a.end ?? ""}" data-quote="${esc(a.quote || "")}">
-      <span>“${esc(cleanSnippet(a.quote, 420))}”</span><small>${chanIcon(s?.channel)}${esc([chanName(chanKey(s?.channel)), sayDate(s?.event_date)].filter(Boolean).join(" · "))}</small></button>`;
+      <span>“${esc(a.quote || "")}”</span><small>${chanIcon(s?.channel)}${esc([chanName(chanKey(s?.channel)), sayDate(s?.event_date)].filter(Boolean).join(" · "))}</small></button>`;
   };
   const KIND = { correction: "Correction", self_report: "Personal note", interpretation: "Takeaway" };
   const STATUS = { qualified: ["True with limits", "warn"], candidate: ["Needs a check", "warn"], disputed: ["Disputed", "bad"], rejected: ["Rejected", "bad"], withdrawn: ["Withdrawn", "bad"] };
   const quote = (c) => {
     const st = STATUS[c.status], tags = [st ? `<span class="tag ${st[1]}">${st[0]}</span>` : "", KIND[c.kind] ? `<span class="tag">${KIND[c.kind]}</span>` : ""].filter(Boolean).join(" ");
-    // One quote carries the point; the others wait behind their count.
-    const [first, ...more] = c.anchors || [];
-    return `<li class="quote">${tags}<p>${esc(c.statement)}</p>${first ? said(first) : ""}${more.length ? `<details class="more-said"><summary>${plural(more.length, "more quote")}</summary>${more.map(said).join("")}</details>` : ""}${
+    const anchors = c.anchors || [];
+    // A verbatim claim needs just one copy. Preserve every link, qualification and counterexample.
+    const plain = text => String(text || "").replace(/\s+/g, " ").trim();
+    const same = anchors.some(a => a.quote && plain(a.quote) === plain(c.statement));
+    return `<li class="quote">${tags}${same ? "" : `<p>${esc(c.statement)}</p>`}${anchors.map(said).join("")}${
       (c.counter_anchors || []).length ? `<p class="meta against">Evidence against</p>${c.counter_anchors.map(said).join("")}` : ""}</li>`;
   };
   const doc = (s) => `<li><button type="button" class="src-row" data-src="${esc(s.id)}">${chanIcon(s.channel)}<b>${esc(s.title)}</b><small>${esc(sayDate(s.event_date) || "Undated")}</small></button></li>`;
-  const items = EV.tab === "quotes" ? quotes : docs, shown = EV.all ? items : items.slice(0, EV_SHOWN);
+  const items = EV.tab === "quotes" ? quotes : docs;
   const tab = (key, label, n) => `<button type="button" class="${EV.tab === key ? "active" : ""}" aria-pressed="${EV.tab === key}" data-ev-tab="${key}">${label} <span>${nf(n)}</span></button>`;
 
   $("story-ev").innerHTML = `<div class="ev-in">
     <div class="ev-head"><h3>Evidence</h3><button type="button" class="link-btn" data-ev-note>${ICON.plus}Add a note</button></div>
     ${srcs.length ? `<ul class="ev-key">${mix.map(([k, n]) => `<li><button type="button" aria-pressed="${EV.ch === k}" data-ev-ch="${esc(k)}">${chanIcon(k)}<span>${esc(chanName(k))}</span><span>${nf(n)}</span></button></li>`).join("")}</ul>` : '<div style="height:20px"></div>'}
     <div class="seg full"><span class="seg-thumb"></span>${tab("quotes", "Quotes", quotes.length)}${tab("sources", "Sources", docs.length)}</div>
-    ${items.length ? `<ul class="ev-list">${shown.map(EV.tab === "quotes" ? quote : doc).join("")}</ul>` : `<p class="meta" style="margin-top:16px">${EV.tab === "quotes" ? "No quotes yet" : "No sources linked yet"}</p>`}
-    ${items.length > shown.length ? `<div class="ev-foot"><button type="button" class="link-btn" data-ev-all>Show all ${nf(items.length)}</button></div>` : ""}
+    ${items.length ? `<ul class="ev-list">${items.map(EV.tab === "quotes" ? quote : doc).join("")}</ul>` : `<p class="meta" style="margin-top:16px">${EV.tab === "quotes" ? "No quotes yet" : "No sources linked yet"}</p>`}
   </div>`;
 }
 $("story-ev").addEventListener("click", (e) => {
   const hit = (sel) => e.target.closest(sel), ep = openEp();
   let el;
   if ((el = hit("[data-src]"))) return openPeek(el.dataset.src, { start: el.dataset.start, end: el.dataset.end, quote: el.dataset.quote, from: el, story: ep?.id });
-  if ((el = hit("[data-ev-tab]"))) { EV.tab = el.dataset.evTab; EV.all = false; }
-  else if ((el = hit("[data-ev-ch]"))) { EV.ch = EV.ch === el.dataset.evCh ? "" : el.dataset.evCh; EV.all = false; }
-  else if (hit("[data-ev-all]")) EV.all = true;
+  if ((el = hit("[data-ev-tab]"))) EV.tab = el.dataset.evTab;
+  else if ((el = hit("[data-ev-ch]"))) EV.ch = EV.ch === el.dataset.evCh ? "" : el.dataset.evCh;
   else if (hit("[data-ev-note]")) return openNote(ep);
   else return;
   const again = el ? (el.dataset.evTab ? `[data-ev-tab="${el.dataset.evTab}"]` : `[data-ev-ch="${CSS.escape(el.dataset.evCh)}"]`) : "";
@@ -1956,6 +2193,7 @@ function buildStoryFormHTML(ep) {
     ${area("ep-decisions", "Key decisions, one per line", (ep?.decisions || []).join("\n"), 4)}
     ${area("ep-credit", "Shared credit", ep?.shared_credit_l1, 2)}
     ${area("ep-limits", "Limits, one per line", (ep?.limits || []).join("\n"), 2, "What the figures do and do not cover")}
+    ${area("ep-questions", "Open questions, one per line", (ep?.questions || []).join("\n"), 2)}
     <label for="ep-tags">Tags, separated by commas</label>
     <input id="ep-tags" value="${esc((ep?.tags || []).join(", "))}">
     <div class="form-end">
@@ -2011,12 +2249,13 @@ function wireStoryForm(ep) {
       shared_credit_l1: val("ep-credit"),
       outcome_l1: val("ep-outcome"),
       limits: lines("ep-limits"),
+      questions: lines("ep-questions"),
       tags: val("ep-tags").split(",").map(t => t.trim()).filter(Boolean),
     };
     // What the form does not show is sent back as it was, so a save never drops it.
     if (ep) Object.assign(payload, {
       episode_id: ep.id, source_refs: ep.source_refs, start_date: ep.start_date || "", end_date: ep.end_date || "",
-      questions: ep.questions || [], capabilities: ep.capabilities || [], review_status: ep.review_status || "draft",
+      capabilities: ep.capabilities || [], review_status: ep.review_status || "draft",
     });
     else if (PENDING_CLUSTER) payload.source_refs = PENDING_CLUSTER.sources.map(s => s.source_id);
     try {
@@ -2071,12 +2310,12 @@ function renderTierSheet(ep) {
   const area = (id, label, value, lines, hint = "", extra = "") => `<label for="${id}">${label}${extra}</label><textarea id="${id}" data-tier-field style="min-height:${lines}lh"${hint ? ` placeholder="${esc(hint)}"` : ""}>${esc(value || "")}</textarea>`;
   host.innerHTML = `
     <div class="sheet-head"><div><div class="sheet-meta">${esc(ep.title)}</div><h3>${TIER_NAME[tier]} version</h3></div></div>
-    <details class="l1-ref">
-      <summary><span class="ref-label">Private version</span><span class="ref-preview">${esc(cleanSnippet(ep.summary_l1, 95))}</span></summary>
+    <section class="l1-ref">
+      <h4>Private version</h4>
       <p>${esc(ep.summary_l1)}</p>
       ${ep.outcome_l1 ? `<p><strong>Outcome:</strong> ${esc(ep.outcome_l1)}</p>` : ""}
       ${held.length ? `<p><strong>Limits:</strong> ${esc(held.join(" "))}</p>` : ""}
-    </details>
+    </section>
     <label for="tier-title">Title</label>
     <input id="tier-title" class="title-input" data-tier-field value="${esc(cur.title || "")}">
     ${area("tier-scan-line", "Scan line, for someone outside the company", cur.scan_line, 3, "The point, why it mattered, the proof", ' <span id="scan-word-count" class="meta" style="font-weight:450"></span>')}
@@ -2477,11 +2716,11 @@ function renderVaultChannelBar() {
     + (used.length ? '<li class="rule" aria-hidden="true"></li>' : "")
     + used.map(k => row(k, chanIcon(k), chanName(k), counts.get(k), noteOf(k))).join("");
   $("scan-checkpoints").hidden = !left.length;
-  $("scan-checkpoints").querySelector("summary").textContent = `Unfinished searches (${left.length})`;
+  $("scan-checkpoints").querySelector("h3").textContent = `Unfinished searches (${left.length})`;
   $("scan-checkpoints").querySelector("ul").innerHTML = left.map(x => `<li>${esc(x)}</li>`).join("");
   const missing = CHANNELS.filter(c => !counts.has(c.key));
   $("chan-missing").hidden = !missing.length;
-  $("chan-missing").querySelector("summary").textContent = `No records yet (${missing.length})`;
+  $("chan-missing").querySelector("h3").textContent = `No records yet (${missing.length})`;
   $("chan-missing").querySelector("ul").innerHTML = missing.map(c => `<li>${chanIcon(c.key)}${esc(c.label)}${scan.get(c.key) === "skipped" ? " · skipped" : ""}</li>`).join("");
 }
 
@@ -2715,6 +2954,8 @@ const COMMANDS = () => {
   const empty = !(STATE.sources.length || STATE.episodes.length);
   return [
     ...Object.entries(PLACE_TITLE).map(([k, label]) => ({ icon: "go", title: k === "home" ? "Home" : label, run: () => switchTab(k) })),
+    { icon: "go", title: "How I work", more: "private work review working style questions", run: () => go(workPath()) },
+    { icon: "go", title: "Open questions", more: "unresolved stories follow up", run: () => go("#/questions") },
     ...(empty ? [{ icon: "copy", title: "Copy first prompt", run: () => copyMcpSetup() }] : [
       { icon: "copy", title: "Copy Go Wider prompt", run: () => copyWiderPrompt() },
       { icon: "copy", title: "Copy Go Deeper prompt", run: () => copyDeeperPrompt() },
@@ -2740,7 +2981,7 @@ function findHere(q) {
   }).filter(Boolean).sort((a, b) => a.score - b.score).slice(0, n).map(x => x.it);
   const rank = new Map((STATE.ranking?.stories || []).map(x => [x.id, x.rank]));
   const stories = [...STATE.episodes].sort((a, b) => (rank.get(a.id) ?? 999) - (rank.get(b.id) ?? 999))
-    .map(e => ({ icon: "story", title: e.title, sub: shortPeriod(e.period_label), more: [e.summary_l1, e.outcome_l1, ...(e.tags || [])].join(" "), run: () => selectStory(e.id) }));
+    .map(e => ({ icon: "story", title: e.title, sub: shortPeriod(e.period_label), more: [e.summary_l1, e.outcome_l1, ...(e.tags || []), ...(e.questions || [])].join(" "), run: () => selectStory(e.id) }));
   if (!words.length) return [["Stories", stories.slice(0, 5)], ["Go to", COMMANDS().slice(0, 9)]];
   const group = (kind, word, items, titleOf = (n) => n.title) => items.map(n => ({ icon: "group", title: titleOf(n), sub: word, run: () => selectThread(kind, n.id ?? n.name) }));
   const ties = [

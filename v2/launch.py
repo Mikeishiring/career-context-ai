@@ -38,6 +38,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--name", default="", help="Initial name if creating a new vault")
     p.add_argument("--model-dir", default=None, help="Optional path to local .semantic-model directory")
     p.add_argument("--demo", action="store_true", help="Launch in a temporary fictional sample vault")
+    p.add_argument("--review", action="store_true", help="Start at Career → How I work")
     p.add_argument("--open", dest="open_browser", action="store_true", help="Open browser automatically")
     args = p.parse_args(argv)
 
@@ -67,13 +68,15 @@ def main(argv: list[str] | None = None) -> int:
         try:
             srv, _token, vault = create_server(db_path, port=candidate_port, model_dir=args.model_dir)
             break
+        except ValueError as exc:
+            p.error(str(exc))
         except OSError as exc:
             last_err = exc
     if srv is None or vault is None:
         raise RuntimeError(f"Could not bind any localhost port in {args.port}..{args.port + 19}: {last_err}")
 
     host, port = srv.server_address
-    url = f"http://{host}:{port}/"
+    url = f"http://{host}:{port}/" + ("#/career/how-i-work" if args.review else "")
     if port != args.port:
         print(f"Port {args.port} was busy; using {port} instead.", flush=True)
     print(f"Career Context Studio v2 ready at {url}", flush=True)

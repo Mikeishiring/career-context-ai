@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from .db import CareerVault
+from .reflection import QUESTIONS, propose_pattern, work_profile
 from .resume_policy import RESUME_RULES, RESUME_VERSION, resume_prompt
 
 PROTOCOL_VERSION = "2025-11-25"
@@ -186,6 +187,19 @@ PRIVATE_RW_TOOLS = [
         "limit": {"type": "integer", "minimum": 1, "maximum": 100},
         "previous_checkpoint": {"type": "string", "description": "Pass the last checkpoint to detect stalled work."},
     }),
+    _tool_def("career_work_profile", "Private work review. Read the questions, drafts, corrections and next_topic. Ask one question at a time. Never use these answers in exports.", {
+        "topic": {"type": "string", "enum": list(QUESTIONS), "description": "Omit to see the whole interview and earlier readings."},
+    }),
+    _tool_def("career_propose_pattern", "Draft a private observation after reading the evidence and checking for exceptions. Preserve corrections. Only the person can answer in Studio.", {
+        "topic": {"type": "string", "enum": list(QUESTIONS)},
+        "revision": {"type": "string", "description": "Copy the current revision for this topic from career_work_profile."},
+        "observation": {"type": "string", "description": "What the person did, in which situations and what happened next."},
+        "boundary": {"type": "string", "description": "A counterexample, alternative explanation or the limit of the sample."},
+        "question": {"type": "string", "description": "Ask one specific question that could change the interpretation."},
+        "source_refs": {"type": "array", "items": {"type": "string"}, "minItems": 1, "description": "Read these first. For pattern, compare at least two independent cases."},
+        "counter_refs": {"type": "array", "items": {"type": "string"}, "description": "Separate sources for exceptions or corrections."},
+        "episode_ids": {"type": "array", "items": {"type": "string"}},
+    }, ["topic", "revision", "observation", "boundary", "question", "source_refs"]),
     _tool_def("career_get_episode", "Read the complete private story, including evidence and credit, before editing.", {
         "episode_id": {"type": "string"},
     }, ["episode_id"]),
@@ -462,6 +476,12 @@ class CareerMCPServer:
             return v.search(**args)
         if name == "career_read_source":
             return v.get_source(**args)
+        if name == "career_work_profile":
+            return work_profile(v, **args)
+        if name == "career_propose_pattern":
+            if not self.read_write:
+                raise PermissionError("Private write access is required")
+            return propose_pattern(v, **args)
         if name == "career_get_episode":
             return v.get_episode(args["episode_id"])
         if name == "career_link_sources":

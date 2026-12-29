@@ -57,6 +57,138 @@ Raw archives hide great stories inside scattered threads. During Go Wider / Go D
 | **6. Stepping into an unowned gap (Hidden Arc)** | `handover`, `DRI`, `budget`, `reconcile`, `restructure`, `freeze`, `pivot` | Owned reliability/architecture across a reorg without a formal title | Connected event/budget/PM/ops fragments into one cross-functional delivery remit | Built a function from scratch (years 1–2) or held delivery through a restructure |
 | **7. Taste, human gates & fast kills** | `human in the loop`, `didn't work`, `not using`, `useful`, `killed`, `dropped` | Kept deliberate review gates on fragile automation; killed a dead-end spike | Walked away from unused internal tools instead of polishing low-fit features | Killed a flawed mechanism early; shared honest lessons openly |
 
+### Revisiting earlier stories
+
+Start with a specific gap in an existing story, even one marked `sharp`. A short note already filed under a date or another story can supply the missing decision.
+
+1. **Find the disagreement.** What was the original plan? Who questioned it, what did they propose and what did the team agree to try? Read the messages before and after the exchange. Check which project a reply refers to, especially when several projects share a name or owner.
+2. **Find the version people saw.** Match a dated attachment, sent offer, release, example or slide to the original record. Compare it with the later version. A feature added after a demonstration belongs to the later work.
+3. **Follow the same case.** Look for the next decision, corrected output, completed handoff, first use or return visit. Record what each source supports. A proposed change, approval, delivery and repeated use are different facts. Check what the measurement covers before using it as the result.
+4. **Update the right story.** Give a separate decision and outcome their own space. Link shared sources without counting a result twice. Keep minor details and unresolved alternatives in private context. Recheck the story, related profiles, briefs, timeline and practice answers for the old claim. Leave historical records intact.
+
+**Test the filter.** Start with the full set of completed cases for the same period and export. Compare it with the set attributed to the person. Check blank, shared and reassigned owners against messages they sent, decisions they recorded or work they delivered. Verify the recipient and date as well as the case ID. Count each case once, including revisions and replies. An offer the person sent for a hire is evidence of closing work. It does not give them credit for the whole search.
+
+**Read completion notices carefully.** Match the signer’s address to the original record. A name in the title, the requester or a copied recipient can be someone else. Check the actual document type and the final version. Separate offer letters and contracts from confidentiality forms and test agreements. Keep a revision under the same person. Explain any overlap with earlier figures in the source notes. Reading a message leaves its unopened attachments outstanding.
+
+**Follow a change of direction.** A title can survive a change in the job. Follow the original brief, the reason it changed, the new assessment and each finalist through the decision. Match offers and replies to the same person. Distinguish a planned date, a signature, a first day and a later effective date. If the case fell through, look for the review, the change people agreed to make and an example of the next team applying it.
+
+**Trace the route into each result.** When several people reached the same role in the same quarter, build a private line for each one with first contact, original lead, invitation, decision and start. Reconcile the campaign report with actual sends and replies. Count a service notification and the reply it quotes once. Match invitations to recipients before crediting a campaign with an interview. A quarterly hire needs its own link to that campaign. Keep reported contacts and tracked contacts distinct.
+
+**Find the exception.** Compare the initial plan with the message someone sent to the person affected. Look for the first time the standard process failed, what the owner challenged, what a colleague changed and who used the revised process next. A team might discuss withdrawing two tools together and later retire only one. Identify which tool the confirmation names.
+
+**Follow the person who pushed back.** Use a stable author ID privately to find their next attempt, later objection or change of practice. Search under the old and new tool names. Separate how people want to work from what the team needs them to record. Check who proposed the compromise, who announced it, and what happened the next time someone needed an exception. A later endorsement alone cannot establish who persuaded whom.
+
+**Check the original link.** If a preview fails, follow its document link through an authorised connector. Compare stable IDs across renamed pages, and dates or hashes across attachments with similar names. A shared board ID can show later use of the board. It cannot tell you that the checklist stayed the same.
+
+**Check each change marked done.** Match the same row or item in the original screenshot, the later file and the next real case. If the message and image disagree, keep both versions and dates. A resolved comment tells you who closed the discussion. Check the edit history before crediting anyone with the change itself.
+
+**Read the last proposal before “yes”.** Follow the replies past the initial request and any counteroffer. Check what actually started against the approved terms. Search older email subjects for corrections, acceptance or receipts. Match people and application IDs across renamed roles. A hire may have applied before the new advert, and two recruiters may share a single result.
+
+**When two figures disagree, trace the drafts.** Read the comments and revision history of both the original and the copy. A matching first revision can connect two files even when their IDs differ. Compare what the person proposed, what was approved, what was signed and what was paid. A tracker can still contain an early proposal. Matching arithmetic alone cannot explain a change. Keep an unresolved breakdown private and use the confirmed result in the story.
+
+**Check a handoff in the next assignment.** Match a worked example or coaching exchange to the recipient’s first attempt. Then look for a later decision they made, what they delivered and when they still needed help. Give them credit for their work. Keep a proposed fix, an allowance set up and a payment received separate.
+
+**Read what the column means.** Follow a summary back to its source rows, field labels and change history. One tracker might count an entire award when the transfer starts. Another may show only the final instalment as paid. Match the recipient, amount, period and instalment to the reply before claiming receipt. Keep provisional entries visible when quoting a total. For surveys, use the response count for each question and separate votes from people.
+
+### Reports and experiments
+
+1. **Find the question behind the numbers.** Read the assignment, working file, feedback and final comparison. Check formulas alongside displayed values. Keep the version, tab, range, filters, units and reporting dates with the claim. Resolve differences between old tabs and the decision document when possible. Leave totals open when reports overlap or use unknown filters.
+2. **Find the change of mind.** Which part of the analysis did someone question? What did the person defend, revise or propose? Follow the decision into the first live case and a later review. Distinguish the analyst, editor and decision maker. A useful objection can change the implementation even when the team keeps the original plan.
+3. **Check who was counted.** Compare planned and measured dates. Distinguish entry, decision and completion dates. Match later completions by stable ID and look for reopened records. A share of interviews, a reply rate among contacts and a count of later hires can describe different groups. Report each with its own denominator or dates. Call a modelled cost an estimate and require a measured change to claim savings.
+4. **Write only the supported result.** A decision the team kept can be the outcome. Preserve a later result in its own period when membership or causation is unclear. Link distinct actions on the same case and count the completion once. Leave the reconciliation in private notes.
+
+Compare a working sheet with the revision shared at the meeting. Match columns by heading and rows by stable identifier. Record when rows were added, removed or relabelled. A label added after a meeting can describe work that predated it. When totals disagree, keep each version and its scope. Use the dated report that supports the claim, distinguishing a partial month from a full quarter.
+
+### Product feedback and delivery
+
+**Check for a result limit.** A search that fills the last slot may have stopped early. Continue with the same filters and cursor. If pagination is unavailable, split the interval by date until every range is below the limit. Verify the union by stable ID against a second query with different ranges. Preserve empty intervals. Compare the results people opened with those that actually merged. A merge count can include revisions and reversals. Never report it as the number of features shipped.
+
+**Follow the fix to a release.** Match the report, local repair, contributor’s change, maintainer’s change, tagged version and later source. A version tag can establish that a fix was included. Check a subsequent installation before claiming the problem disappeared for users. Two reports on one installation still describe one incident.
+
+1. **Find what the person saw.** Search by old titles, demo links, distinctive screen text and filenames. Open the original thread, including attachments on the first message. A reply like “I’ll change that” can make sense only alongside the screenshot. Record which part was unclear, what worked and what the author agreed to change.
+2. **Compare the versions people received.** Check the earlier screen, the revision and the delivered copy. A prototype, release and embedded copy may differ. Read comments added after a merge, check for reverts or replacements and inspect the relevant behaviour in the later version. Match version IDs or the actual changed content. Look for the next attempt, repeat use or a decision to stop. Save minor fixes with the story they support.
+3. **Recount the right unit.** Open the delivered file and its underlying records. Check for overlapping views, unconfirmed entries, reused drafts and later additions. A count of comparisons, files or editorial choices says nothing about audience size. Keep test conditions and the exact measure with a performance result. Time to see a screen, time to use it and time to finish loading can all differ.
+4. **Keep the evidence useful.** Save the stable reference, date, version and relevant observation privately. Exclude temporary access links, secrets and unrelated personal details. Use a current image only when it helps explain the work. Label an older image if it shows the problem the person solved.
+
+For a walkthrough, count the original checklist by priority and completion. Keep later requests separate. Trace one question a user actually asked through the old answer, what the person changed and a test with the same input. Say exactly what the test checked. A test of search ranking can establish which document came first. A claim that the user got a better answer needs a later observation. Keep evidence of wider product use separate from use of a specific feature.
+
+For an automation, look for the original request, a live test, a later retry and the instructions people still followed. Check for delays, duplicate results, manual fallbacks and a different person’s fix. A successful run proves that run. Instructions support the expected workflow. Reserve claims of sustained reliability or time saved for measured results.
+
+**Read the output of a pilot.** Open the original request, every distinct output and the next attempt after a change. Match the case, status and version. A file can describe an incomplete run. Compare the content with the request, including the entity, period and the date of the data. Trace a correction through the code, the deployed version where available and the next answer. If a later answer still has the old problem, preserve that fact.
+
+**Follow the people who tested it.** Check author IDs privately. Separate the maker’s tests, automated messages, unique participants, repeat attempts, useful answers and later independent work. A person who returns with an objection is evidence of another attempt. Read the objection and what happened to it before drawing conclusions about adoption. If a requested integration was reverted, check what data the delivered version actually used.
+
+### Following a change into use
+
+1. **Account for the whole set.** Save one row per repository and request number. Check authorship, merge status, date, revision and changed paths. Compare each merge with its first parent when available. Flag empty changes, duplicates, reversals, follow-up repairs and work by other contributors. Record what you screened and which changes you read closely.
+2. **Reconstruct the difference.** What could someone do afterwards? Compare the same records, query or task on both versions. Match a release to its contents and check the later version for replacements. Record the test conditions. Distinguish data produced, information displayed, a real person using it and the decision they made.
+3. **Look beyond the author's work.** Search later changes by other people, issue threads, meeting demonstrations and support requests. Follow distinctive phrases, filenames and components. A colleague extending a pattern is evidence of reuse. Attribute their extension to them. A feature request, release tag or automated check alone cannot establish use.
+4. **Give separate decisions room.** If two changes answer different questions and have their own results, draft separate stories. Keep iterations, implementation details and reversals with the result they explain. Count each outcome once across stories.
+
+### Working patterns
+
+Use this review when the person asks how they work. Keep the evidence and interpretation private. Give the person a chance to correct the reading. Include a work example in shared copy only when the underlying action or result stands on its own.
+
+1. **Name the coverage.** Match calendar events, linked files, older exports and repeated text. Separate recordings, attributed dialogue, timed chat, meeting notes and generated summaries. Track inaccessible items. Say what you found, screened, read in full or listened to. File counts alone cannot establish coverage of meetings.
+2. **Recover the exchange.** Check the speaker against adjacent turns, timestamps and shared-room labels. Find the initial request, who volunteered or assigned it, the disagreement, the decision and who acted afterwards. Compare what the person said with subsequent work and what other people independently reported. Keep uncertain speakers unattributed.
+3. **Test a communication claim in both directions.** Define the dates, channels, unit and eligibility rule before counting. Match starters, participants, requests and replies by stable IDs. Read the surrounding thread. Separate checks on an open item from first requests, updates, mentions and requests for visibility after completion. Apply the same rule in both directions. Count events and distinct threads. Record exclusions, missing channels and counterexamples. A delay alone says nothing about ownership or performance.
+4. **Offer a reading the person can challenge.** Compare examples across periods and kinds of work. Include evidence against the pattern and the person's corrections. Separate direct feedback, observable results, self-description, interpretation and advice. Describe what the person tends to do, where it helps and when it costs them. Use an archetype only as a tentative description of work habits. Avoid personality diagnoses or a performance grade inferred from activity.
+
+#### Ask a question the records cannot settle
+
+Start with one exchange and follow it to an action by someone else. Use a second setting to challenge the first reading. Two files about one meeting still describe one case. A person can start a Slack thread in response to an assignment made elsewhere. Check the earlier brief before crediting the idea. If the person asks how well they did, compare the agreed goal with a documented result, independent feedback and what changed after that feedback. Leave any missing comparison open.
+
+Pick **one** question based on the interesting difference. The private `career_work_profile` tool provides the nine topics, starting prompts and the person's saved answers. Adapt the wording to the work.
+
+| What you found | What to ask |
+| --- | --- |
+| One project began with a request and the person started another on their own. | What made you take on the second problem? |
+| The team changed a requirement but kept its old process. | What did you decide was worth pushing for? |
+| A colleague caught a problem during a demo. | When do you want someone else to see unfinished work? |
+| An update appeared in a busy thread and a decision stalled. | How do you tell when an update needs a direct request? |
+| The same person received two reminders, one after completing the task. | Which decision, if any, was still waiting on you? |
+| Another team changed and reused a tool. | What could they do without coming back to you? |
+| Praise and a request for change appeared in the same review. | What did you do differently after that conversation? |
+| More work improved a test without changing the decision. | Where would you stop next time? |
+| The person played similar roles on two very different projects. | Where would that description of you be wrong? |
+
+**Worked example using fictional records.** A team lead asked for a rota. The coordinator wrote the first version. Two weeks later another shift ran it and edited the handover notes. A second site went back to email. The story can say who used what, what they changed and where the trial stopped. The private review can ask why the handoffs differed. Claims of organisation-wide adoption or a natural ability to delegate would reach beyond these records.
+
+Read the current topic revision. With real record IDs, send a draft through `career_propose_pattern` or as JSON to `propose-pattern DB` on standard input. This example describes the shape only.
+
+```json
+{
+  "topic": "handoff",
+  "revision": "<revision from the handoff item>",
+  "observation": "The next shift ran the rota you wrote and changed the handover notes themselves.",
+  "boundary": "The second site went back to email.",
+  "question": "How did the two teams decide whether to keep using the rota?",
+  "source_refs": ["rota-request", "next-shift-log"],
+  "counter_refs": ["second-site-retrospective"],
+  "episode_ids": ["shift-handover"]
+}
+```
+
+Ask in conversation and wait. If the answer challenges the premise, preserve the correction and recheck the story. A factual correction and a different interpretation need different treatment. Change a shared claim only on evidence for that claim. In Studio, the person can write their own view, confirm, qualify or reject a draft. Reopen the topic after saving and check that the links, answer and exception still match. Keep a question open when the comparison is missing.
+
+### Teaching and coaching
+
+Use this when the record says someone ran training, mentored a colleague, wrote a guide or showed a team how to work differently. A reader should be able to explain or try one thing the person taught.
+
+1. **Find the actual lesson.** Search for alternate names, office hours, requests for help and replies with work samples. Match the invite to the transcript, slides, chat, recording or recap by event ID, date and project. Read the exchange around a question, correction or failed attempt. An invite establishes a plan. A deck establishes prepared content. Confirm delivery separately.
+2. **Recover the demonstration.** What did someone try first? Which choice did the teacher explain, what did they change in front of the group and how did they check the result? Keep the example, tool, decision rule and exercise. Distinguish organising, co-teaching, guest demonstrations and work participants did themselves. When attribution is unclear, describe the session at the level the record supports.
+3. **Follow the learner and the work.** Search later messages, versions, handoffs and sessions for the same person or artefact. Distinguish a request, an in-session attempt, independent use, repeated use and teaching others. Record who reported each result and when. A different project by the same person can show their later practice without proving they adopted the original example. Preserve negative replies and unanswered follow-ups privately.
+4. **Count and save.** Keep the event date, audience when known, contribution, method, exercise, immediate result and later evidence together. Link each fact to its original source ID, version and timestamp, slide, cell or message. Group duplicate recaps, recording fragments and reschedules under the delivered event and keep their original files. Separate group sessions from individual coaching, preparation and cancellations. Reconcile counts against reviews without adding overlapping totals. Keep attendance and time saved unknown unless measured.
+5. **Write at the right scale.** Lead with the strongest result and one concrete teaching move. Keep the dated breakdown in private sources. Give coaching or a product change its own story when it has a distinct decision and outcome. Update linked accounts, capabilities, briefs and existing reading or practice views where the old wording hides the work. Preserve the person's selections.
+
+**Look for teaching outside the calendar.** Read the handoff conversation. Did the person explain a choice, ask someone to try a different question, or show how to check the answer? Save the exercise and what the recipient tried next. Count a workshop only once, even if it also produced a tool, a recording and several follow-up conversations.
+
+**Fictional example.** A trainer used two invoices with different supplier names and the same payment reference. A learner later reported using that check at month-end. A supported account is “I taught the team to spot duplicate invoices by matching payment references when suppliers used different names. A colleague used that check at month-end.” A saving would need separate evidence.
+
+**Check what the teacher changed too.** Compare the questions people asked with the guide or exercise they had. Look for the missing step in the next version or the next session. Keep a proposed change separate from a revision you can verify.
+
+**Check retrieval.** Read the saved story and follow its evidence links. Can you answer “What did you teach?”, “How would I try it?” and “What did someone use later?” If an answer is missing, search for the exercise, an unusual phrase from a question or the name of the shared file. Use the same date to find generically titled notes. Keep an unresolved question in private notes if the record stops there.
+
 ### Three Synthesis Moves That Elevate Any Vault
 1. **Connect fragmented threads into one real remit:** Check whether 3–4 small notes (e.g., an event, a budget sheet, a partner contract, and restructure coordination) actually belong to **one Flagship cross-functional delivery story**.
 2. **Prove repeatable craft across dates:** Group 2–4 dated instances of the same hard skill (repeated high-stakes closes, repeated incident saves, repeated vendor pushes) into one tight story so the reader sees a *pattern*, not a lucky one-off.
@@ -73,7 +205,7 @@ Keep the **selling narrative**, the **scannable proof**, and the **full story** 
   1. **Core point first** (plain sentence stating what this proves about the person—no clever slogans or corporate jargon).
   2. **Context (why) + concrete proof** (one plain sentence giving an outsider enough context to understand why it mattered and what happened).
   **Zero unexplained internal jargon** on top-level surfaces: translate internal project names, org acronyms, and niche abbreviations into plain English (e.g., *"our internal accelerator programme"* instead of *"FalconOS / Platform BU"*; *"zero-knowledge proof (ZKP) engineers"* instead of bare *"ZKP"*). Keep internal product names and deep technical mechanics in Zoom 2/3. One idea per bullet—never jam four unrelated projects into one sentence.
-- **Zoom 2 — Short Story (~60–90 words, 1 tight paragraph):** For career pages, forwardable briefs, and interview prep. Written in `Problem/Friction → Your Move → Concrete Outcome` order, keeping the human tension and mechanism.
+- **Zoom 2 — Short Story (~60–90 words, 1 tight paragraph):** For career pages, forwardable briefs and interview prep. Open with the strongest supported result or decision, then show the problem and the specific move that mattered. Keep the tools and numbers that make the result clear.
 - **Zoom 3 — Raw Vault (`L0`/`L1`):** Holds every exact date, breakdown, quote, reconciliation figure, and epistemic limit—so Zoom 1 stays crisp without losing a single verifiable fact underneath.
 
 ---
@@ -99,7 +231,7 @@ Do **not** default to handing the user homework questions, and do **not** use ad
 Track each story in a lightweight state ledger (`raw → sparring → sharp | archive`):
 - `raw`: Not yet challenged against raw L0 threads.
 - `sparring`: Digging into additional raw threads/years to pull stronger specifics, verify outcomes, or connect fragments.
-- `sharp`: Passes all 4 sparring challenges + Gate A + Gate B. Freeze until new raw work lands or the target goal changes.
+- `sharp`: Passes all 4 sparring challenges + Gate A + Gate B. Reopen for new evidence, a correction, a changed goal or a missing decision, lesson or outcome. An overlooked source can predate the last review.
 - `archive`: Kept searchable in L1; omitted from lead stories so flagship work stands out.
 
 ---
@@ -115,7 +247,7 @@ Run fact-checking and storytelling as **two separate passes**:
 
 ### Gate B — Peer-over-Coffee & 10-Second Scan Gate (Prose Check)
 - **Pass the 10-second scan:** On summary cards, keep bullets to ~18–28 words (one clear point, one strongest proof, zero parenthetical date clutter). If a reader has to work through three semicolons to figure out whether the person is good, cut the extra detail back down to Zoom 2/3.
-- **Open on recognizable friction and agency**, not a title, artifact list, or someone else's observation.
+- **Show agency early.** A reader should know what changed and which part the person drove. For teaching, try removing the event title and tool names. Can you still explain the lesson and what someone did with it?
 - **Timeline & era clarity (zero date mashups):** Put the timeline in clearly dated chapter/role headers—never stuff 3–4 separate years into a single bullet. When a person's remit evolved significantly inside one company (e.g., Recruiting → Programme/Product/AI Delivery, or IC → Lead), split the company into clearly dated chapters with a 1-line bridge explaining *when and why* the remit shifted. Read *only* the headings and dates top-to-bottom—a stranger should grasp the entire progression in 10 seconds.
 - **Read aloud:** Would a sharp peer in the field say this sentence out loud over coffee? Cut courtroom phrasing (*"Signed terms establish agreement, not payment or subsequent performance"*, *"This does not establish organisation-wide completion"*).
 - **Proportion over disclaimers:** State what actually happened cleanly. Include a caveat *only* when omitting it would genuinely mislead a reasonable reader about ownership, scale, or whether something worked. Keep the rest in the private `limits` and `claims`. What a challengeable figure covers goes in the shareable version's `limits` field, not in its prose.

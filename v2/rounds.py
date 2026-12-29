@@ -13,7 +13,7 @@ from typing import Any
 Record = dict[str, Any]
 HIGH_VOLUME = frozenset({
     "slack", "chat", "teams", "discord", "notion", "wiki", "confluence", "gdocs",
-    "gdoc", "gmail", "email", "calendar", "github", "git", "linear", "jira",
+    "gdoc", "gmail", "email", "calendar", "transcript", "github", "git", "linear", "jira",
 })
 YEAR = re.compile(r"^(19\d{2}|20\d{2})(?:-(\d{2}))?")
 PHASES = {
@@ -129,6 +129,24 @@ def channel_gaps(
     return unfinished, shallow, targets
 
 
+def follow_ups(episodes: list[Record], sources: list[Record], limit: int) -> Record:
+    """Actual unresolved questions, including on otherwise strong stories.
+
+    A dated record is a starting point for the next search. It cannot establish
+    an outcome on its own. Keep this separate from the blocking quality gates.
+    """
+    dates = {s["id"]: s["event_date"] for s in sources if s.get("event_date")}
+    pending = [ep for ep in episodes if ep["questions"]]
+    pending.sort(key=lambda ep: (-ep["importance"], ep.get("start_date") or "9999", ep["id"]))
+    rows = []
+    for ep in pending[:limit]:
+        dated = [sid for sid in ep["source_refs"] if sid in dates]
+        sid = max(dated, key=dates.get, default=None)
+        rows.append({"episode_id": ep["id"], "questions": ep["questions"],
+                     "latest_dated_source": sid, "event_date": dates.get(sid)})
+    return {"follow_up_count": len(pending), "follow_ups": rows}
+
+
 def _describe(action: Record) -> str:
     return f"[{action['severity'].upper()}] {action['title']}. {action['detail']}"
 
@@ -143,6 +161,41 @@ def _sample_pending(sources: list[Record], limit: int) -> list[Record]:
         index = -(i // 2 + 1) if i % 2 == 0 else i // 2
         batch.append(sources[index])
     return batch
+
+
+# The MCP next round and Studio's copyable prompts can be read without SKILL.md.
+EVIDENCE_GUIDANCE = {
+    "wider": (
+        "For workshops and coaching, follow invitations into transcripts, slides, exercises and later work. "
+        "Match records to delivered sessions before counting them. "
+        "For a work-style review, separate attributed dialogue, chat and summaries. Record gaps and duplicates. "
+        "Separate records found, opened, read in full and checked against outcomes. A transcript, recap "
+        "and calendar entry can describe one event. Recheck changed files and replies on old threads. "
+        "Search for earlier titles and demo links. Check attachments on the original message. "
+        "Follow each cursor with its original filters. Split capped searches by date and reconcile distinct IDs."
+    ),
+    "deeper": (
+        "Reopen earlier stories with missing outcomes. Match the person, project, date and version. "
+        "Who challenged the plan? What did the team agree, who made the change and what happened in the next case? "
+        "Look for failures, exceptions and use after handoff, even if the tool or email subject changed.\n"
+        "For teaching, recover what the person taught, the example they used and how they checked the result. "
+        "Distinguish the teacher's demonstration, guest contributions, practice and later independent use.\n"
+        "For products, trace a user's question to the fix, its test and the release people received. "
+        "Compare the same input before and after. Check for reversals. Separate delivery from later use, "
+        "editorial choices from user ratings and lab tests from live results.\n"
+        "Compare merged changes with their parents. Look for independent reuse in later contributions.\n"
+        "For a requested work-style review, check speaker labels and who took the next action. "
+        "Read follow-ups in both directions. Separate a missing reply from unfinished work. "
+        "Test the pattern against exceptions and keep interpretations private. "
+        "If requested, call career_work_profile. Compare cases, preserve the person's corrections and "
+        "use career_propose_pattern for supported observations. Ask one question at a time.\n"
+        "For reports and offers, match the decision to the final version. Check revision history and comments. "
+        "Match rows by ID and columns by heading. Verify definitions, actual tracking dates, partial periods "
+        "and completed records outside the owner filter. Separate people from attempts and self-tests. "
+        "Count shared outcomes once. Give distinct decisions and results their own stories. "
+        "Keep smaller details as supporting context."
+    ),
+}
 
 
 def plan_rounds(actions: list[Record], *, last_round: str | None, targets: list[Record],
@@ -175,6 +228,8 @@ def plan_rounds(actions: list[Record], *, last_round: str | None, targets: list[
         "wider": "GO WIDER across authorized channels and years. Resume saved pages before starting fresh searches.",
         "deeper": "GO DEEPER on pending sources and stories. Read the evidence and preserve corrections and shared credit.",
     }[mode]
+    if mode in EVIDENCE_GUIDANCE and phase in ("collect", "synthesize"):
+        directive += " " + EVIDENCE_GUIDANCE[mode]
     return {
         "ready_to_stop": not blocking, "current_phase": phase, "phase_index": index, "total_phases": 5,
         "blocking_gaps_count": len(blocking), "blocking_gap_ids": blocking, "current_phase_gap_ids": current,
@@ -205,6 +260,13 @@ CONTINUE = (
 )
 
 
+REVIEW_OFFER = (
+    "When you have contrasting examples, offer a separate private review under Career → How I work. "
+    "If I opt in, read career_work_profile and ask one question about a real decision. "
+    "Respect earlier answers and a decision to skip. Keep this optional and out of shared copy."
+)
+
+
 def prompts(loop: Record, actions: list[Record]) -> Record:
     wider_ids = {*PHASES["collect"], "empty_roles", "channel_blindspots"}
     wide = [
@@ -212,7 +274,8 @@ def prompts(loop: Record, actions: list[Record]) -> Record:
         "thread, attachment and linked decision within scope. Pull portfolio-level stats from trackers "
         "and systems of record (ATS/roles, Notion/docs, outbound tools, GitHub/PRs, Linear/Jira, CRM) "
         "so one well-logged thread never shrinks a multi-year remit. Record exhausted windows even for "
-        "zero results, and flag disconnected trackers explicitly."
+        "zero results, and flag disconnected trackers explicitly.",
+        EVIDENCE_GUIDANCE["wider"],
     ]
     deep = [
         "Start GO DEEPER. Review unlinked and chapter-only sources, including short notes. Use "
@@ -220,12 +283,19 @@ def prompts(loop: Record, actions: list[Record]) -> Record:
         "keep distinct stories, results and shared credit, and check for contradictory evidence. Follow "
         "references/story-calibration/SKILL.md: assume the reader has zero company context (plain English, "
         "Core point -> why it mattered -> concrete proof, translate internal names/acronyms, no courtroom "
-        "disclaimers) and establish portfolio-level scale before zooming into a single example."
+        "disclaimers) and establish portfolio-level scale before zooming into a single example.",
+        EVIDENCE_GUIDANCE["deeper"],
     ]
+    if loop.get("follow_up_count"):
+        deep.append(
+            "Read follow_ups in career_next_round, including questions on otherwise complete stories. "
+            "Open each story and check the next case, later versions and evidence against the result. "
+            "The latest dated source is a lead. Keep unanswered questions open and report the limits."
+        )
     for action in actions:
         (wide if action["id"] in wider_ids else deep).append("- " + _describe(action))
     return {
-        "wider_prompt": "\n".join([*wide, CONTINUE]),
-        "deeper_prompt": "\n".join([*deep, CONTINUE]),
+        "wider_prompt": "\n".join([*wide, CONTINUE, REVIEW_OFFER]),
+        "deeper_prompt": "\n".join([*deep, CONTINUE, REVIEW_OFFER]),
         "deepening_prompt": "\n".join([loop["directive"], *loop["next_sweep_plan"], CONTINUE]),
     }

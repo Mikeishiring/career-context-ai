@@ -1,6 +1,6 @@
 ---
 name: career-context-v2
-description: Use the user's connected MCP channels (Slack, Notion, Google Docs, GitHub, Linear, Gmail, etc.) and a trusted non-training LLM to build a local SQLite career vault across iterative go-wider and go-deeper rounds, with leak-checked L0–L3 sharing.
+description: Use a trusted non-training LLM and authorised MCP channels or local files to build and refresh a SQLite career vault. Go wider and deeper across work records, trace decisions and teaching to later use, write evidence-backed career stories, offer a private interview about how the person works, and enforce L0–L3 privacy and sharing checks.
 ---
 
 # Career Context AI v2 (BYO-LLM Skill)
@@ -48,6 +48,8 @@ Work in **L0 + L1 (private)** during collection and synthesis so the user never 
 
 ## Round 0 — Inspect Existing Vault & Map Channels
 
+**Use the same vault as Studio.** Read any local collection checklist and Studio handoff first. Check the active database path in the launcher output or MCP setup. Match the owner, recent story titles and source counts. The default is `~/.career-context/career.sqlite`. A legacy HTML revision store can have the same filename. Inspect its schema read-only before opening it with v2. Import an older private HTML packet into a fresh vault. If two editions exist, reconcile story and source IDs, edited text, quotes, roles and credit before applying changes. Preserve local answers. Never use a demo, an exported page or a blind reimport as the live collection.
+
 1. **Check status and channel ledger first** (never ask the user to repeat stored context):
    `career_status` + `career_list_channels` *(CLI: `python -m v2.career status DB` and `channels list DB`; new vault: `python -m v2.career setup`)*.
 2. **Map work channels:** Ask what tools hold their work (Slack, Notion, Docs/Drive, GitHub, Linear/Jira, Gmail, Calendar, transcripts, LinkedIn, X, Substack, local folders), check which MCP connectors are live, and confirm authorization + privacy terms.
@@ -69,11 +71,13 @@ For each authorized channel, run **time-sliced** sweeps (by year or quarter so r
 2. 1:1 notes, peer feedback, coaching docs, and performance reviews.
 3. Commercial, budget, vendor, and contract records (keep exact figures in private `L1`; generalize in `L2`/`L3`).
 4. Executive, board, All-Hands, and planning memos/decks.
-5. Workshops, offsites, talks, and full meeting transcripts.
+5. Workshops, coaching, office hours, onboarding and talks. Search by organiser, project, exercise and participant questions as well as event title. Follow calendar attachments into the original transcript, slides, chat and work people shared afterwards.
 6. Local git repos and shipped prototypes (`README` + `git log --stat`, using `role_id="independent"` for post-role/personal builds).
 7. Operational trackers (ATS, CRM, Jira/Linear, spreadsheets)—ingest **aggregate outcomes and representative case arcs**, never raw PII dumps.
 
 Use `wider_targets` and `career_list_channels` to resume the exact search. Work oldest missing years as well as recent ones. Follow result pages, thread replies, linked records and relevant attachments within scope. When results are capped, subdivide by quarter, month or project. Check applicable evidence layers and record actual queries, including zero-hit searches.
+
+Check the search against a known example. Try old and new names, date windows, filenames, exact phrases, participant replies and related work under a different title. A top result can help find a lead. To claim coverage, reconcile distinct IDs against the available inventory. Count a meeting once across the invite, recording, recap and transcript. Keep a record of which items were located, opened, read in full and followed to a later result. Mark truncated text, unattributed speakers and inaccessible attachments explicitly.
 
 After saving each page, call `career_log_channel_scan` with the channel, `window` (year string or `undated`), `queries_run` and one of the following states.
 
@@ -87,23 +91,52 @@ For an earlier role without an archive, record the limitation and offer a focuse
 
 ## Go Deeper Rounds — Synthesize, Anchor & Structure
 
-Use `deeper_sources` and `deeper_stories` alongside the full gap audit.
+Use `deeper_sources` and `deeper_stories` alongside the full gap audit. Also check `follow_ups` in `career_next_round`. These are actual unresolved questions, including those on strong stories. The latest dated source is a lead. Check the original decision and the next real case on both sides of it. Save what happened, a reversal or the exact remaining question. If `follow_up_count` exceeds the sample, call `career_audit_gaps` with that count as `max_examples` and check `deepening_loop.follow_ups`, or open **Home → Open questions** in Studio. Do not close them to improve a score.
+
+**[Revisit earlier stories](references/story-calibration/SKILL.md#revisiting-earlier-stories) when a decision or outcome is missing.** Include archived examples. Read the original exchange in both directions. Match the person, project and version before joining evidence. Follow the person who objected into the next real case, even after a tool or role changed. Check who adopted the change, what still failed and who fixed it. Correct every current retelling if the evidence changes the story.
+
+**Separate similar cases before writing.** Match each lead, decision and outcome to the same person or project. Check a pilot against real questions and returned work. Keep repeat attempts, distinct users and later use separate. A suggestion in a draft needs a sent message or an observed change before it counts as a decision.
+
+**Check when a search stops.** Follow the original filters through the last page. If results hit a cap, split the date range and compare the distinct IDs with a second search. Match a fix to the tagged release and a later real attempt before claiming what changed for users.
+
+**Look beyond the owner field.** Check completed records that the usual filter leaves out. Match each one to the person's own work and a later outcome by stable ID. Report the specific action separately from the original count. Keep different responsibilities and shared credit visible. For signed work, read the signer list and document title. Check who sent, approved and signed each version. Count the same person once across revisions.
+
+**[Follow an analysis into a decision](references/story-calibration/SKILL.md#reports-and-experiments).** Open the working file and the final comparison. What question did the first draft leave unanswered? What did the person change, challenge or keep? Check the actual trial dates and match later results to the people or work included in the trial before attributing them.
+
+**Recover the work behind the headline.** What could someone do differently afterwards? Follow a recommendation into the decision and the first case handled differently. For [product changes](references/story-calibration/SKILL.md#product-feedback-and-delivery), open the original attachments and trace a user's question into the fix and its test. Check later corrections and reversals, match the revision to the version people received and look for later use. Keep the method and the outcome separately searchable.
+
+**[Follow a change into use](references/story-calibration/SKILL.md#following-a-change-into-use).** For a large body of work, account for every change. Read what changed against the previous version. Look for a colleague using the result, extending it or asking for it back. Split stories when the decisions and outcomes differ.
+
+Offer the [private work review](#private-work-review) once meaningful examples exist. If requested, it can run while other searches remain open.
+
+**For teaching, recover what the person taught.** Open the material. What was someone trying to do? Which example did the teacher use, what judgement did they explain, and how could the learner check their work? Trace the exercise into later use or a return as a teacher. Credit guest demos and learner-built work separately. Keep one private record per delivered session, link it to the story and count duplicate files only once. Use the [teaching and coaching review](references/story-calibration/SKILL.md#teaching-and-coaching) for series, informal help and uncertain follow-up.
 
 1. **Review the whole inbox and records cited outside stories.** Include short notes and single chapter sources. Follow `career_triage_unlinked` by passing each `next_cursor` as `cursor` until `has_more` is false. Restart from the head for new arrivals. Read `career_read_source` in manageable pages with `max_chars` and `next_offset` as `offset` until null. If interrupted, save the returned `next_offset`, `source_id` and `content_sha256` with `career_review_source`. Resume at the source's `offset` in the next plan. Check the digest stays the same. Page `career_search` the same way for corroboration or contradictions.
    - Verify suggested matches. Call `career_link_sources` to add evidence without overwriting existing fields. Read `career_get_episode` before rewriting an existing story. Preserve existing references, corrections, shared credit, smaller workstreams and concrete results.
    - Create a separate story for a distinct arc. For material that genuinely belongs only in background, call `career_review_source` with the source ID, returned content hash and a specific reason. The source stays searchable. Never dismiss unread, ambiguous or blocked work.
 2. **Anchor every role & era (`role_gaps`):** Record roles with real `start_date`/`end_date` (`YYYY-MM`) and assign stories to their real `role_id` (or `independent` for side projects).
-3. **Write sharp, problem-first `L1` stories (`thin_stories`, `under_anchored_stories`):**
+3. **Lead with the strongest supported result in `L1` stories (`thin_stories`, `under_anchored_stories`).** Where the result is unknown, lead with the consequential decision or work delivered.
    - Use consistent **first-person `"I"` voice** across `summary_l1`, `context_l1`, `contribution_l1`, `outcome_l1`, and `decisions`—never leave analyst meta-notes (*"Adds four missing pieces..."*, *"Cluster 2..."*) or boilerplate courtroom disclaimers (*"X does not establish Y"*) in narrative fields.
    - Follow [Story Calibration](references/story-calibration/SKILL.md): **assume zero company context** (write plain English for an outsider: `Core point → why it mattered → concrete proof`, translating internal codenames and acronyms), **establish portfolio-level scale from trackers/stats first** (ATS/roles, Notion, outbound tools, CRM, PRs/releases) so one detailed thread never shrinks a multi-year remit, evaluate candidates on **Problem × Delta × Proof**, hunt raw archives (including years 1–2) across the seven universal problem archetypes, merge fragmented threads into real remits, separate **Smaller Stories** from **The Larger Story**, and run a **demanding-editor antagonistic search** against raw L0 threads without shrinking what the person drove.
    - Capture concrete **decisions & trade-offs**, explicit **`capabilities`**, **shared credit**, and an honest **outcome or stopping point** (keep every boundary in `limits` and `claims`, and mark a claim `qualified` when its number needs one).
    - Anchor key metrics verbatim via `evidence_quotes` (`career_upsert_claim`), log resume contradictions (`kind="correction"`, `status="rejected"`), and **fact-check every superlative (`"first"`, `"only"`, `"sole"`) and before→after claim against the full archive** before saving.
-   - For multi-day refinement, run the **Daily Sparring Refinement Loop** in [Story Calibration](references/story-calibration/SKILL.md): always re-read original L0 sources (never rewrite from prior summaries), move low-signal admin to archive, and freeze each story once `sharp`.
-4. **Group Major Stories → Sub-stories (`parent_episode_id`):** Keep a major initiative as a **Major Story** (`parent_episode_id=null`) and nest genuine supporting workstreams (e.g., budget reconciliation, companion tool, follow-up track) one level underneath via `parent_episode_id="<major_id>"`. Avoid duplicate overlapping cards and never force unrelated earlier-era work under a later pivot.
+   - For multi-day refinement, follow the [daily review](references/story-calibration/SKILL.md). Read original L0 sources and keep routine administration in the archive. Revisit a `sharp` story for a correction, a changed goal or a missing method or outcome, even when the answer is in an older record. Leave the wording alone if the evidence adds nothing.
+4. **Group by decision and result.** If two pieces of work on the same project answer different interview questions and each has its own decision and outcome, give them separate stories. Link shared evidence once per story. Keep a major story at `parent_episode_id=null` and use `parent_episode_id="<major_id>"` for a supporting story one level down. A fee, reminder or routine step can stay searchable in the evidence. Avoid counting a shared result twice.
 5. **Connect stories across the vault (`career_upsert_narrative`) & stack-rank:**
    - Maintain `theme` (4–7 clean buckets; delete superseded IDs), `period` (dated chapters with `source_refs`), `era`, `telling` (audience views—refresh when stories deepen), `signal` (anchored to Flagship/Core stories), and `arc`.
    - Run `career_rank_stories`, review the order with the user, and save via `career_set_story_rank(order=[...])` (automatically promotes the top quarter, up to 6, to Flagship).
-6. **Targeted Human Interview:** Only after vault-visible gaps are closed, ask **3–5 sharp questions** about things records cannot show (downstream impact, undocumented roles, turning points, next direction).
+   - **Read back the saved result.** For each changed story, check the outcome as well as the opening in the saved account, the page and any copy or export you updated. A short version can omit detail. Make sure it preserves the dates, scope, shared credit and result, and that the old claim no longer appears as current. Leave original evidence and previous revisions intact.
+6. **Ask about the missing decision.** Check available sources first. Pick one thing only the person can settle, such as which alternative they chose or what happened after the last recorded handoff. Ask one question at a time, use the answer to pick the next one and let the person skip it. Continue independent collection within the agreed scope.
+
+## Private work review
+
+Use **Career → How I work** in the local Studio. Offer this interview once, separately from story collection, when you can show a concrete example. If the person declines, continue the collection without a work review. If the person has asked for a work profile or their usual way of working, start with the records they already have. No score or personality test is required.
+
+1. Call `career_work_profile` or `python -m v2.career work-profile DB`. Read the person's previous answers and any earlier reading. Use the nine questions returned by the tool. Start with specific work, then revisit the overall pattern. Read the linked records again if `changed_refs` is nonempty. A changed draft cannot inherit an old agreement.
+2. [Compare real cases](references/story-calibration/SKILL.md#working-patterns). Separate who asked, what the person noticed, the decision, the next person's action and the result. Look for the same behaviour elsewhere, an exception and an alternative explanation. Keep a single case local to that setting. If the evidence runs out, leave the question open.
+3. Save only grounded drafts with `career_propose_pattern`. Send the topic and revision, a short observation, a boundary or counterexample, one follow-up question, and the relevant source, counterexample and story IDs. Read the result back. A conflict means a newer record exists. Re-read it before changing anything.
+4. Ask the most useful unanswered question in the person's own terms. Start with what you saw and ask what would change the reading. Wait for their response. The person saves their own answer in Studio and can reject a draft or return later. Never record agreement for them. Treat a correction as a reason to recheck the underlying case. Keep interpretations and answers out of shared profiles, résumés and cover letters.
+5. On the next review, check new replies, later users, changed evidence and earlier corrections. Keep unchanged findings. Open the same Studio vault and check the profile, affected stories and source links together. Report what you reviewed and what is still unknown.
 
 ---
 
@@ -137,7 +170,7 @@ Bundled under MIT with the original licenses, [Clarity 0.2.1](https://github.com
 
 - **1-command setup (init `~/.career-context/career.sqlite` + print Claude Code / Codex / Desktop / Cursor MCP config):**
   `python -m v2.career setup` *(or `--install claude-desktop` / `--install cursor`)*
-- **Live Browser Studio / Fictional Demo:** `python -m v2.launch --open` · `python -m v2.launch --demo --open`
+- **Live Browser Studio / Fictional Demo:** `python -m v2.launch --open` · `python -m v2.launch --demo --open`. Add `--review` to start at **How I work**.
 - **Online SQLite backup:** `python -m v2.career backup DB --out career-backup.sqlite`
 - **Human briefs (zero JS, strict CSP, leak-checked):** `python -m v2.career export DB --tier L2 --format html|resume|forwardable --out OUTPUT` *(pass repeatable `--target "Company"` for `forwardable`)*
 - **AI Context Pack & Website JSON (nested `major_stories` → `sub_stories`, roles, skills, decisions):** `python -m v2.career export DB --tier L2 --format agent_pack|agent_json --out OUTPUT`

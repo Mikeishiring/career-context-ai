@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from .db import CareerVault, slugify
+from .reflection import import_reading
 
 TEXT_EXTENSIONS = {".md", ".markdown", ".txt", ".rst", ".org", ".html", ".htm", ".json", ".csv", ".docx", ".pdf"}
 NOTION_ID_SUFFIX = re.compile(r"\s+[0-9a-f]{32}$", re.IGNORECASE)
@@ -1014,11 +1015,14 @@ def import_v1(vault: CareerVault, target: str | Path) -> dict[str, Any]:
     roles_imported = 0
     account_to_role: dict[str, str] = {}
     for r in presentation.get("experienceRoles") or []:
+        start_d, end_d = parse_period(r.get("period", ""))
         vault.upsert_role(
             role_id=r["id"],
             title=r.get("title", ""),
             organization=r.get("organization", ""),
             period_label=r.get("period", ""),
+            start_date=start_d,
+            end_date="" if r.get("current") else end_d,
             is_current=bool(r.get("current")),
             source_refs=[sid for sid in r.get("sourceRefs", []) if sid],
         )
@@ -1132,6 +1136,10 @@ def import_v1(vault: CareerVault, target: str | Path) -> dict[str, Any]:
             pass
 
     known_episodes = {r["id"] for r in vault.conn.execute("SELECT id FROM episodes")}
+
+    readings_imported = import_reading(vault, reading, known_sources & {
+        s["id"] for s in pkt.get("sources", []) if (s.get("content") or "").strip()
+    }, set(accounts))
 
     # Work groups become themes: the same stories, read by the kind of work.
     themes_imported = 0
@@ -1300,6 +1308,7 @@ def import_v1(vault: CareerVault, target: str | Path) -> dict[str, Any]:
         "signals_imported": extras["signals"],
         "arcs_imported": extras["arcs"],
         "channels_imported": len(channels),
+        "work_readings_imported": readings_imported,
     }
 
 

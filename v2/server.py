@@ -25,6 +25,7 @@ from .db import NO_LIMITS, CareerVault
 from .exporters import export_filename, export_vault
 from .importers import import_uploaded_file
 from .mcp_server import build_mcp_config
+from .reflection import ReviewConflict, answer_question, work_profile
 from .resume_policy import resume_prompt
 
 UI_PATH = Path(__file__).with_name("ui.html")
@@ -187,6 +188,7 @@ class StudioApp:
                         "episodes": episodes,
                         "timeline": self.vault.get_timeline(_roles=roles, _episodes=episodes, _sources=sources),
                         "narratives": narratives,
+                        "work_profile": work_profile(self.vault),
                         "ranking": self.vault.rank_stories(_episodes=episodes, _narratives=narratives),
                         "knowledge": self.vault.get_knowledge_graph(_episodes=episodes),
                         # The reader fetches the body on demand. Keep the full index lightweight.
@@ -314,6 +316,10 @@ class StudioApp:
                     raise ValueError("Invalid request body length")
                 body = json.loads(raw_body.decode("utf-8"))
 
+                if parsed.path == "/api/work-answer":
+                    # Isolate the version check and write from simultaneous browser requests.
+                    with CareerVault(self.vault.path) as writer:
+                        return self._json(answer_question(writer, **body))
                 if parsed.path == "/api/person":
                     return self._json(self.vault.update_person(**body))
                 if parsed.path == "/api/channels":
@@ -460,6 +466,8 @@ class StudioApp:
                 return self._json({"error": "Not found"}, int(HTTPStatus.NOT_FOUND))
 
             return self._json({"error": "Method not allowed"}, int(HTTPStatus.METHOD_NOT_ALLOWED))
+        except ReviewConflict as exc:
+            return self._json({"error": str(exc)}, int(HTTPStatus.CONFLICT))
         except Exception as exc:
             return self._json({"error": str(exc)}, int(HTTPStatus.BAD_REQUEST))
 

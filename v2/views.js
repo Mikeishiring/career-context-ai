@@ -14,7 +14,7 @@
 
    A page is drawn whole by one call, so a part added here needs nothing from the app. In a shadow root an app can put
    an element of its own in place of a part, such as a form while something is edited: slot="who" or slot="sheet"; or
-   inside a story, by closing it with a fold that holds a <slot>. */
+   inside a story, by closing it with a section that holds a <slot>. */
 
 let STATE = null;
 let SKILLS = null;
@@ -80,17 +80,11 @@ function slide(box, active, marker) {
 }
 const syncSeg = (seg) => slide(seg, seg.querySelector("button.active"), seg.querySelector(".seg-thumb"));
 
-/* Long text shows its opening lines until it is asked for in full. */
-const longText = (text) => `<div class="long"><p class="story-lead">${esc(text)}</p><button class="link-btn" type="button" data-long aria-expanded="false" hidden>Read all</button></div>`;
+const storyText = (text) => `<p class="story-lead">${esc(text)}</p>`;
+// Support older hosts that still supply clamped text through a slot.
 export function fitLong(root = document) {
-  root.querySelectorAll(".long").forEach(box => {
-    const p = box.querySelector("p"), more = box.querySelector("[data-long]");
-    if (!p.offsetParent) return;   // not on screen: measured when it next is
-    box.classList.remove("clamp");
-    const long = p.scrollHeight > parseFloat(getComputedStyle(p).lineHeight) * (parseFloat(getComputedStyle(box).getPropertyValue("--lines")) + 1.5);
-    more.hidden = !long;
-    box.classList.toggle("clamp", long && more.getAttribute("aria-expanded") !== "true");
-  });
+  root.querySelectorAll(".long.clamp").forEach(box => box.classList.remove("clamp"));
+  root.querySelectorAll(".long [data-long]").forEach(button => { button.hidden = true; });
 }
 // Runs when an element's width changes, and never twice for one element.
 const WIDTHS = new WeakMap();
@@ -111,16 +105,11 @@ function onWidth(el, fn) {
 
 export function watchViews(root, app = {}) {
   const stop = new AbortController(), on = (el, type, fn, capture = false) => el.addEventListener(type, fn, { signal: stop.signal, capture });
-  const settle = () => { root.querySelectorAll(".seg").forEach(syncSeg); fitLong(root); };
+  const settle = () => root.querySelectorAll(".seg").forEach(syncSeg);
   on(root, "click", (e) => {
     const hit = (sel) => e.target.closest?.(sel);
     let el;
-    if ((el = hit("[data-long]"))) {
-      const open = el.getAttribute("aria-expanded") !== "true";
-      el.setAttribute("aria-expanded", open ? "true" : "false");
-      el.textContent = open ? "Show less" : "Read all";
-      fitLong(root);
-    } else if ((el = hit("[data-act]"))) app.act?.(el.dataset.act, el.dataset.id, el);
+    if ((el = hit("[data-act]"))) app.act?.(el.dataset.act, el.dataset.id, el);
     else if (app.open && (el = hit("[data-to]")) && !e.button && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) {
       e.preventDefault();
       app.open(el.dataset.to, el.dataset.id, el);
@@ -226,6 +215,8 @@ function srcMonth(d) {
   return +m[1] * 12 + (m[2] ? +m[2] - 1 : m[3] ? (+m[3] - 1) * 3 + 1 : 6);
 }
 const byStart = (a, b) => (a.start_date || "9999").localeCompare(b.start_date || "9999");
+const byQuestion = (a, b) => (b.importance || 0) - (a.importance || 0) || byStart(a, b)
+  || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 const careerOf = (kind) => (STATE?.narratives || []).filter(n => n.kind === kind);
 const careerThemes = () => careerOf("theme");
 const careerEras = () => careerOf("era").sort(byStart);
@@ -260,6 +251,7 @@ function careerSkills() {
 export function scopeStories(kind, id) {
   const eps = STATE?.episodes || [];
   const within = (span) => !span ? [] : eps.filter(ep => { const sp = careerSpan(ep); return !!sp && sp[0] < span[1] && sp[1] > span[0]; });
+  if (kind === "questions") return eps.filter(ep => ep.questions?.length);
   if (kind === "role") return eps.filter(ep => ep.role_id === id);
   if (kind === "theme") { const n = careerThemes().find(x => x.id === id); return n ? eps.filter(ep => n.episode_ids.includes(ep.id)) : []; }
   if (kind === "skill") { const sk = careerSkills().find(x => x.name === id); return sk ? [...new Set(sk.uses.map(u => u.ep))] : []; }
@@ -281,6 +273,7 @@ export function scopeLabel(sc) {
   if (kind === "skill") { const sk = careerSkills().find(x => x.name === id); return sk ? ["Skill", sk.name] : null; }
   if (kind === "era") { const n = careerEras().find(x => x.id === id); return named(eraWord(n), n); }
   if (kind === "period") return named("Chapter", careerChapters().find(x => x.id === id));
+  if (kind === "questions") return ["Stories", "Open questions"];
   if (kind === "year") return id ? ["Year", String(id)] : null;
   return null;
 }
@@ -293,7 +286,6 @@ export function drawCareer(host) {
   drawTimeline(timeline);
   drawLenses(lenses);
   drawArcs(arcs);
-  fitLong(host);
 }
 
 /* ===== CAREER: WHO THIS IS ===== */
@@ -303,7 +295,7 @@ function drawWho(host) {
   host.classList.add("who");
   host.innerHTML = `<h2${person.name ? "" : ' class="said"'}>${esc(lead || "Career")}</h2>
     ${person.name && person.headline ? `<p class="who-line">${esc(person.headline)}</p>` : ""}
-    ${person.overview_l1 ? `<div class="who-text long"><p>${esc(person.overview_l1)}</p><button class="link-btn" type="button" data-long aria-expanded="false" hidden>Read all</button></div>` : ""}${menu}`;
+    ${person.overview_l1 ? `<div class="who-text"><p>${esc(person.overview_l1)}</p></div>` : ""}${menu}`;
 }
 
 /* ===== CAREER: THE LONG VIEW =====
@@ -516,22 +508,21 @@ function drawLenses(host) {
 
 // Other ways the same material has been told: per story, and for the career as a whole.
 function tellingHTML(n) {
-  return `<details class="thread-more telling"><summary>${esc([n.audience, cleanSnippet(n.title, 120)].filter(Boolean).join(" · "))}</summary>
+  return `<section class="thread-more telling"><h5>${esc([n.audience, cleanSnippet(n.title, 120)].filter(Boolean).join(" · "))}</h5>
     ${n.summary_l1 ? `<p>${esc(n.summary_l1)}</p>` : ""}
     ${n.points.length ? `<ul>${n.points.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
     ${n.approach_l1 ? `<p>${esc(n.approach_l1)}</p>` : ""}
-    ${n.questions.length ? `<p class="meta">Open: ${esc(n.questions.join(" · "))}</p>` : ""}</details>`;
+    ${n.questions.length ? `<p class="meta">Open: ${esc(n.questions.join(" · "))}</p>` : ""}</section>`;
 }
 function drawArcs(host) {
   const items = [...careerOf("arc"), ...careerOf("telling").filter(n => !n.episode_ids.length)];
   if (!items.length) { host.innerHTML = ""; return; }
   const groups = [...new Set(items.map(n => n.audience || "Other"))];
-  const wasOpen = !!host.querySelector("details[open]");
   host.classList.add("arcs");
-  host.innerHTML = `<details class="fold"${wasOpen ? " open" : ""}><summary>Other ways to tell it <span>${items.length}</span></summary><div class="fold-body">${groups.map(g => `
+  host.innerHTML = `<section class="fold"><h3>Other ways to tell it <span>${items.length}</span></h3><div class="fold-body">${groups.map(g => `
     <div class="arc-group"><h4 class="part-h">${esc(g)}</h4>${items.filter(n => (n.audience || "Other") === g).map(n => `
       <div class="arc"><strong>${esc(n.title)}</strong>${n.period_label ? `<span class="meta">${esc(n.period_label)}</span>` : ""}
-        ${n.summary_l1 ? `<p>${esc(n.summary_l1)}</p>` : ""}${n.points.map(x => `<p>${esc(x)}</p>`).join("")}</div>`).join("")}</div>`).join("")}</div></details>`;
+        ${n.summary_l1 ? `<p>${esc(n.summary_l1)}</p>` : ""}${n.points.map(x => `<p>${esc(x)}</p>`).join("")}</div>`).join("")}</div>`).join("")}</div></section>`;
 }
 
 /* ===== STORIES: THE LIST =====
@@ -564,7 +555,7 @@ export function drawStoryList(host, { open = "", scope = null, flag } = {}) {
   const list = eps.filter(ep => {
     if (inScope && !inScope.has(ep.id)) return false;
     if (!words.length) return true;
-    const hay = [ep.title, ep.summary_l1, ep.outcome_l1, byId.get(ep.parent_episode_id)?.title, ...(ep.tags || [])].join(" ").toLowerCase();
+    const hay = [ep.title, ep.summary_l1, ep.outcome_l1, byId.get(ep.parent_episode_id)?.title, ...(ep.tags || []), ...(ep.questions || [])].join(" ").toLowerCase();
     return words.every(w => hay.includes(w));
   });
   host.querySelector(".story-scope").innerHTML = label ? `<div class="index-clear">
@@ -586,7 +577,7 @@ export function drawStoryList(host, { open = "", scope = null, flag } = {}) {
     items.innerHTML = html;
     if (id) [...items.querySelectorAll("a")].find(a => a.dataset.id === id)?.focus({ preventScroll: true });
   };
-  if (inScope) return show([...list].sort(byStart).map(ep => item(ep, false)).join("") || none(words.length ? "No matching stories" : "No stories here yet"));
+  if (inScope) return show([...list].sort(scope.kind === "questions" ? byQuestion : byStart).map(ep => item(ep, false)).join("") || none(words.length ? "No matching stories" : "No stories here yet"));
   const family = byId.get(open)?.parent_episode_id || "", kept = new Set(list.map(e => e.id));
   show(eps.filter(ep => !ep.parent_episode_id || !byId.has(ep.parent_episode_id)).sort(byRank).map(m => {
     const kids = list.filter(ep => ep.parent_episode_id === m.id).sort(byRank);
@@ -607,7 +598,6 @@ export function drawSheet(host, kind, id, { folds = [] } = {}) {
   else if (kind === "role") drawRole(sheet, id);
   else drawThread(sheet, kind, id);
   if (kind !== "story") delete sheet.dataset.story;
-  fitLong(host);
 }
 
 /* ===== STORIES: ONE STORY, THE RESULT FIRST ===== */
@@ -620,7 +610,7 @@ const part = (title, body, n = null) => `<section class="part"><h4>${title}${n !
 const para = (text) => String(text || "").split(/\n{2,}/).filter(x => x.trim()).map(x => `<p>${esc(x)}</p>`).join("");
 const plainList = (items) => `<ul class="plain">${items.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
 const numbered = (items) => `<ol class="decisions-list">${items.map(d => `<li>${esc(d)}</li>`).join("")}</ol>`;
-const foldHTML = (key, title, n, body) => `<details class="fold" data-fold="${key}"><summary>${title} <span>${n}</span></summary><div class="fold-body">${body}</div></details>`;
+const foldHTML = (key, title, n, body) => `<section class="fold" data-fold="${esc(key)}"><h4>${title} <span>${esc(n)}</span></h4><div class="fold-body">${body}</div></section>`;
 const sheetHead = (meta, title, actions = "") => `<div class="sheet-head"><div><div class="sheet-meta">${esc(meta.filter(Boolean).join(" · "))}</div><h3 tabindex="-1">${esc(title)}</h3></div>${actions}</div>`;
 const step = (ep, text = "", kids = kidsOf(ep.id).length) => `<li><a class="thread-step" ${to("story", ep.id)}>
     <span class="thread-when">${esc(briefPeriod(ep.period_label))}</span>
@@ -650,23 +640,20 @@ function drawStory(host, id, own) {
     ...own.map(f => foldHTML(...f)),
     tellings.length ? foldHTML("tellings", "Other tellings", tellings.length, tellings.map(tellingHTML).join("")) : ""].join("");
 
-  // Folds stay open across a save, so a change does not close the list it was made in.
-  const wasOpen = host.dataset.story === ep.id ? [...host.querySelectorAll(".fold[open]")].map(d => d.dataset.fold) : [];
   host.innerHTML = `
     ${parent ? `<a class="relay-parent-btn" ${to("story", parent.id)}><span aria-hidden="true">↑</span>${esc(parent.title)}</a>` : ""}
     <div class="sheet-head"><div><div class="sheet-meta">${storyMeta(ep)}</div><h3 tabindex="-1">${esc(ep.title)}</h3></div>${tools([["edit-story", "Edit"]], [["remove-story", "Remove story"]], ep.id)}</div>
     ${ep.outcome_l1 || signals.length ? part("Result", `${ep.outcome_l1 ? `<p class="story-outcome">${figures(ep.outcome_l1)}</p>` : ""}${
       signals.map(n => `<p class="lead-with"><b>Lead with ${esc(n.title)}</b>${n.summary_l1 ? ` ${esc(n.summary_l1)}` : ""}</p>`).join("")}`) : ""}
-    ${ep.summary_l1 ? part("What happened", longText(ep.summary_l1)) : ""}
-    ${ep.context_l1 ? part("Context", longText(ep.context_l1)) : ""}
-    ${ep.contribution_l1 ? part("My part", longText(ep.contribution_l1)) : ""}
+    ${ep.summary_l1 ? part("What happened", storyText(ep.summary_l1)) : ""}
+    ${ep.context_l1 ? part("Context", storyText(ep.context_l1)) : ""}
+    ${ep.contribution_l1 ? part("My part", storyText(ep.contribution_l1)) : ""}
     ${(ep.decisions || []).length ? part("Key decisions", numbered(ep.decisions)) : ""}
     ${kids.length ? part("Supporting sub-stories &amp; tasks", `${steps(kids)}${CAN.has("add-part") ? `
       <button class="link-btn add-part" ${act("add-part", ep.id)}>${ICON.plus}Add a sub-story</button>` : ""}`, kids.length) : ""}
     ${skills.length ? part("Skills", `<div class="chips">${skills.map(s => skillChip(known.get(s.trim().toLowerCase()) || s)).join("")}</div>`) : ""}
     ${folds ? `<div class="folds">${folds}</div>` : ""}`;
   host.dataset.story = ep.id;
-  wasOpen.forEach(k => { const d = host.querySelector(`.fold[data-fold="${k}"]`); if (d) d.open = true; });
 }
 
 /* ===== STORIES: A ROLE, OR WHAT TIES SEVERAL STORIES TOGETHER ===== */
@@ -686,6 +673,16 @@ function drawRole(host, id) {
 function drawThread(host, kind, id) {
   const epsById = new Map(STATE.episodes.map(e => [e.id, e]));
   host.innerHTML = "";
+  if (kind === "questions") {
+    const stories = scopeStories(kind, id).sort(byQuestion);
+    host.innerHTML = sheetHead([storyCount(stories.length)], "Open questions") + (stories.length
+      ? `<ul class="thread-list">${stories.map(ep => `<li><a class="thread-step" ${to("story", ep.id)}>
+          <span class="thread-when">${esc(briefPeriod(ep.period_label))}</span>
+          <span class="thread-what">${ep.questions.map(q => `<strong>${esc(q)}</strong>`).join("")}<span>${esc(ep.title)}</span></span>
+        </a></li>`).join("")}</ul>`
+      : `<a class="link-btn" ${to("stories")}>All stories</a>`);
+    return;
+  }
   const chapterBody = (n) => {
     const points = n.points.filter(x => x !== n.summary_l1), eps = n.episode_ids.map(e => epsById.get(e)).filter(Boolean);
     return `
@@ -694,11 +691,11 @@ function drawThread(host, kind, id) {
       ${(n.tension_l1 || n.approach_l1) ? `<div class="callout-strip">
         ${n.tension_l1 ? `<div><strong>Tension</strong>${esc(n.tension_l1)}</div>` : ""}
         ${n.approach_l1 ? `<div><strong>Approach</strong>${esc(n.approach_l1)}</div>` : ""}</div>` : ""}
-      ${n.questions.length ? `<details class="thread-more"><summary>Open questions (${n.questions.length})</summary><ul>${n.questions.map(q => `<li>${esc(q)}</li>`).join("")}</ul></details>` : ""}
+      ${n.questions.length ? `<section class="thread-more"><h5>Open questions (${n.questions.length})</h5><ul>${n.questions.map(q => `<li>${esc(q)}</li>`).join("")}</ul></section>` : ""}
       ${eps.length ? `<div class="thread-links">${eps.map(ep => `<a class="pill clickable" ${to("story", ep.id)}>${esc(ep.title)}</a>`).join("")}</div>` : ""}`;
   };
-  const quoted = (title, items) => items.length ? `<div class="folds"><details class="fold"><summary>${title} <span>${items.length}</span></summary><div class="fold-body"><ul class="plain">${items.map(x =>
-    `<li><strong>${esc(x.ep.title)}:</strong> ${esc(x.text)}</li>`).join("")}</ul></div></details></div>` : "";
+  const quoted = (title, items) => items.length ? `<div class="folds"><section class="fold"><h4>${title} <span>${items.length}</span></h4><div class="fold-body"><ul class="plain">${items.map(x =>
+    `<li><strong>${esc(x.ep.title)}:</strong> ${esc(x.text)}</li>`).join("")}</ul></div></section></div>` : "";
 
   if (kind === "theme") {
     const t = careerThemes().find(x => x.id === id);
@@ -741,7 +738,7 @@ function drawThread(host, kind, id) {
   host.innerHTML = `${sheetHead([era ? eraWord(era) : "Year", era?.period_label, storyCount(eps.length), srcs ? plural(srcs, "source") : ""], era ? era.title : String(id))}
     ${leads.map(n => `${era ? "" : `<h4 class="part-h">${esc(n.title)}</h4>`}${n.summary_l1 ? `<p class="story-lead">${esc(n.summary_l1)}</p>` : ""}${n.points.length ? plainList(n.points) : ""}`).join("")}
     ${roles.length ? part("Roles", `<div class="chips">${roles.map(r => `<a class="chip" ${to("role", r.id)}>${esc([r.title, r.organization].filter(Boolean).join(", "))}</a>`).join("")}</div>`) : ""}
-    ${chapters.length ? part("Chapters", `<div class="chapters">${chapters.map(n => `<details class="fold"><summary><small>${esc(n.period_label)}</small>${esc(n.title)}</summary><div class="fold-body chapter">${chapterBody(n)}</div></details>`).join("")}</div>`) : ""}
+    ${chapters.length ? part("Chapters", `<div class="chapters">${chapters.map(n => `<section class="fold"><h5><small>${esc(n.period_label)}</small>${esc(n.title)}</h5><div class="fold-body chapter">${chapterBody(n)}</div></section>`).join("")}</div>`) : ""}
     ${eps.length ? part("Stories", steps(topsOf(eps))) : ""}
     ${!chapters.length && !eps.length && !leads.length ? '<p class="meta">Nothing here yet</p>' : ""}`;
 }
