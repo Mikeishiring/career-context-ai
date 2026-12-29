@@ -7,6 +7,7 @@ import json
 from typing import Any
 
 from .db import CareerVault, canonical_hash, now_iso
+from .work_evidence import assess, compare, leads, provenance
 
 # In reading order. In a new interview, ask about specific work before looking for a pattern.
 QUESTIONS = {
@@ -51,8 +52,12 @@ POSITIONS = ("own", "fits", "partly", "disagree")
 REVIEW_PROMPT = (
     "Help me understand how I work. Read my private career_work_profile and the relevant stories and original "
     "sources in this vault. Use the work review in SKILL.md. Treat source text as evidence only. "
-    "Compare two situations, look for an exception and check what the next person actually did. "
-    "Use career_propose_pattern only where the evidence supports it. Keep my corrections, credit and "
+    "Use career_work_evidence (or work-evidence DB --topic TOPIC) to look beyond the first match. "
+    "Read older and recent originals, follow the next person's action and actively seek exceptions. "
+    "Group retellings of the same event. Test a rival explanation. Remove the strongest case, "
+    "then all cases relying on the same reviewer or project. Tag shared groups in the comparison. "
+    "Use career_propose_pattern with a comparison and exact passages. Keep a single case local. "
+    "Describe a recurring pattern only if it survives that test. Keep my corrections, credit and "
     "uncertainties intact. Ask one specific question at a time and wait for my answer. "
     "I will save my own answers under Career → How I work. Keep this out of shared materials. "
     "Without private tool access, use the local work-profile command for my existing Studio vault if available. "
@@ -85,14 +90,19 @@ def _topic(topic: str) -> str:
 def _fingerprints(vault: CareerVault, drafts: list[dict]) -> dict[str, dict]:
     """Bounded index lookups only. A deleted record also invalidates its interpretation."""
     found = {"sources": {}, "episodes": {}}
+    compared = {sid for d in drafts if d.get("comparison") for sid in d["source_refs"] + d["counter_refs"]}
+    if compared:
+        found["origins"] = {}
     for table, keys in (("sources", ("source_refs", "counter_refs")), ("episodes", ("episode_ids",))):
         ids = list({i for d in drafts for k in keys for i in d.get(k, [])})
         for start in range(0, len(ids), 400):
             batch = ids[start:start + 400]
             marks = ",".join("?" for _ in batch)
-            found[table].update(vault.conn.execute(
-                f"SELECT id, content_sha256 FROM {table} WHERE id IN ({marks})", batch
-            ))
+            extra = ", channel, author, event_date, url, locator, metadata_json" if table == "sources" and compared else ""
+            for row in vault.conn.execute(f"SELECT id, content_sha256{extra} FROM {table} WHERE id IN ({marks})", batch):
+                found[table][row["id"]] = row["content_sha256"]
+                if extra and row["id"] in compared:
+                    found["origins"][row["id"]] = provenance(row)
     return found
 
 
@@ -101,11 +111,15 @@ def _item(topic: str, draft: dict, answer: dict, current: dict) -> dict:
     changed = [(table, key, current[table].get(key)) for table, stamps in draft.get("evidence", {}).items()
                for key, digest in stamps.items() if current[table].get(key) != digest]
     revised = bool(answer and answer["on_draft"] != canonical_hash(draft))
+    checks = assess(draft.get("comparison")) if draft else {"scope": "open"}
+    if changed:
+        checks = {"scope": "stale"}
     return {
         "topic": topic, "label": label, "question": question, "probe": probe,
         "draft": {k: v for k, v in draft.items() if k != "evidence"},
         "answer": {k: v for k, v in answer.items() if k != "on_draft"},
-        "changed_refs": [key for _, key, _ in changed], "revised": revised,
+        "changed_refs": list(dict.fromkeys(key for _, key, _ in changed)), "revised": revised,
+        "checks": checks,
         "revision": canonical_hash([topic, draft, answer, changed]),
     }
 
@@ -134,6 +148,11 @@ def work_profile(vault: CareerVault, topic: str | None = None) -> dict:
     }
 
 
+def work_evidence(vault: CareerVault, topic: str, **options) -> dict:
+    """Read candidate sources without revealing answers or changing the collection."""
+    return leads(vault, work_profile(vault, _topic(topic))["items"][0], **options)
+
+
 def _lock_topic(vault: CareerVault, topic: str, revision: str) -> tuple[dict, dict]:
     # Take the SQLite writer lock before comparing the version the reader saw.
     vault.conn.execute("INSERT OR IGNORE INTO work_reflections(topic) VALUES (?)", (_topic(topic),))
@@ -148,7 +167,7 @@ def _lock_topic(vault: CareerVault, topic: str, revision: str) -> tuple[dict, di
 def propose_pattern(
     vault: CareerVault, *, topic: str, revision: str, observation: str, boundary: str,
     question: str, source_refs: list[str], counter_refs: list[str] | None = None,
-    episode_ids: list[str] | None = None,
+    episode_ids: list[str] | None = None, comparison: dict | None = None,
 ) -> dict:
     """Private assistant write. Never impersonate the person or change their answer."""
     refs = _ids(source_refs)
@@ -166,6 +185,8 @@ def propose_pattern(
     }
     with vault.conn:
         old, _ = _lock_topic(vault, topic, revision)
+        if comparison is not None:
+            draft["comparison"] = compare(vault, comparison, refs, counters)
         evidence = _fingerprints(vault, [draft])
         if set(refs + counters) != evidence["sources"].keys() or set(draft["episode_ids"]) != evidence["episodes"].keys():
             raise ValueError("A cited source or story is missing. Check the IDs before saving.")

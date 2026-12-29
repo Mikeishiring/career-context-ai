@@ -25,6 +25,7 @@ python tools/check_resume_policy.py /path/to/talent-intelligence /path/to/ai-sty
 - `v2/db.py` holds the vault, tiers, gap check and leak checks.
 - `v2/rounds.py` plans searches and story follow-ups. Keep unfinished questions visible even on well-supported stories.
 - `v2/reflection.py` keeps draft observations, the person's answers and imported readings separate. Only the local Studio takes answers. Never feed them into shared views, exports, ranking or scores.
+- `v2/work_evidence.py` finds uncited records and checks the passages and event groups behind a private reading. Keep the interpretation with the reader.
 - `v2/server.py` and `v2/ui.html`: the local server and the Studio it serves.
 - `v2/views.js` and `v2/views.css`: the Career and Stories pages. The server sets them inside `ui.html`; other apps import them, so nothing in them may depend on the Studio. An app copies both files as they are, and sets its own look through the custom properties at the top of `views.css`. `views.js` opens with how to use them.
 - `v2/mcp_server.py`: the dual-mode MCP server (private L1 read/write + read-only L2/L3 for external websites and agents).

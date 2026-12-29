@@ -167,6 +167,13 @@ label, .field-label { display: block; margin: 14px 0 5px; font-size: 0.83rem; fo
 .work-links small { width: 6rem; flex: none; font-size: .8rem; color: var(--muted); }
 .work-links a span { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
 .work-links a:hover span { text-decoration-color: currentColor; }
+.work-cases { margin-top: 32px; }
+.work-case { border-top: 1px solid var(--line); padding: 14px 0; }
+.work-case h3 { font-size: .96rem; }
+.work-case p, .work-page .work-other { font-size: .94rem; margin-top: 5px; }
+.work-case .row { margin-top: 6px; gap: 4px 18px; }
+.work-case .link-btn { font-size: .88rem; min-height: 32px; }
+.work-page .work-other { padding-top: 14px; border-top: 1px solid var(--line); }
 .work-notes .work-links { margin-top: 14px; }
 .work-notes section { margin-bottom: 42px; }
 .work-digest .row { justify-content: space-between; margin-bottom: 28px; }
@@ -192,6 +199,11 @@ label, .field-label { display: block; margin: 14px 0 5px; font-size: 0.83rem; fo
   .work-pick .meta { font-variant-numeric: tabular-nums; }
   .work-links small { width: 4.5rem; }
   .work-page .work-lead { font-size: 1rem; }
+  .work-case .link-btn { min-height: 44px; min-width: 44px; }
+}
+@media (max-width: 350px) {
+  #career-seg button { padding-inline: 6px; }
+  #work-copy { padding-inline: 7px; }
 }
 
 /* ===== HOME: where things stand, the two ways to improve them, and where the stories come from ===== */
@@ -1816,6 +1828,32 @@ function workLinks(root, showTitle = true) {
   const links = make(root.episode_ids, "story", "Story") + make(root.source_refs, "source", "Source") + make(root.counter_refs, "source", "Context");
   return links ? `<div class="work-links">${showTitle ? "<h3>Stories and sources</h3>" : ""}${links}</div>` : "";
 }
+function workCases(item) {
+  const d = item.draft, c = d.comparison;
+  if (!c || item.changed_refs.length) return workLinks(d);
+  const cited = new Set();
+  const passage = (span, setting) => {
+    if (!span) return "";
+    cited.add(span.source_id);
+    const label = ({response: "Reply", record: "Result", self: "Own account"})[span.kind] || "Action";
+    return `<button type="button" class="link-btn" data-src="${esc(span.source_id)}" data-start="${esc(span.start)}"
+      data-end="${esc(span.end)}" data-digest="${esc(span.content_sha256)}" aria-label="${label} · ${esc(setting)}">${label}</button>`;
+  };
+  const cases = c.cases.map(r => {
+    const heading = (r.kind === "challenge" ? "Where it differs · " : "") + r.setting;
+    const similar = c.cases.filter(other => other.kind === r.kind && other.setting === r.setting);
+    const label = similar.length > 1 ? heading + " · " + (similar.indexOf(r) + 1) + " of " + similar.length : heading;
+    return `<section class="work-case"><h3>${esc(heading)}</h3><p>${esc(r.summary)}</p>
+      <div class="row">${passage(r.action, label)}${passage(r.later, label)}</div></section>`;
+  }).join("");
+  const rest = refs => refs.filter(id => !cited.has(id));
+  return `<div class="work-cases">${cases}<p class="work-other"><b>Another reading</b> · ${esc(c.alternative)}</p></div>`
+    + workLinks({episode_ids: d.episode_ids, source_refs: rest(d.source_refs), counter_refs: rest(d.counter_refs)});
+}
+$("work-review").addEventListener("click", e => {
+  const el = e.target.closest("button[data-src]");
+  if (el) openPeek(el.dataset.src, {start: el.dataset.start, end: el.dataset.end, digest: el.dataset.digest, from: el});
+});
 function workNotes(notes) {
   return `<article class="work-page work-notes"><h2 tabindex="-1">Earlier notes</h2>${notes.map(n =>
     `<section><p class="work-meta">Private reading${n.reviewed ? " · " + esc(sayDate(n.reviewed)) : ""}</p>
@@ -1834,7 +1872,7 @@ function workDigest(items, next) {
     const words = a.text || (showDraft ? d.observation : "");
     if (!words && !a.position && !pending) return "";
     return `<section>
-      <h3><a class="link-btn" href="${workPath(i.topic)}">${esc(i.label)}${ICON.next}</a>${allDraft ? "" : `<span class="meta">${status}</span>`}</h3>
+      <h3><a class="link-btn" href="${workPath(i.topic)}">${esc(i.label)}${ICON.next}</a>${allDraft ? (showDraft && !d.comparison ? '<span class="meta">Example</span>' : "") : `<span class="meta">${status}</span>`}</h3>
       ${words ? `<p>${esc(words)}</p>` : ""}
       ${showDraft ? `<p class="work-boundary">${esc(d.boundary)}</p>` : ""}
     </section>`;
@@ -1891,7 +1929,7 @@ function workQuestion(item, next) {
   const message = changed ? "Evidence changed or was removed. Check the draft again before confirming it." : revised ? "The draft changed after your last answer." : "";
   return `<article class="work-page"><h2 tabindex="-1">${esc(item.question)}</h2>
     ${message ? `<p class="work-warn">${message}${a.position ? " Previous answer · " + response[a.position] : ""}</p>` : ""}
-    ${d.observation ? `<p class="work-meta">Draft · ${esc(sayDate(d.updated_at.slice(0, 10)))}</p>
+    ${d.observation ? `<p class="work-meta">Draft · ${({example:"Example", comparison:"Comparison", pattern:"Recurring pattern"})[item.checks.scope] || "Revisit"} · ${esc(sayDate(d.updated_at.slice(0, 10)))}</p>
       <p class="work-lead">${esc(d.observation)}</p><p>${esc(d.boundary)}</p>` : ""}
     <form id="work-form" class="work-form">
       <p role="alert" class="field-alert" id="work-error"></p>
@@ -1903,7 +1941,7 @@ function workQuestion(item, next) {
         ${a.position ? '<button class="link-btn" type="button" id="work-clear">Remove</button>' : ""}
         ${next ? `<a class="link-btn next-work" href="${workPath(next.topic)}">${next.topic === "profile" ? "At a glance" : "Next question"}${ICON.next}</a>` : ""}
       </div>
-    </form>${workLinks(d)}</article>`;
+    </form>${workCases(item)}</article>`;
 }
 function wireWorkAnswer(item) {
   const form = $("work-form"), field = $("work-answer"), choice = $("work-position");
@@ -2909,12 +2947,14 @@ window.deleteSource = async (id) => {
 
 /* ===== A SOURCE READ BESIDE THE PAGE THAT CITES IT ===== */
 let PEEK_FROM = null, PEEK_SEQ = 0;
-async function openPeek(id, { start = "", end = "", quote = "", from = null, story = "" } = {}) {
+async function openPeek(id, { start = "", end = "", quote = "", digest = "", from = null, story = "" } = {}) {
   const box = $("peek"), seq = ++PEEK_SEQ;
   PEEK_FROM = from;
   let s;
+  if (digest) SOURCE_CACHE.delete(id);
   try { s = await fetchSource(id); } catch (err) { return toast(err.message); }
-  if (seq !== PEEK_SEQ) return;
+  if (seq !== PEEK_SEQ || (from && !from.isConnected)) return;
+  if (digest && s.content_sha256 !== digest) return toast("Source changed. Reload to review the draft.");
   // Positions count characters as Python does, so text with emoji is split by character before it is cut.
   const text = s.raw_text || "", chars = Array.from(text);
   let a = start === "" ? -1 : +start, b = end === "" ? -1 : +end, cut = null;

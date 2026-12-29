@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from .db import CareerVault
-from .reflection import QUESTIONS, propose_pattern, work_profile
+from .reflection import QUESTIONS, propose_pattern, work_evidence, work_profile
 from .resume_policy import RESUME_RULES, RESUME_VERSION, resume_prompt
 
 PROTOCOL_VERSION = "2025-11-25"
@@ -174,6 +174,38 @@ SHAREABLE_TOOLS = [
     }, ["query"]),
 ]
 
+_PASSAGE = {
+    "source_id": {"type": "string"},
+    "quote": {"type": "string", "maxLength": 600, "description": "A short, unique, exact passage."},
+}
+_WORK_COMPARISON = {
+    "type": "object", "additionalProperties": False,
+    "description": "Without this the draft is only an example. For a pattern, dropping any event or shared group "
+                   "must leave two settings and an independently reported or recorded result.",
+    "required": ["scope", "alternative", "search", "cases"],
+    "properties": {
+        "scope": {"type": "string", "enum": ["comparison", "pattern"]},
+        "alternative": {"type": "string", "maxLength": 600, "description": "A plausible rival explanation."},
+        "search": {"type": "string", "maxLength": 900, "description": "Where you looked for contrary cases and what you found."},
+        "cases": {"type": "array", "minItems": 2, "maxItems": 12, "items": {
+            "type": "object", "additionalProperties": False,
+            "required": ["event", "setting", "summary", "kind", "action"],
+            "properties": {
+                "event": {"type": "string", "maxLength": 200, "description": "Stable event key shared by all accounts of the same decision."},
+                "setting": {"type": "string", "maxLength": 80, "description": "Kind of work. Use the same name for the same setting."},
+                "groups": {"type": "array", "maxItems": 6, "items": {"type": "string", "maxLength": 80},
+                           "description": "Use the same private, anonymous key across cases that depend on one reviewer, team, project or period. Include exceptions."},
+                "summary": {"type": "string", "maxLength": 400, "description": "What happened in this case, including who acted next."},
+                "kind": {"type": "string", "enum": ["support", "challenge"]},
+                "action": {"type": "object", "properties": _PASSAGE, "required": list(_PASSAGE), "additionalProperties": False},
+                "later": {"type": "object", "additionalProperties": False, "required": [*_PASSAGE, "kind"],
+                          "description": "Omit if unknown. Attribute a reply to someone else, a recorded result, or the person's own report.",
+                          "properties": {**_PASSAGE, "kind": {"type": "string", "enum": ["response", "record", "self"]}}},
+            },
+        }},
+    },
+}
+
 PRIVATE_RW_TOOLS = [
     _tool_def("career_status", "Get compact vault status: counts, unlinked sources inbox, contradictions, open questions, and L2/L3 staleness.", {}),
     _tool_def("career_timeline", "Get dynamic chronological timeline across roles, episodes, and unlinked dated sources.", {}),
@@ -190,15 +222,22 @@ PRIVATE_RW_TOOLS = [
     _tool_def("career_work_profile", "Private work review. Read the questions, drafts, corrections and next_topic. Ask one question at a time. Never use these answers in exports.", {
         "topic": {"type": "string", "enum": list(QUESTIONS), "description": "Omit to see the whole interview and earlier readings."},
     }),
-    _tool_def("career_propose_pattern", "Draft a private observation after reading the evidence and checking for exceptions. Preserve corrections. Only the person can answer in Studio.", {
+    _tool_def("career_work_evidence", "Check the reach of a private draft and page uncited leads across years and channels. Read originals before interpretation. Try search terms for the opposite behaviour too.", {
+        "topic": {"type": "string", "enum": list(QUESTIONS)},
+        "query": {"type": "string", "maxLength": 500, "description": "Optional full-text terms. Omit for the complete inventory."},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 100},
+        "offset": {"type": "integer", "minimum": 0, "description": "Resume at next_offset for the same search."},
+    }, ["topic"]),
+    _tool_def("career_propose_pattern", "Draft a private example or supply a comparison to test a broader reading. Preserve corrections. Only the person can answer in Studio.", {
         "topic": {"type": "string", "enum": list(QUESTIONS)},
         "revision": {"type": "string", "description": "Copy the current revision for this topic from career_work_profile."},
         "observation": {"type": "string", "description": "What the person did, in which situations and what happened next."},
         "boundary": {"type": "string", "description": "A counterexample, alternative explanation or the limit of the sample."},
         "question": {"type": "string", "description": "Ask one specific question that could change the interpretation."},
-        "source_refs": {"type": "array", "items": {"type": "string"}, "minItems": 1, "description": "Read these first. For pattern, compare at least two independent cases."},
+        "source_refs": {"type": "array", "items": {"type": "string"}, "minItems": 1, "description": "Read these first. The overall working style question needs at least two different source texts."},
         "counter_refs": {"type": "array", "items": {"type": "string"}, "description": "Separate sources for exceptions or corrections."},
         "episode_ids": {"type": "array", "items": {"type": "string"}},
+        "comparison": _WORK_COMPARISON,
     }, ["topic", "revision", "observation", "boundary", "question", "source_refs"]),
     _tool_def("career_get_episode", "Read the complete private story, including evidence and credit, before editing.", {
         "episode_id": {"type": "string"},
@@ -478,6 +517,8 @@ class CareerMCPServer:
             return v.get_source(**args)
         if name == "career_work_profile":
             return work_profile(v, **args)
+        if name == "career_work_evidence":
+            return work_evidence(v, **args)
         if name == "career_propose_pattern":
             if not self.read_write:
                 raise PermissionError("Private write access is required")
