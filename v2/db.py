@@ -115,6 +115,18 @@ CREATE TABLE IF NOT EXISTS source_reviews (
     next_offset INTEGER
 );
 
+-- Private reflection stays out of person, stories, search indexes and shareable projections.
+CREATE TABLE IF NOT EXISTS work_reflections (
+    topic TEXT PRIMARY KEY,
+    draft TEXT NOT NULL DEFAULT '{}',
+    answer TEXT NOT NULL DEFAULT '{}'
+);
+
+CREATE TABLE IF NOT EXISTS work_readings (
+    digest TEXT PRIMARY KEY,
+    payload TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS scan_windows (
     channel TEXT NOT NULL REFERENCES channel_scans(channel) ON DELETE CASCADE,
     window TEXT NOT NULL,
@@ -453,6 +465,12 @@ class CareerVault:
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA foreign_keys = ON")
         self.conn.execute("PRAGMA trusted_schema = OFF")
+        # A v1 HTML revision archive can have exactly the same filename as a Studio vault.
+        # Refuse it before additive migrations, setup or any other writes.
+        if self._has_table("revisions") and self._has_table("metadata"):
+            self.conn.close()
+            raise ValueError("This is an HTML revision archive. Use a different Studio database "
+                             "and import the private Career Context HTML into a fresh vault.")
         self._sensitive_epoch: int = 0
         self._sensitive_cache: tuple[
             int,
@@ -2672,7 +2690,8 @@ class CareerVault:
         # query or re-reading the plan cannot by itself count as progress.
         ledger = [{k: v for k, v in c.items() if k != "updated_at"} for c in audit["channel_scans"]]
         checkpoint = canonical_hash([audit["summary"], ledger, plan["blocking_gap_ids"],
-                                     plan["deeper_sources"], plan["deeper_stories"], plan["tier_targets"]])
+                                     plan["deeper_sources"], plan["deeper_stories"], plan["tier_targets"],
+                                     plan["follow_ups"]])
         stalled = previous_checkpoint == checkpoint and not plan["ready_to_stop"]
         if stalled:
             plan["directive"] = (
@@ -3379,6 +3398,7 @@ class CareerVault:
             pending=pending, thin_stories=thin_episodes, limit=max_examples,
         )
 
+        deepening_loop.update(rounds.follow_ups(episodes, sources, max_examples))
         deepening_loop["under_anchored_stories"] = under_anchored_stories[:max_examples]
         deepening_loop["sparse_years"] = [t["year"] for t in thin_tenure_years[:max_examples]]
         deepening_loop["tier_targets"] = {
@@ -3713,6 +3733,10 @@ class CareerVault:
         counts = self.get_status()["counts"]
         if not force and (counts["sources"] > 0 or counts["episodes"] > 0 or counts["roles"] > 0):
             raise ValueError("Vault already contains data. Launch with --demo or use an empty vault to load the sample.")
+        # Someone can start the interview in a brand-new vault without adding a document.
+        if (self.conn.execute("SELECT 1 FROM work_reflections WHERE answer != '{}' OR draft != '{}' LIMIT 1").fetchone()
+                or self.conn.execute("SELECT 1 FROM work_readings LIMIT 1").fetchone()):
+            raise ValueError("This vault has a private work review. Use --demo for a separate sample vault.")
 
         self.init(
             name="Maya Lin (Sample Vault)",
@@ -3909,6 +3933,7 @@ class CareerVault:
             ],
             shared_credit_l1="Co-led with Clinical Operations and Solutions Engineering.",
             outcome_l1="Reduced median clinic launch time from 42 days to 16 days across 28 clinics.",
+            questions=["Who ran the checklist after the launch team stepped away?"],
             tags=["onboarding", "playbooks", "health-tech"],
             capabilities=["Program Delivery", "Process Redesign"],
             source_refs=[s4["id"]],
@@ -4077,6 +4102,22 @@ class CareerVault:
             summary_l1="I look for the step everyone is doing from memory and turn it into something the team can run without me.",
         )
 
+        from .reflection import propose_pattern, work_profile
+        revisions = {i["topic"]: i["revision"] for i in work_profile(self)["items"]}
+        propose_pattern(
+            self, topic="pattern", revision=revisions["pattern"],
+            observation="You give teams a way to make the next decision. Hiring managers got a scorecard tied to the first 90 days. The risk team could compare a new rule with live traffic before switching it on.",
+            boundary="The work took different forms. In risk, Engineering built the replay system and you led impact scoring and sign-off.",
+            question="Did you enjoy designing the test more, or getting people to agree on what would count as a good result?",
+            episode_ids=[ep2["id"], ep1["id"]], source_refs=[s3["id"], s2["id"]],
+        )
+        propose_pattern(
+            self, topic="decisions", revision=revisions["decisions"],
+            observation="When a customer hit a high false-decline rate, you backed a test before changing the rule. After six weeks, false declines in the European group were down 38%.",
+            boundary="An engineer suggested the replay. You proposed reviewing the rates together before switching over.",
+            question="What would have persuaded you to make an exception for just this customer?",
+            episode_ids=[ep1["id"]], source_refs=[s2["id"]], counter_refs=[s1["id"]],
+        )
         return {"loaded": True, "counts": self.get_status()["counts"]}
 
     # ── Helpers ──────────────────────────────────────────────────────────────

@@ -38,6 +38,7 @@ from .importers import (
     import_x,
 )
 from .mcp_server import CareerMCPServer, build_mcp_config, install_mcp_client_config
+from .reflection import QUESTIONS, propose_pattern, work_profile
 from .semantic import hybrid_search, semantic_triage_unlinked, sync_embeddings
 from .server import create_server
 
@@ -181,6 +182,13 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--limit", type=int, default=8)
     s.add_argument("--previous-checkpoint")
 
+    s = sub.add_parser("work-profile", help="Read the private work review and next question")
+    s.add_argument("db")
+    s.add_argument("--topic", choices=list(QUESTIONS))
+
+    s = sub.add_parser("propose-pattern", help="Read a private, evidence-linked draft from JSON on stdin")
+    s.add_argument("db")
+
     s = sub.add_parser("review-source", help="Record background evidence without deleting it")
     s.add_argument("db")
     s.add_argument("source_id")
@@ -293,8 +301,9 @@ def main(argv: list[str] | None = None) -> int:
             db_path = Path(args.db).expanduser().resolve()
             db_path.parent.mkdir(parents=True, exist_ok=True)
             created = not db_path.exists()
-            if created:
-                with CareerVault(db_path) as v:
+            # Validate an existing database before offering to connect to it.
+            with CareerVault(db_path, readonly=not created) as v:
+                if created:
                     v.init()
             cfg = build_mcp_config(db_path)
             installed = install_mcp_client_config(args.install, db_path) if args.install else None
@@ -321,7 +330,8 @@ def main(argv: list[str] | None = None) -> int:
             print("3) Give your assistant this prompt")
             print(f'   "Read {cfg["skill_path"]}. Map my authorized channels and run career_next_round')
             print('    after each batch. Keep going wider and deeper in this session, saving checkpoints.')
-            print('    Report any remaining blockers and verify coverage with career_audit_gaps."')
+            print('    Report any remaining blockers and verify coverage with career_audit_gaps.')
+            print('    Offer a private How I work review. If I opt in, ask about one real example at a time."')
             return 0
 
         if args.cmd == "mcp":
@@ -345,7 +355,7 @@ def main(argv: list[str] | None = None) -> int:
                 vault.close()
             return 0
 
-        with CareerVault(args.db) as vault:
+        with CareerVault(args.db, readonly=args.cmd == "work-profile") as vault:
             if args.cmd == "init":
                 _print(vault.init(name=args.name, headline=args.headline, goal=args.goal))
             elif args.cmd == "status":
@@ -443,6 +453,10 @@ def main(argv: list[str] | None = None) -> int:
                     _print(vault.triage_unlinked_sources(limit=args.limit, cursor=args.cursor))
             elif args.cmd == "next-round":
                 _print(vault.next_round(limit=args.limit, previous_checkpoint=args.previous_checkpoint))
+            elif args.cmd == "work-profile":
+                _print(work_profile(vault, args.topic))
+            elif args.cmd == "propose-pattern":
+                _print(propose_pattern(vault, **json.load(sys.stdin)))
             elif args.cmd == "read-source":
                 _print(vault.get_source(args.source_id, offset=args.offset, max_chars=args.max_chars))
             elif args.cmd == "review-source":

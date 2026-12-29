@@ -10,7 +10,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from urllib.parse import urlencode
 
-from . import career
+from . import career, rounds
 from .db import CareerVault
 from .importers import import_github, import_slack
 from .mcp_server import CareerMCPServer
@@ -34,14 +34,14 @@ class RoundTests(unittest.TestCase):
         self.addCleanup(self.v.close)
         self.v.init()
 
-    def ready_story(self):
+    def ready_story(self, *, questions=None):
         self.v.upsert_role(role_id="r", title="Developer", start_date="2021-01", end_date="2023-12")
         self.v.ingest_source(source_id="basis", title="Project log", raw_text="Recovery took two hours.")
         self.v.upsert_episode(
             episode_id="story", role_id="r", title="Northwest rollout recovery workshop",
             summary_l1="I documented the tradeoffs in the delivery plan. " * 5,
             decisions=["Restore from backup"], shared_credit_l1="Partnered with Operations.",
-            outcome_l1="Recovered in two hours.", source_refs=["basis"],
+            outcome_l1="Recovered in two hours.", source_refs=["basis"], questions=questions,
         )
         self.v.upsert_claim(
             episode_id="story", statement="Recovered in two hours.",
@@ -156,6 +156,60 @@ class RoundTests(unittest.TestCase):
                 break
         self.assertCountEqual(found, expected)
         self.assertFalse(any(e["kind"] == "unlinked_source" for e in self.v.get_timeline()))
+
+    def test_followup_and_teaching_guidance_reaches_active_plans_and_copyable_prompts(self):
+        self.ready_story()
+        guidance = rounds.EVIDENCE_GUIDANCE
+        self.v.upsert_channel_scan(channel="calendar", label="Workshops", access_method="connector")
+        wider = self.v.next_round()
+        self.assertEqual(wider["next_round"], "wider")
+        self.assertIn("delivered sessions", wider["directive"])
+        self.assertIn("attributed dialogue, chat and summaries", wider["directive"])
+        self.assertIn("original filters", wider["directive"])
+        self.assertIn("capped searches", wider["directive"])
+        self.v.ingest_source(title="Workshop recap", raw_text="A participant tested the revised example.")
+        self.v.upsert_channel_scan(channel="calendar", window="2021", window_state="exhausted")
+        deeper = self.v.next_round()
+        self.assertEqual(deeper["next_round"], "deeper")
+        audit = self.v.audit_gaps()
+        for mode, plan, other in (("wider", wider, "deeper"), ("deeper", deeper, "wider")):
+            for output in (plan["directive"], audit[mode + "_prompt"]):
+                self.assertEqual(output.count(guidance[mode]), 1)
+                self.assertNotIn(guidance[other], output)
+            self.assertEqual(audit[mode + "_prompt"].count(rounds.REVIEW_OFFER), 1)
+        self.assertEqual(audit["deepening_prompt"].count(guidance["deeper"]), 1)
+        for topic in ("what the person taught", "later independent use", "next case",
+                      "independent reuse", "check speaker labels", "follow-ups in both directions",
+                      "keep interpretations private", "same input", "shared outcomes", "supporting context"):
+            with self.subTest(topic=topic):
+                self.assertIn(topic, deeper["directive"])
+        stalled = self.v.next_round(previous_checkpoint=deeper["checkpoint"])
+        self.assertTrue(stalled["stalled"])
+        self.assertNotIn(guidance["deeper"], stalled["directive"])
+
+    def test_open_questions_survive_ready_story_without_inflating_depth(self):
+        self.ready_story(questions=["Who used the runbook the next time?"])
+        self.v.ingest_source(source_id="basis", title="Project log", raw_text="Recovery took two hours.", event_date="2021-04-02")
+        plan = self.v.next_round()
+        self.assertTrue(plan["ready_to_stop"])
+        self.assertEqual(plan["follow_up_count"], 1)
+        self.assertEqual(plan["follow_ups"], [{"episode_id": "story", "questions": ["Who used the runbook the next time?"],
+                                             "latest_dated_source": "basis", "event_date": "2021-04-02"}])
+        self.assertIn("follow_ups", self.v.audit_gaps()["deeper_prompt"])
+        self.assertEqual(self.v.audit_gaps(max_examples=0)["deepening_loop"]["follow_ups"], [])
+
+    def test_follow_up_order_and_full_inventory_beyond_the_first_page(self):
+        for sid, importance, date in [("later", 2, "2025-02"), ("earliest", 1, "2019-01"),
+                                      ("undated", 2, ""), ("pilot", 2, "2023-07")]:
+            self.v.upsert_episode(episode_id=sid, title=sid, start_date=date, importance=importance,
+                                  summary_l1="Tested the handoff.", questions=["Who used it?", "What changed?"])
+        plan = self.v.next_round(limit=1)
+        self.assertEqual(plan["follow_up_count"], 4)
+        self.assertEqual(plan["follow_ups"][0]["episode_id"], "pilot")
+        self.assertIsNone(plan["follow_ups"][0]["latest_dated_source"])
+        self.assertEqual(self.v.get_status()["counts"]["open_questions"], 8)
+        all_rows = self.v.audit_gaps(max_examples=plan["follow_up_count"])["deepening_loop"]["follow_ups"]
+        self.assertEqual([r["episode_id"] for r in all_rows], ["pilot", "later", "undated", "earliest"])
 
     def test_alternating_batches_survive_reopen_and_wait_for_blocked_page(self):
         self.ready_story()

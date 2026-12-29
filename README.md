@@ -48,7 +48,7 @@ On **Home**, copy the suggested prompt into the assistant connected to your priv
 
 1. **Go Wider** resumes unfinished searches and checks earlier years. Save each connector page against a channel and year. Keep a short resume note when there are more pages or a blocker. Mark a window exhausted only after checking the applicable evidence layers and reaching the end, even for searches that found nothing.
 2. **Go Deeper** reads short notes, long documents and material cited only outside stories. Verify suggestions before linking them. Keep genuine background material searchable with a review reason. A changed document needs a fresh review.
-3. **Continue** with `career_next_round` after each batch. It returns pending counts, specific source and story IDs, open searches and saved resume points. `career_audit_gaps` checks the full inventory. Its examples and the triage page size never limit the coverage check.
+3. **Continue** with `career_next_round` after each batch. It returns pending counts, specific source and story IDs, open searches and saved resume points. Check `follow_ups` for unresolved questions even on strong stories. Use the dated source to look for what happened after the decision. Select **Open questions** on Home to see them all. Each question links to the story, where you can update its outcome and remaining questions. `career_audit_gaps` checks the full inventory. Its examples and the triage page size never limit the coverage check.
 
 If a session ends, use the same prompt to resume. A blocked search stays open. Passing the checks describes the recorded scope. It cannot establish what an unavailable connector, excluded channel or undocumented role might contain.
 
@@ -73,13 +73,23 @@ Runs at **`http://127.0.0.1:8765/`** directly over your local SQLite file (alway
 
 - **Home:** how many stories you have, how many can be shared, and the depth score in its four parts; point at a part to see what it counts and what would add to it. Then the **Go wider** and **Go deeper** prompts, each with the gaps it would close, and a figure tracing the source channels into the stories they became. **Copy setup** connects an assistant, with the Claude Code command, MCP JSON and a chat prompt beside it.
 - **Career:** what the vault understands about the career as a whole: your profile, then a timeline with your sources by channel in colour and your roles or major stories on the same years beneath it. Below that, what each year was about, and the themes that run through the stories. Each one opens its stories. Skills are listed on each story and theme.
-- **Stories:** the ranked list of major stories and their sub-stories, the story you are reading with its Private / Confidential-safe / Public versions as tabs, and the evidence beside it: which channels it rests on, and every verified quote. A quote opens the document it came from at the exact words.
+- **Stories:** the ranked list of major stories and their sub-stories, the story you are reading with its Private / Confidential-safe / Public versions as tabs, and the evidence beside it: which channels it rests on, and the quotes behind its claims. A quote can still need a check. A quote opens the document it came from at the exact words.
 - **Share:** pick a version and a format (web page, résumé, forwardable summary, **AI context pack** or nested `major_stories` JSON) and see exactly what the reader gets, then copy or download it. The prompts to hand to an AI, the read-only `L2` MCP config and the blocked terms sit in the same panel. A version that still contains a blocked term is held back with a link to each place it appears.
 - **Sources:** every document by month and channel, each opening beside the list, search as you type over titles and full text (SQLite FTS5), inbox triage for unlinked material, file uploads (`.pdf`, `.docx`, `.md`, exports) dropped anywhere on the page, and the work-channel ledger.
 
 Press **Ctrl K** (**⌘K** on a Mac) or **/** anywhere to find a story, role, theme, skill, source or command. Every story, version, theme and source has its own address, so back, reload and bookmarks work.
 
-The Studio is the visual record of what your AI builds over MCP: it shows the state of the vault and hands you the next prompt to run, and the drafting itself happens in the AI tool you already use.
+### How I work
+
+Open **Career → How I work** or run `python -m v2.launch --review --open`. Add `--demo` for a fictional example. Check the vault path the launcher prints before entering private material.
+
+Start with a question like *Who follows up with whom?* Answer in your own words or copy the review prompt to an assistant connected to your private vault. The prompt contains instructions only. Studio does not contact a model or start a scan.
+
+The [private review](SKILL.md#private-work-review) asks how work starts, how you handle disagreement, how you work and communicate with others, who follows up, what survives a handoff, what feedback you get and where your approach costs time. Compare examples before describing a pattern. Each draft links to evidence, gives a reason to question the reading and asks for your view. You can correct it, disagree, skip a question or remove an answer.
+
+**At a glance** uses your wording first. A changed draft or source needs another look. Earlier private notes stay separate. The review stays out of shared versions, exports and scores. A trusted private assistant can read it and a database backup includes it.
+
+The private tools are `career_work_profile` and `career_propose_pattern`. For local files, use `python -m v2.career work-profile DB` and `python -m v2.career propose-pattern DB` with the [draft fields](references/story-calibration/SKILL.md#working-patterns) as JSON on standard input. Only you submit answers in Studio.
 
 ---
 
@@ -111,7 +121,7 @@ When exporting **`L2`** or **`L3`**, pick the format for your reader:
 
 ## CLI Exports, Large Slack Imports & MCP
 
-For a v1 migration, use a fresh v2 database and your private HTML archive. Studio can also import that page through **Sources**. When the embedded private reading matches the packet's edition, the first import keeps its overview, story order, titles, leads and outcomes. The longer accounts remain available under **Other tellings**. A JSON packet can supply the briefs but lacks the HTML reading. Review any unassigned stories and missing evidence links before sharing.
+For a v1 migration, use a fresh v2 database and your private HTML archive. Studio can also import that page through **Sources**. When the embedded private reading matches the packet's edition, the first import keeps its overview, story order, titles, leads and outcomes. The longer accounts remain available under **Other tellings**. Matched private working notes appear in **How I work → Earlier notes**. A JSON packet can supply the briefs but lacks the HTML reading. An older SQLite archive of HTML revisions must stay separate from the Studio database. Review any unassigned stories and missing evidence links before sharing.
 
 ```sh
 # Import the selected evidence and stories in a v1 archive
