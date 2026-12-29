@@ -123,10 +123,11 @@ def _validate_llm_url(url: str) -> None:
 class StudioApp:
     """Transport-agnostic HTTP router for Career Context Studio v2."""
 
-    def __init__(self, db_path: str | Path, *, model_dir: str | Path | None = None) -> None:
+    def __init__(self, db_path: str | Path, *, model_dir: str | Path | None = None,
+                 start_review: bool = False) -> None:
         self.vault = CareerVault(db_path, readonly=False)
         self.token = secrets.token_hex(24)
-        self.ui_template = studio_page().replace(
+        self.ui_template = studio_page().replace('"@@START_REVIEW@@"', json.dumps(start_review)).replace(
             '"@@RESUME_PROMPT@@"', json.dumps(resume_prompt("{tier}")).replace("<", "\\u003c")
         )
         default_model = Path(".semantic-model")
@@ -472,8 +473,9 @@ class StudioApp:
             return self._json({"error": str(exc)}, int(HTTPStatus.BAD_REQUEST))
 
 
-def create_server(db_path: str | Path, *, port: int = 0, model_dir: str | Path | None = None) -> tuple[ThreadingHTTPServer, str, CareerVault]:
-    app = StudioApp(db_path, model_dir=model_dir)
+def create_server(db_path: str | Path, *, port: int = 0, model_dir: str | Path | None = None,
+                  start_review: bool = False) -> tuple[ThreadingHTTPServer, str, CareerVault]:
+    app = StudioApp(db_path, model_dir=model_dir, start_review=start_review)
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt: str, *args: Any) -> None:
@@ -496,5 +498,9 @@ def create_server(db_path: str | Path, *, port: int = 0, model_dir: str | Path |
         def do_POST(self) -> None:
             self._handle("POST")
 
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    except OSError:
+        app.close()
+        raise
     return server, app.token, app.vault

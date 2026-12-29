@@ -189,6 +189,7 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("work-evidence", help="Check a private reading and find uncited sources by year and channel")
     s.add_argument("db")
     s.add_argument("--topic", choices=list(QUESTIONS), required=True)
+    s.add_argument("--unlinked", action="store_true", help="Skip sources and recognised copies used in any story or work review")
     s.add_argument("--query", default="", help="Optional full-text search terms")
     s.add_argument("--offset", type=int, default=0)
     s.add_argument("--limit", type=int, default=12)
@@ -463,7 +464,8 @@ def main(argv: list[str] | None = None) -> int:
             elif args.cmd == "work-profile":
                 _print(work_profile(vault, args.topic))
             elif args.cmd == "work-evidence":
-                _print(work_evidence(vault, args.topic, query=args.query, offset=args.offset, limit=args.limit))
+                _print(work_evidence(vault, args.topic, query=args.query, offset=args.offset, limit=args.limit,
+                                     unlinked=args.unlinked))
             elif args.cmd == "propose-pattern":
                 _print(propose_pattern(vault, **json.load(sys.stdin)))
             elif args.cmd == "read-source":
