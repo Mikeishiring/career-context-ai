@@ -81,7 +81,7 @@ Press **Ctrl K** (**⌘K** on a Mac) or **/** anywhere to find a story, role, th
 
 ### How I work
 
-Open **Career → How I work** or run `python -m v2.launch --review --open`. Add `--demo` for a fictional example. Check the vault path the launcher prints before entering private material.
+Open **Career → How I work** or run `python -m v2.launch --review --open`. Add `--demo` for a fictional example. For a shortcut to an existing collection, use `python -m v2.launch "PATH/TO/career.sqlite" --existing --review --open`. This stops if the vault is missing or the file is a different kind of database. Check the printed path. Bookmarking a temporary port can open a different session later.
 
 Start with a question like *Who follows up with whom?* Answer in your own words or copy the review prompt to an assistant connected to your private vault. The prompt contains instructions only. Studio does not contact a model or start a scan.
 
@@ -89,9 +89,9 @@ The [private review](SKILL.md#private-work-review) asks how work starts, how you
 
 **At a glance** uses your wording first. A changed draft or source needs another look. Earlier private notes stay separate. The review stays out of shared versions, exports and scores. A trusted private assistant can read it and a database backup includes it.
 
-Under a question, compare what you did with a reply or a recorded result. Select either passage to read it in context. A single incident stays an example. A recurring pattern needs support across different kinds of work even after removing the strongest example or a group of examples linked to one reviewer or project. The assistant identifies those links and suggests another possible reading. You decide what fits.
+Select a passage to read the action, the response or the scale of the work in context. One large project can be an example in its own right. For a pattern, the assistant removes the strongest case and then every case that shares its project, reviewer or other dependency. The same conclusion should hold across more than one setting. You decide what fits.
 
-The private tools are `career_work_profile`, `career_work_evidence` and `career_propose_pattern`. For local files, run `python -m v2.career work-profile DB`, then `python -m v2.career work-evidence DB --topic handoff` to find uncited sources across dates and channels. Send the [draft fields](references/story-calibration/SKILL.md#working-patterns) as JSON on standard input to `python -m v2.career propose-pattern DB`. Only you submit answers in Studio.
+The private tools are `career_work_profile`, `career_work_evidence` and `career_propose_pattern`. For local files, run `python -m v2.career work-profile DB`, then `python -m v2.career work-evidence DB --topic handoff` to find uncited sources across dates and channels. Add `--unlinked` to start outside every story and work question. This also skips recognised copies of cited originals. Send the [draft fields](references/story-calibration/SKILL.md#working-patterns) as JSON on standard input to `python -m v2.career propose-pattern DB`. Only you submit answers in Studio.
 
 ---
 

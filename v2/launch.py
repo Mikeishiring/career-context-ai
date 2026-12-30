@@ -7,6 +7,7 @@ picks a free localhost port if 8765 is busy, and optionally opens the browser.
 from __future__ import annotations
 
 import argparse
+import sqlite3
 import tempfile
 import threading
 import time
@@ -39,8 +40,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--model-dir", default=None, help="Optional path to local .semantic-model directory")
     p.add_argument("--demo", action="store_true", help="Launch in a temporary fictional sample vault")
     p.add_argument("--review", action="store_true", help="Start at Career → How I work")
+    p.add_argument("--existing", action="store_true", help="Require an existing Studio vault for a saved shortcut")
     p.add_argument("--open", dest="open_browser", action="store_true", help="Open browser automatically")
     args = p.parse_args(argv)
+    if args.existing and args.demo:
+        p.error("Choose an existing vault or the demo.")
 
     tmp_ctx = None
     if args.demo:
@@ -51,13 +55,30 @@ def main(argv: list[str] | None = None) -> int:
         print("Loaded fictional sample vault (temporary session — nothing saved to your real vault).", flush=True)
     else:
         db_path = Path(args.db).expanduser().resolve() if args.db else DEFAULT_DB_PATH.resolve()
+        if args.existing:
+            if not db_path.is_file():
+                p.error(f"Saved vault not found: {db_path}. Check the shortcut path.")
+            try:
+                with CareerVault(db_path, readonly=True) as saved:
+                    # Check stable fields before opening the target for migrations.
+                    required = {
+                        "person": {"id", "name", "overview_l1"},
+                        "sources": {"id", "raw_text", "content_sha256"},
+                        "episodes": {"id", "summary_l1", "source_refs_json"},
+                    }
+                    for table, fields in required.items():
+                        columns = {r["name"] for r in saved.conn.execute(f"PRAGMA table_info({table})")}
+                        if not saved._has_table(table) or not fields <= columns:
+                            p.error(f"Check the shortcut. This is not a Studio vault: {db_path}")
+            except (sqlite3.Error, OSError, ValueError) as exc:
+                p.error(f"Could not open the saved vault at {db_path}: {exc}")
         db_path.parent.mkdir(parents=True, exist_ok=True)
         if _is_inside_git_repo(db_path):
             print(
                 f"Notice: {db_path} is inside a git repository. Keep private vaults outside git or verify *.sqlite* is gitignored.",
                 flush=True,
             )
-        if not db_path.exists():
+        if not args.existing and not db_path.exists():
             with CareerVault(db_path) as v:
                 v.init(name=args.name)
 
@@ -66,7 +87,8 @@ def main(argv: list[str] | None = None) -> int:
     last_err: OSError | None = None
     for candidate_port in range(args.port, args.port + 20):
         try:
-            srv, _token, vault = create_server(db_path, port=candidate_port, model_dir=args.model_dir)
+            srv, _token, vault = create_server(db_path, port=candidate_port, model_dir=args.model_dir,
+                                              start_review=args.review)
             break
         except ValueError as exc:
             p.error(str(exc))

@@ -180,14 +180,14 @@ _PASSAGE = {
 }
 _WORK_COMPARISON = {
     "type": "object", "additionalProperties": False,
-    "description": "Without this the draft is only an example. For a pattern, dropping any event or shared group "
-                   "must leave two settings and an independently reported or recorded result.",
+    "description": "Keep a single event as an example. For a pattern, remove each event along with every case "
+                   "sharing any of its groups. Two settings and an independent response or record must remain.",
     "required": ["scope", "alternative", "search", "cases"],
     "properties": {
-        "scope": {"type": "string", "enum": ["comparison", "pattern"]},
+        "scope": {"type": "string", "enum": ["example", "comparison", "pattern"]},
         "alternative": {"type": "string", "maxLength": 600, "description": "A plausible rival explanation."},
         "search": {"type": "string", "maxLength": 900, "description": "Where you looked for contrary cases and what you found."},
-        "cases": {"type": "array", "minItems": 2, "maxItems": 12, "items": {
+        "cases": {"type": "array", "minItems": 1, "maxItems": 12, "items": {
             "type": "object", "additionalProperties": False,
             "required": ["event", "setting", "summary", "kind", "action"],
             "properties": {
@@ -198,6 +198,10 @@ _WORK_COMPARISON = {
                 "summary": {"type": "string", "maxLength": 400, "description": "What happened in this case, including who acted next."},
                 "kind": {"type": "string", "enum": ["support", "challenge"]},
                 "action": {"type": "object", "properties": _PASSAGE, "required": list(_PASSAGE), "additionalProperties": False},
+                "extent": {"type": "object", "additionalProperties": False, "required": [*_PASSAGE, "text", "basis"],
+                           "description": "Reach within this one case. Keep documented quantities exact. Explain an estimate using the passage. Omit when unknown.",
+                           "properties": {**_PASSAGE, "text": {"type": "string", "maxLength": 200},
+                                          "basis": {"type": "string", "enum": ["documented", "estimate"]}}},
                 "later": {"type": "object", "additionalProperties": False, "required": [*_PASSAGE, "kind"],
                           "description": "Omit if unknown. Attribute a reply to someone else, a recorded result, or the person's own report.",
                           "properties": {**_PASSAGE, "kind": {"type": "string", "enum": ["response", "record", "self"]}}},
@@ -222,8 +226,9 @@ PRIVATE_RW_TOOLS = [
     _tool_def("career_work_profile", "Private work review. Read the questions, drafts, corrections and next_topic. Ask one question at a time. Never use these answers in exports.", {
         "topic": {"type": "string", "enum": list(QUESTIONS), "description": "Omit to see the whole interview and earlier readings."},
     }),
-    _tool_def("career_work_evidence", "Check the reach of a private draft and page uncited leads across years and channels. Read originals before interpretation. Try search terms for the opposite behaviour too.", {
+    _tool_def("career_work_evidence", "Find uncited leads across years and channels. Check groups_in_other_topics for decisions that depend on the same project or reviewer. Read originals and look for contrary cases.", {
         "topic": {"type": "string", "enum": list(QUESTIONS)},
+        "unlinked": {"type": "boolean", "description": "Start here for overlooked material. Exclude records and recognised copies already used in any story or review. Omit for the full comparison."},
         "query": {"type": "string", "maxLength": 500, "description": "Optional full-text terms. Omit for the complete inventory."},
         "limit": {"type": "integer", "minimum": 1, "maximum": 100},
         "offset": {"type": "integer", "minimum": 0, "description": "Resume at next_offset for the same search."},
@@ -234,7 +239,7 @@ PRIVATE_RW_TOOLS = [
         "observation": {"type": "string", "description": "What the person did, in which situations and what happened next."},
         "boundary": {"type": "string", "description": "A counterexample, alternative explanation or the limit of the sample."},
         "question": {"type": "string", "description": "Ask one specific question that could change the interpretation."},
-        "source_refs": {"type": "array", "items": {"type": "string"}, "minItems": 1, "description": "Read these first. The overall working style question needs at least two different source texts."},
+        "source_refs": {"type": "array", "items": {"type": "string"}, "minItems": 1, "description": "Read these first. For the overall working style question, provide two different source texts unless you explicitly scope the comparison to one example."},
         "counter_refs": {"type": "array", "items": {"type": "string"}, "description": "Separate sources for exceptions or corrections."},
         "episode_ids": {"type": "array", "items": {"type": "string"}},
         "comparison": _WORK_COMPARISON,

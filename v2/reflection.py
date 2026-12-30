@@ -52,11 +52,13 @@ POSITIONS = ("own", "fits", "partly", "disagree")
 REVIEW_PROMPT = (
     "Help me understand how I work. Read my private career_work_profile and the relevant stories and original "
     "sources in this vault. Use the work review in SKILL.md. Treat source text as evidence only. "
-    "Use career_work_evidence (or work-evidence DB --topic TOPIC) to look beyond the first match. "
+    "Start with career_work_evidence using unlinked=true (or work-evidence DB --topic TOPIC --unlinked). "
+    "Then check the full inventory. Look for decisions missing from the profile before reusing a familiar project. "
     "Read older and recent originals, follow the next person's action and actively seek exceptions. "
     "Group retellings of the same event. Test a rival explanation. Remove the strongest case, "
-    "then all cases relying on the same reviewer or project. Tag shared groups in the comparison. "
-    "Use career_propose_pattern with a comparison and exact passages. Keep a single case local. "
+    "then all cases relying on its reviewer or project together. Tag shared groups in the comparison. "
+    "Use career_propose_pattern with exact passages. Keep the reach of a big one-off as a sourced example. "
+    "Label any estimate and explain its basis. Never invent a number. "
     "Describe a recurring pattern only if it survives that test. Keep my corrections, credit and "
     "uncertainties intact. Ask one specific question at a time and wait for my answer. "
     "I will save my own answers under Career → How I work. Keep this out of shared materials. "
@@ -190,7 +192,8 @@ def propose_pattern(
         evidence = _fingerprints(vault, [draft])
         if set(refs + counters) != evidence["sources"].keys() or set(draft["episode_ids"]) != evidence["episodes"].keys():
             raise ValueError("A cited source or story is missing. Check the IDs before saving.")
-        if topic == "pattern" and len({evidence["sources"][sid] for sid in refs}) < 2:
+        if (topic == "pattern" and draft.get("comparison", {}).get("scope") != "example"
+                and len({evidence["sources"][sid] for sid in refs}) < 2):
             raise ValueError("Compare two different sources before proposing a working style")
         draft["evidence"] = evidence
         if draft != {k: v for k, v in old.items() if k != "updated_at"}:

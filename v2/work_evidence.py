@@ -113,14 +113,17 @@ def compare(vault: CareerVault, comparison, refs: list[str], counters: list[str]
     """Validate before saving. One source can document several stages of ONE event."""
     _fields(comparison, {"scope", "alternative", "search", "cases"}, "comparison")
     scope = comparison.get("scope")
-    if scope not in ("comparison", "pattern"):
-        raise ValueError("Choose comparison or pattern")
+    if scope not in ("example", "comparison", "pattern"):
+        raise ValueError("Choose example, comparison or pattern")
     rows = comparison.get("cases")
-    if not isinstance(rows, list) or not 2 <= len(rows) <= 12:
+    if scope == "example":
+        if not isinstance(rows, list) or len(rows) != 1:
+            raise ValueError("An example describes one event, whatever its size.")
+    elif not isinstance(rows, list) or not 2 <= len(rows) <= 12:
         raise ValueError("Compare 2 to 12 separate events. Keep one event as an example.")
     seen, cases = set(), []
     for row in rows:
-        _fields(row, {"event", "setting", "summary", "kind", "action", "later", "groups"}, "case")
+        _fields(row, {"event", "setting", "summary", "kind", "action", "later", "groups", "extent"}, "case")
         case = {k: _label(row.get(k), k, n) for k, n in (("event", 200), ("setting", 80), ("summary", 400))}
         groups = row.get("groups", [])
         if not isinstance(groups, list) or len(groups) > 6:
@@ -142,6 +145,16 @@ def compare(vault: CareerVault, comparison, refs: list[str], counters: list[str]
                 raise ValueError("Use a separate passage for what happened next")
             keys.update(links)
             case["later"] = later
+        # The same passage can establish result and scale. It still belongs to one event.
+        if "extent" in row:
+            extent = row["extent"]
+            _fields(extent, {"source_id", "quote", "text", "basis"}, "extent")
+            if extent.get("basis") not in ("documented", "estimate"):
+                raise ValueError("Label the extent as documented or estimate")
+            span, links, _ = _passage(vault, {k: extent.get(k) for k in ("source_id", "quote")},
+                                       allowed, later=False)
+            case["extent"] = {**span, "text": _label(extent.get("text"), "Extent", 200), "basis": extent["basis"]}
+            keys.update(links)
         if seen & keys:
             raise ValueError("These cases share an event, source text or origin. Group related records in one case.")
         seen.update(keys)
@@ -153,7 +166,7 @@ def compare(vault: CareerVault, comparison, refs: list[str], counters: list[str]
     if not checks["support"]:
         raise ValueError("Include a supporting case or leave the question open")
     if scope == "pattern" and not checks["survives_removal"]:
-        raise ValueError("Keep this as a comparison. Removing any supporting event or shared group must leave "
+        raise ValueError("Keep this as a comparison. Removing any supporting event and all its shared groups together must leave "
                          "two settings and at least one documented result or response from someone else.")
     return result
 
@@ -182,16 +195,55 @@ def assess(comparison: dict | None) -> dict:
         rest = [r for r in support if key not in r.get("groups", [])]
         included = len(support) - len(rest)
         shared[key] = {"support": included, "challenges": count - included, "remaining": reach(rest)}
-    survives = bool(support) and all(enough(reach(support[:i] + support[i + 1:])) for i in range(len(support)))
-    result = {"scope": comparison["scope"], "support": len(support), "challenges": len(cases) - len(support),
+    # Try every possible strongest example. Dropping the reviewer and project
+    # separately can leave two halves of a single success looking independent.
+    combined = {}
+    survives = bool(support)
+    for i, case in enumerate(support):
+        keys = set(case.get("groups", []))
+        rest = [r for j, r in enumerate(support) if j != i and keys.isdisjoint(r.get("groups", []))]
+        remaining = reach(rest)
+        if not enough(remaining):
+            survives = False
+        if sum(shared.get(k, {}).get("support", 0) > 1 for k in keys) > 1:
+            combined[case["event"]] = {"removed": len(support) - len(rest), "remaining": remaining}
+    scope = comparison["scope"]
+    if scope == "pattern" and not survives:
+        scope = "comparison"  # Reassess older drafts without rewriting saved answers.
+    result = {"scope": scope, "support": len(support), "challenges": len(cases) - len(support),
               **reach(support), "months": sorted({c["month"] for c in support if c["month"]}),
-              "survives_removal": survives and all(enough(g["remaining"]) for g in shared.values())}
+              "survives_removal": survives}
     if shared:
         result["shared_groups"] = shared
+    if combined:
+        result["combined_removal"] = combined
     return result
 
 
-def leads(vault: CareerVault, item: dict, *, query: str = "", offset: int = 0, limit: int = 12) -> dict:
+def _linked_sources(vault: CareerVault, profile_ids: set[str], events: set[str]) -> set[str]:
+    """Find direct citations and copies, even when a keyword search misses the cited original."""
+    linked = profile_ids.copy()
+    for (raw,) in vault.conn.execute("SELECT source_refs_json FROM episodes"):
+        linked.update(json.loads(raw))
+    if not linked and not events:
+        return set()
+    # An earlier reviewer can have named the event before a second account
+    # arrived with that event_id. The first source needn't carry metadata.
+    used = {("event", _key(name)) for name in events}
+    candidates = {}
+    for row in vault.conn.execute(
+            "SELECT id,channel,content_sha256,url,locator,metadata_json,raw_text FROM sources"):
+        keys = _origin({**row, "metadata": json.loads(row["metadata_json"])})
+        if row["id"] in linked:
+            used.update(keys)
+        else:
+            candidates[row["id"]] = keys
+    linked.update(sid for sid, keys in candidates.items() if keys & used)
+    return linked
+
+
+def leads(vault: CareerVault, item: dict, *, query: str = "", offset: int = 0, limit: int = 12,
+          unlinked: bool = False) -> dict:
     """Interleave years and channels. Titles are leads, never confirmation.
 
     The corpus includes background, linked and undated records. FTS may return
@@ -201,10 +253,17 @@ def leads(vault: CareerVault, item: dict, *, query: str = "", offset: int = 0, l
         raise ValueError("Use a limit of 1 to 100 and a nonnegative offset")
     if not isinstance(query, str) or len(query) > 500:
         raise ValueError("Use up to 500 characters of search terms")
+    if type(unlinked) is not bool:
+        raise ValueError("Use true or false for unlinked")
     query = query.strip()
     draft = item["draft"]
     cited = set(draft.get("source_refs", [])) | set(draft.get("counter_refs", []))
     other_topics, other_events = defaultdict(list), defaultdict(list)
+    cases = draft.get("comparison", {}).get("cases", [])
+    groups_here = {name for case in cases for name in case.get("groups", [])}
+    # Related decisions can have different sources and event names. Report
+    # dependencies to the reviewer without discarding a genuinely new outcome.
+    groups_elsewhere: dict[str, dict[str, list[str]]] = {}
     if vault._has_table("work_reflections"):
         for key, raw in vault.conn.execute("SELECT topic, draft FROM work_reflections WHERE topic != ? ORDER BY topic",
                                            (item["topic"],)):
@@ -213,7 +272,13 @@ def leads(vault: CareerVault, item: dict, *, query: str = "", offset: int = 0, l
                 other_topics[sid].append(key)
             for case in other.get("comparison", {}).get("cases", []):
                 other_events[_key(case["event"])].append(key)
-    events = [r["event"] for r in draft.get("comparison", {}).get("cases", [])]
+                for name in case.get("groups", []):
+                    if name in groups_here:
+                        groups_elsewhere.setdefault(name, {}).setdefault(key, []).append(case["event"])
+    events = [r["event"] for r in cases]
+    linked = (_linked_sources(vault, cited.union(other_topics), set(events).union(other_events))
+              if unlinked else set())
+    skipped = 0
     sql = "SELECT id, channel, event_date, substr(title,1,160) AS title, content_sha256 FROM sources"
     if query:
         sql += (" WHERE id IN (SELECT sc.source_id FROM chunks_fts JOIN source_chunks sc"
@@ -228,6 +293,8 @@ def leads(vault: CareerVault, item: dict, *, query: str = "", offset: int = 0, l
                row["channel"])
         if row["id"] in cited:
             used[key] += 1
+        elif row["id"] in linked:
+            skipped += 1
         else:
             groups[key].append(row)
     counts = [{"year": y, "channel": c, "cited": used[y, c], "uncited": len(groups[y, c])}
@@ -276,5 +343,7 @@ def leads(vault: CareerVault, item: dict, *, query: str = "", offset: int = 0, l
             "changed_refs": item["changed_refs"], "query": query, "by_year_channel": counts,
             "shared_citations": {sid: other_topics[sid] for sid in sorted(cited) if sid in other_topics},
             "shared_events": {e: other_events[_key(e)] for e in events if _key(e) in other_events},
+            "groups_in_other_topics": groups_elsewhere,
+            **({"unlinked": True, "excluded_elsewhere": skipped} if unlinked else {}),
             "cited": sum(used.values()), "uncited": total, "leads": page,
             "next_offset": position if position < total else None}

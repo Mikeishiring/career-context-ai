@@ -136,7 +136,12 @@ label, .field-label { display: block; margin: 14px 0 5px; font-size: 0.83rem; fo
 #tab-career { padding-top: 32px; }
 .career-bar { justify-content: space-between; gap: 12px; margin-bottom: 40px; }
 .work-grid { display: grid; grid-template-columns: minmax(202px, 23%) minmax(0, 1fr); gap: clamp(32px, 6vw, 80px); }
-.work-nav { align-self: start; }
+.work-nav {
+  align-self: start; position: sticky; top: calc(var(--bar) + 18px);
+  max-height: calc(100dvh - var(--bar) - 36px); overflow-y: auto; scrollbar-width: thin;
+}
+.work-nav a:focus-visible { outline-offset: -2px; }
+.work-page :is(a, button, input, select, textarea) { scroll-margin-top: calc(var(--bar) + 16px); }
 .work-nav .meta { display: block; margin: 0 10px 12px; font-variant-numeric: tabular-nums; }
 .work-nav a { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 10px 11px; border-radius: var(--r); text-decoration: none; font-size: .93rem; color: var(--ink-2); }
 .work-nav a:hover { background: var(--sunk); }
@@ -172,6 +177,8 @@ label, .field-label { display: block; margin: 14px 0 5px; font-size: 0.83rem; fo
 .work-case h3 { font-size: .96rem; }
 .work-case p, .work-page .work-other { font-size: .94rem; margin-top: 5px; }
 .work-case .row { margin-top: 6px; gap: 4px 18px; }
+.work-case .work-extent .link-btn { max-width: calc(100% + 20px); gap: 10px; line-height: 1.5; white-space: nowrap; align-items: baseline; padding-block: 6px; }
+.work-case .work-extent span { min-width: 0; white-space: normal; font-weight: 450; color: var(--ink-2); }
 .work-case .link-btn { font-size: .88rem; min-height: 32px; }
 .work-page .work-other { padding-top: 14px; border-top: 1px solid var(--line); }
 .work-notes .work-links { margin-top: 14px; }
@@ -200,6 +207,13 @@ label, .field-label { display: block; margin: 14px 0 5px; font-size: 0.83rem; fo
   .work-links small { width: 4.5rem; }
   .work-page .work-lead { font-size: 1rem; }
   .work-case .link-btn { min-height: 44px; min-width: 44px; }
+}
+@media (max-width: 740px) and (min-height: 500px) {
+  .work-pick {
+    position: sticky; top: var(--bar); z-index: 5; background: var(--ground);
+    padding-block: 8px; margin: -8px 0 16px; border-bottom: 1px solid var(--line);
+  }
+  .work-page :is(a, button, input, select, textarea) { scroll-margin-top: calc(var(--bar) + 72px); }
 }
 @media (max-width: 350px) {
   #career-seg button { padding-inline: 6px; }
@@ -1835,15 +1849,17 @@ function workCases(item) {
   const passage = (span, setting) => {
     if (!span) return "";
     cited.add(span.source_id);
-    const label = ({response: "Reply", record: "Result", self: "Own account"})[span.kind] || "Action";
+    const label = span.basis ? (span.basis === "estimate" ? "Estimate" : "Scope")
+      : ({response: "Reply", record: "Result", self: "Own account"})[span.kind] || "Action";
     return `<button type="button" class="link-btn" data-src="${esc(span.source_id)}" data-start="${esc(span.start)}"
-      data-end="${esc(span.end)}" data-digest="${esc(span.content_sha256)}" aria-label="${label} · ${esc(setting)}">${label}</button>`;
+      data-end="${esc(span.end)}" data-digest="${esc(span.content_sha256)}" aria-label="${label}${span.basis ? " · " + esc(span.text) : ""} · ${esc(setting)}">${label}${span.basis ? `<span>${esc(span.text)}</span>` : ""}</button>`;
   };
   const cases = c.cases.map(r => {
     const heading = (r.kind === "challenge" ? "Where it differs · " : "") + r.setting;
     const similar = c.cases.filter(other => other.kind === r.kind && other.setting === r.setting);
     const label = similar.length > 1 ? heading + " · " + (similar.indexOf(r) + 1) + " of " + similar.length : heading;
     return `<section class="work-case"><h3>${esc(heading)}</h3><p>${esc(r.summary)}</p>
+      ${r.extent ? `<p class="work-extent">${passage(r.extent, label)}</p>` : ""}
       <div class="row">${passage(r.action, label)}${passage(r.later, label)}</div></section>`;
   }).join("");
   const rest = refs => refs.filter(id => !cited.has(id));
@@ -1870,9 +1886,10 @@ function workDigest(items, next) {
     const status = pending ? "Revisit" : !a.position ? "Draft"
       : ({own: "My answer", fits: "This fits", partly: "Partly", disagree: "I disagree"})[a.position];
     const words = a.text || (showDraft ? d.observation : "");
+    const scope = ({example:"Example", comparison:"Comparison", pattern:"Pattern"})[i.checks.scope];
     if (!words && !a.position && !pending) return "";
     return `<section>
-      <h3><a class="link-btn" href="${workPath(i.topic)}">${esc(i.label)}${ICON.next}</a>${allDraft ? (showDraft && !d.comparison ? '<span class="meta">Example</span>' : "") : `<span class="meta">${status}</span>`}</h3>
+      <h3><a class="link-btn" href="${workPath(i.topic)}">${esc(i.label)}${ICON.next}</a>${allDraft && !scope ? "" : `<span class="meta">${allDraft ? scope : status}</span>`}</h3>
       ${words ? `<p>${esc(words)}</p>` : ""}
       ${showDraft ? `<p class="work-boundary">${esc(d.boundary)}</p>` : ""}
     </section>`;
@@ -3262,6 +3279,8 @@ window.draftFromCluster = (i) => {
   if (c) startNewStory("", "", c);
 };
 
+// Preview tools can open the server root directly, without the launcher's fragment.
+if ("@@START_REVIEW@@" && !location.hash) history.replaceState(null, "", workPath());
 refresh().catch(() => { $("offline-note").hidden = false; });
 </script>
 </body>
